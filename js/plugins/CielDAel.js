@@ -1,11 +1,11 @@
 //=============================================================================
-// CielDAel.js — v1.0
+// CielDAel.js — v1.1
 // L'Incantation et le Ciel — le temps qu'Aël achète, et le temps qu'il fait
 // RPG Maker MV
 //=============================================================================
 
 /*:
- * @plugindesc v1.0 ■ Les Paroles longues d'Aël : elle annonce, l'équipe tient,
+ * @plugindesc v1.1 ■ Les Paroles longues d'Aël : elle annonce, l'équipe tient,
  * le coup part. Et le ciel décide si elle doit attendre.
  * @author JOKO
  *
@@ -130,6 +130,18 @@
  * pose sa pluie que sur la carte — MOG_Weather_EX dessine SA météo à lui,
  * pas celle de changeWeather. Une mécanique du ciel qu'on ne voit pas est
  * injouable, donc ce plugin ajoute le rendu au champ de bataille.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  v1.1 — LE CIEL, C'EST LE VRAI TEMPS (JOKO, 2026-12-01 : la fusion des météos)
+ * ═══════════════════════════════════════════════════════════════════════════
+ * Avec MeteoVivante v1.1, il n'y a plus qu'une météo, dessinée par MOG :
+ *   · un Appel passe par la météo vivante (Meteo.appelerCiel) : la pluie de
+ *     MOG, son son, ses éclairs ; il dure les tours qu'il dit (<Appel: rain, 5>
+ *     — avant, le chiffre était lu et jamais utilisé : le ciel restait tout le
+ *     combat, puis sur la carte, avec la pluie de RPG Maker) ;
+ *   · un combat sous la pluie du jour commence sous le ciel « pluie » ;
+ *   · la pluie de RPG Maker n'est ajoutée au combat que si MOG n'y dessine pas
+ *     (« Battle Weather » éteint) : sans ça, deux pluies l'une sur l'autre.
  */
 
 (function () {
@@ -392,7 +404,10 @@
         var item = this.item();
         var a = appel(item);
         if (a && $gameScreen) {
-            $gameScreen.changeWeather(a.type, a.type === 'none' ? 0 : 7, 30);
+            // une seule météo : la vivante (MOG), pour les tours que l'Appel dit ; sinon, celle de MV comme avant
+            if (!(window.Meteo && Meteo.appelerCiel && Meteo.appelerCiel(a.type, a.tours, this.subject()))) {
+                $gameScreen.changeWeather(a.type, a.type === 'none' ? 0 : 7, 30);
+            }
             journal('\\C[14]Le ciel change : ' + nomCiel(a.type) + '.\\C[0]');
             flotter(this.subject(), '☁ Le ciel : ' + nomCiel(a.type));
         }
@@ -410,6 +425,8 @@
     var _createLower = Spriteset_Battle.prototype.createLowerLayer;
     Spriteset_Battle.prototype.createLowerLayer = function () {
         _createLower.call(this);
+        // MOG dessine le ciel en combat (MeteoVivante) : pas de seconde pluie par-dessus
+        if (window.Meteo && Meteo.dessineEnCombat && Meteo.dessineEnCombat()) { return; }
         if (!this._cielMV) {
             this._cielMV = new Weather();
             this.addChild(this._cielMV);

@@ -816,6 +816,73 @@ exprès, les **formules de base** (Feu, Étincelle, Rayon Stellaire, Trait Spect
 et les pièces d'autres systèmes (copie d'Âme, Pacte d'Âme, la Mue, Marquer la Cible, « Assez. » au hasard).
 Banc : `navigateur/les_verbes.js`.
 
+**Une seule météo** (`MeteoVivante.js` v1.1, `CielDAel.js` v1.1, 2026-12-01 ; JOKO : *« je veux juste une fusion des deux […] je préfère
+celui de Mog, parce que les designs sont mieux faits […] ça rend la météo beaucoup plus fluide »*, puis, sur la proposition : *« Oui,
+fais-la »* — les points 1 à 4 et les fondus ; il avait allumé lui-même « Battle Weather » de MOG). Il y avait deux météos : celle de MV
+(« Changer la météo », le ciel d'Aël) et celle de MOG (MeteoVivante, les saisons). Mesuré avant : en combat, la pluie de MV ; le
+`<Appel: rain, 5>` d'Aël lisait ses 5 tours sans s'en servir — le ciel restait tout le combat, puis sur la carte (la pluie de MV, et les
+habitants rentrés pour toujours) ; « Battle Weather » allumé, deux pluies l'une sur l'autre. Maintenant : **① tout est dessiné par MOG**
+— la pluie de MV n'est plus dessinée (carte : sa force à 0 ; combat : CielDAel n'ajoute la sienne que si MOG n'y dessine pas) ; une pluie
+posée par script (`$gameScreen.changeWeather`) compte et MOG la dessine (la dernière demande gagne : un script passe devant une commande plus ancienne, une commande METEO ou 236
+l'efface — c'est ainsi que `la_plage` simule sa pluie par-dessus un temps figé) ; **② le temps de la carte
+suit en combat** (sa pluie, son orage et ses éclairs, son son ×0,7), sans le décor de la carte (couche 0, réglage `decorEnCombat`) ;
+MOG, en combat, recréait toutes ses couches à chaque changement (la couche 0 deux fois) : une couche déjà là reste ; **③ le ciel d'Aël,
+c'est le vrai temps** — un combat sous la pluie commence sous le ciel « pluie », un Appel passe par `Meteo.appelerCiel` et dure ses tours
+(le tour posé compris, fini en fin de tour : « ☁ Le ciel se referme »), après le combat le temps du jour revient ; **④ « Changer la
+météo » (236) = METEO** — force 1-9 → particules ×0,4 à ×1,6, sa durée devient le fondu, « Aucune » = auto ; dans un combat, le ciel
+jusqu'à la fin ; **⑤ les fondus** — l'ancien temps s'efface (`fonduSortie` 90 images), le nouveau monte (`fonduEntree` 180), deux fois
+plus vite en combat, d'un coup en arrivant sur une carte. Une vieille partie : « Battle Weather » posé une fois (`_meteoCombatPose`),
+et la pluie que l'ancien Appel laissait chez MV retirée. Banc : `navigateur/une_seule_meteo.js` (18 contrôles, dont la
+contre-épreuve de la couche 0 dessinée deux fois sans la garde).
+**v1.2, le décor vivant** (même jour ; JOKO : *« à développer ou améliorer […] ce plugin-là a beaucoup d'intérêt »*, puis, sur A1-A6 et la
+question « la pluie doit-elle jouer sur le combat ? » : *« Tout dans l'ordre et oui »*). Couches de MOG : 0 aux cartes, 1-2 au temps, **3-4
+libres pour JOKO**, 5-8 au décor. **Les saisons vivantes** (5) : pétales (Sakura_01A) au printemps le jour, papillons l'été le jour et
+**lucioles** ses nuits, feuilles à l'automne, quelques flocons l'hiver ; par beau temps ou couvert (×0,6), jamais sous la pluie — les
+événements communs 60-63 (le décor fixe de la démo de MOG) ne tournent plus (`Game_CommonEvent.isActive`, rien n'y est modifié ;
+`saisonsVivantes` = non les rend) et leur vieux décor de la couche 0 part en entrant, pas un autre ; **les étoiles filantes** (6) les nuits
+claires ; **la vapeur du matin** (7) 5 h-10 h sur `cartesEau` (33, 49) ; **les rafales** (8) : des feuilles arrachées dans l'orage ; **le temps
+qui se prépare** (`prepare` 60 minutes de jeu) : après un beau temps, couvert, puis pluie (neige) fine ×0,5, puis la pluie — l'orage passe par
+la pluie ; s'il pleuvait déjà, ça continue ; **le temps joue en combat** (`tableCombat`, pour tous, sous le ciel du combat, dedans rien) :
+pluie Eau et Foudre ×1,2, Feu ×0,8 ; orage Foudre ×1,3, Eau et Vent ×1,1, Feu ×0,8 ; neige Glace ×1,2, Feu ×0,9 ; tempête Glace ×1,3, Vent ×1,1,
+Feu ×0,85 ; brouillard Ombre ×1,15, Lumière ×0,9 — deux éléments : le plus fort bonus × le plus fort malus ; dit au-dessus du héros de tête au
+début du combat et quand le ciel change (« 🌧 Pluie · Eau +20 % · Foudre +20 % · Feu −20 % ») ; **une carte qui pose sa météo** (par sa note
+ou un de ses événements) garde ses couches (le désert, carte 22, ne s'était jamais vu). Le signe du temps sous l'horloge est écrit par
+UnSeulHud. Banc : `navigateur/le_decor_vivant.js` (18 contrôles).
+**v1.3, la pluie de JOKO** (même jour ; sur le comparatif des pluies — MOG Rain_02, ses images, celle de RPG Maker — : *« pluie 1 et 2 »*). La
+pluie et l'orage se dessinent avec **`img/pictures/pluie1.png` et `pluie2.png`** (816 × 624, des gouttes en « / ») : deux calques plein écran
+(`TilingSprite`, au-dessus des personnages, sous les images) qui glissent vers le bas et la gauche (pente mesurée dans ses images : 0,3), le
+second plus loin à 72 % (la profondeur), accrochés à la carte ; `pluieVitesse` 15 pixels par image, l'orage ×1,45 avec la brume de MOG ; la
+pluie fine (force < 0,75) n'en garde qu'un, moins opaque. Fondus, combat, « Effets visuels » : comme avant. Les gouttes Rain_02 de MOG ne sont
+plus posées (réglage `pluieImages` vide : elles reviennent). `Meteo.rideau()` (les calques), `Meteo.montre()` (ce qui est à l'écran pendant un
+fondu). Les deux noms sont écrits en toutes lettres dans le plugin : la version web les embarque. Bancs : `une_seule_meteo` et
+`le_decor_vivant` vérifient le rideau (18 et 18).
+
+**Les effets de MOG** (`LesEffetsDeMOG.js` v1.0, 2026-12-01 ; JOKO : *« il y a tellement de plugins de Mog que t'as pas utilisé […] des
+fusions de plugins aussi »*, puis *« Tout dans l'ordre »*). Neuf plugins de la démo (`Desktop\jeu a utiliser\MOG_Master_MV`), copiés octet pour
+octet, **dans l'ordre de la démo** (après MOG_Weather_EX) — l'ordre compte : TrPopUp avant CollapseEffects, et le butin ne sortait jamais des
+ennemis tombés en éclats : AuraEffect, CollapseEffects, ConsecutiveBattles, ComboCounter, EmergeMotion, TrPopUpBattle, DizzyEffect, Footsteps,
+MapNameHud. Leurs images étaient déjà dans `img/system` (installées par JOKO). Le pont pose les balises **en mémoire** (aucune fiche) : les
+boss tombent du ciel (Emerge 9) avec leur aura (leur image qui pulse), le Chapitre 1 sort du sol (6), les autres en zoom (4) ; un ennemi
+ordinaire tombe en éclats, un boss garde sa chute de boss ; un héros qui prend un état à restriction 1-3 (« Enragé »…) fait tanguer l'écran
+(DizzyEffect — ⚠ ce n'est pas des étoiles au-dessus d'un ennemi, comme je l'avais dit d'abord) ; le nom du lieu s'affiche en entrant sur les
+cartes d'Aurevel (`cartesNommees`, leur nom de l'éditeur : elles n'ont pas de « nom affiché »). **À JOKO** : ConsecutiveBattles
+(`consecutive_battles : 21, 92`, pour l'arène de la carte 1) et Footsteps (les traces sur les terrains 1 et 2 des tilesets — aucun n'est marqué).
+**Vu à l'écran ensuite** (JOKO : *« Prends ton temps juste fait le bien »*) : MOG tenait l'apparition pour finie quand la taille de l'ennemi
+était exacte, or **590 fiches sur 595 respirent** (`<Breathing>`, YEP) — elle ne finissait jamais, MOG gardait la main sur leur place et leur
+taille tout le combat ; le pont la tient pour finie à la respiration près (6 %). L'annonce du temps en combat passe par le bandeau de ScenesDeBoss
+(`MecaBoss.banniere`, à la suite des autres) : au-dessus du héros de tête, elle tombait sur « Sauvage · 0/60 ». La pluie en images
+`img/pictures/pluie1.png` / `pluie2.png` (816 × 624, du 2026-07-05, utilisée nulle part) a été comparée à celle de MOG à la demande de JOKO : rien
+n'est décidé. Banc : `navigateur/les_effets_de_mog.js` (12 contrôles : un vrai combat jusqu'à la victoire, l'apparition qui finit et sa
+contre-épreuve, Kevératus, Ardélia deux tours) ; `le_combat_fluide`
+passe toujours (38). ⚠ Un banc qui quitte un combat par `SceneManager.pop()` met la phase à une valeur que BattleManager ne traite pas
+(sinon il ressort une 2e fois) et vide `$gameMessage` (le discours d'Ardélia bloquait le transfert d'après).
+
+**Un seul HUD de carte** (`UnSeulHud.js` v1.0, même jour) : sous l'horloge de MOG, le temps, l'or et les âmes (variable 15, seulement s'il en
+a) ; le HUD d'or de MOG (en bas à droite) est caché (`cacherOr`), pas retiré ; le HUD des trésors reste (il ne se montre qu'un moment). Banc :
+`le_decor_vivant` ⑥. **Mesuré, à JOKO** : 180 plugins actifs sur 194 inscrits (14 éteints : les dons, FusionMana, ElementsVivants, LeSpirituel,
+MecaniquesDeBossSuite…) ; un doublon sur la carte — en ramassant un objet, MOG_TreasureHud (en bas à droite) et MOG_TreasurePopup (au-dessus du
+joueur) disent la même chose ; l'ancien écran des éléments de VisualMaxEX reste chargé derrière LeTableauDesElements.
+
 **Le combat fluide et son rapport** (`CombatFluide.js` v1.0, `RapportDeCombat.js` v1.0, 2026-11-10 ; JOKO : *« Améliore le jeu la fluidité des
 combats et un rapport des combats que le joueur va faire »*, et pour le rapport : *« Dans le jeu, après le combat »*). **Mesuré d'abord** (le vrai
 combat avancé image par image, sans horloge : l'équipe contre Kevératus, trois tours) : une action dure 221 images (3,7 s) — 45 % l'animation,
