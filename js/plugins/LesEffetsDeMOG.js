@@ -1,5 +1,5 @@
 //=============================================================================
-// LesEffetsDeMOG.js — v1.1  ·  Les plugins de MOG de la démo, reliés au jeu
+// LesEffetsDeMOG.js — v1.2  ·  Les plugins de MOG de la démo, reliés au jeu
 // RPG Maker MV   ·   pour JOKO
 //   À charger APRÈS les plugins de MOG (EmergeMotion, CollapseEffects,
 //   AuraEffect, DizzyEffect…) et APRÈS YEP_BattleEngineCore ; avant CombatFluide.
@@ -147,6 +147,21 @@ var LesEffetsDeMOG = window.LesEffetsDeMOG = {};
             _typeEmot.call(this);
             var e = this._battler && this._battler._emerge;
             if (e && e[4] === 9) { e[6] = CHUTE; e[9] = 1.00 / CHUTE; }
+        };
+    }
+
+    // L'aura (sa propre image qui pulse) suit la taille du boss : MOG la dessine à la taille de l'image, sans lire
+    // <Scale Sprite: x%> (YEP) — chao (0 %) et ordo (3 %) étaient invisibles et leur aura, à pleine taille, faisait un
+    // grand dragon pâle (JOKO, 2026-12-02).
+    if (Imported.MOG_AuraEffect && typeof SpriteAura !== 'undefined') {
+        var _majAura = SpriteAura.prototype.update;
+        SpriteAura.prototype.update = function () {
+            _majAura.apply(this, arguments);
+            var spr = this._sprite;
+            if (spr && spr._battler && spr._battler.isEnemy && spr._battler.isEnemy()) {
+                this.scale.x = spr.scale.x; this.scale.y = spr.scale.y;
+                this.visible = this.visible && spr.visible && Math.abs(spr.scale.x) > 0.05 && Math.abs(spr.scale.y) > 0.05;
+            }
         };
     }
 
