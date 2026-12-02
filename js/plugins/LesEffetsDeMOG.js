@@ -1,5 +1,5 @@
 //=============================================================================
-// LesEffetsDeMOG.js — v1.0  ·  Les plugins de MOG de la démo, reliés au jeu
+// LesEffetsDeMOG.js — v1.1  ·  Les plugins de MOG de la démo, reliés au jeu
 // RPG Maker MV   ·   pour JOKO
 //   À charger APRÈS les plugins de MOG (EmergeMotion, CollapseEffects,
 //   AuraEffect, DizzyEffect…) et APRÈS YEP_BattleEngineCore ; avant CombatFluide.
@@ -16,6 +16,13 @@
  * @max 9
  * @default 9
  * @desc MOG_EmergeMotion : 0-3 glissent, 4 zoom, 5 téléporte, 6 sort du sol, 7 danse, 8 rebondit, 9 tombe du ciel. -1 = rien.
+ *
+ * @param chuteDuCiel
+ * @text Tomber du ciel : vitesse
+ * @type number
+ * @min 2
+ * @default 12
+ * @desc JOKO, 2026-12-02 : « Chute rapide ». MOG met 700 : 1 pixel par image, 12 s au-dessus de l'écran (Donovano dans l'arène). 12 ≈ 1 s. Plus petit = plus vite ; 700 = MOG.
  *
  * @param emergeFaille
  * @text Apparition : le Chapitre 1 (sortis de la faille)
@@ -89,6 +96,7 @@ var LesEffetsDeMOG = window.LesEffetsDeMOG = {};
     var P = PluginManager.parameters('LesEffetsDeMOG');
     function nb(v, d) { return v === undefined || v === '' ? d : Number(v); }
     var EM_BOSS = nb(P.emergeBoss, 9), EM_FAILLE = nb(P.emergeFaille, 6), EM_AUTRES = nb(P.emergeAutres, 4);
+    var CHUTE = Math.max(2, nb(P.chuteDuCiel, 12));
     var AURA = P.auraBoss === undefined ? '0:1:battler:90:1:0' : String(P.auraBoss).trim();
     var VERTIGE = String(P.vertige || 'true') === 'true';
     var VERTIGE_DUREE = Math.max(20, nb(P.vertigeDuree, 90));
@@ -128,6 +136,17 @@ var LesEffetsDeMOG = window.LesEffetsDeMOG = {};
             if (Math.abs(this.scale.x - e[7]) > 0.06 || Math.abs(this.scale.y - e[8]) > 0.06) return true;
             if (e[12] > 0 || e[13]) return true;
             return false;
+        };
+    }
+
+    // Tomber du ciel (9) : MOG avance de 1 + distance ÷ 700 par image, arrondi en dessous — 1 pixel par image, 745 images
+    // pour Donovano (troupe 830), et le combat attend qu'il soit arrivé. La même courbe, plus vite (JOKO : « Chute rapide »).
+    if (Imported.MOG_EmergeMotion) {
+        var _typeEmot = Sprite_Enemy.prototype.setupEmotType;
+        Sprite_Enemy.prototype.setupEmotType = function () {
+            _typeEmot.call(this);
+            var e = this._battler && this._battler._emerge;
+            if (e && e[4] === 9) { e[6] = CHUTE; e[9] = 1.00 / CHUTE; }
         };
     }
 
