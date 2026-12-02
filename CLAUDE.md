@@ -865,7 +865,12 @@ MapNameHud. Leurs images étaient déjà dans `img/system` (installées par JOKO
 boss tombent du ciel (Emerge 9) avec leur aura (leur image qui pulse), le Chapitre 1 sort du sol (6), les autres en zoom (4) ; un ennemi
 ordinaire tombe en éclats, un boss garde sa chute de boss ; un héros qui prend un état à restriction 1-3 (« Enragé »…) fait tanguer l'écran
 (DizzyEffect — ⚠ ce n'est pas des étoiles au-dessus d'un ennemi, comme je l'avais dit d'abord) ; le nom du lieu s'affiche en entrant sur les
-cartes d'Aurevel (`cartesNommees`, leur nom de l'éditeur : elles n'ont pas de « nom affiché »). **À JOKO** : ConsecutiveBattles
+cartes d'Aurevel (`cartesNommees`, leur nom de l'éditeur : elles n'ont pas de « nom affiché »). **Tomber du ciel, vite** (v1.1, JOKO, 2026-12-02 : *« Chute rapide »*) : la chute de MOG (9) avançait d'un pixel par image (1 + distance ÷ 700,
+arrondi en dessous) — Donovano dans l'arène restait 12 s au-dessus de l'écran, le combat attendait ; même courbe, `chuteDuCiel` 12 (≈ 1,8 s ; 700 = MOG).
+**L'aura suit la taille du boss** (v1.2, 2026-12-02 ; JOKO, sur une capture : un grand dragon pâle) : MOG dessinait l'aura à la taille de
+l'image, sans lire `<Scale Sprite:>` — chao (827, 0 %) et ordo (828, 3 %) étaient invisibles et leur aura pleine taille restait seule. Elle suit
+la taille du boss (cachée sous 5 %) ; leurs fiches passent à **100 %**, leur vraie taille (JOKO : *« 60 % »*, puis *« taille réel finalement »*).
+**À JOKO** : ConsecutiveBattles
 (`consecutive_battles : 21, 92`, pour l'arène de la carte 1) et Footsteps (les traces sur les terrains 1 et 2 des tilesets — aucun n'est marqué).
 **Vu à l'écran ensuite** (JOKO : *« Prends ton temps juste fait le bien »*) : MOG tenait l'apparition pour finie quand la taille de l'ennemi
 était exacte, or **590 fiches sur 595 respirent** (`<Breathing>`, YEP) — elle ne finissait jamais, MOG gardait la main sur leur place et leur
