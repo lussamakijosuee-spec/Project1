@@ -869,7 +869,7 @@ cartes d'Aurevel (`cartesNommees`, leur nom de l'éditeur : elles n'ont pas de �
 arrondi en dessous) — Donovano dans l'arène restait 12 s au-dessus de l'écran, le combat attendait ; même courbe, `chuteDuCiel` 12 (≈ 1,8 s ; 700 = MOG).
 **L'aura suit la taille du boss** (v1.2, 2026-12-02 ; JOKO, sur une capture : un grand dragon pâle) : MOG dessinait l'aura à la taille de
 l'image, sans lire `<Scale Sprite:>` — chao (827, 0 %) et ordo (828, 3 %) étaient invisibles et leur aura pleine taille restait seule. Elle suit
-la taille du boss (cachée sous 5 %) ; leurs fiches passent à **60 %** (JOKO : *« 60 % »*, sur les images à 60 et 100 %).
+la taille du boss (cachée sous 5 %) ; leurs fiches passent à **100 %**, leur vraie taille (JOKO : *« 60 % »*, puis *« taille réel finalement »*).
 **À JOKO** : ConsecutiveBattles
 (`consecutive_battles : 21, 92`, pour l'arène de la carte 1) et Footsteps (les traces sur les terrains 1 et 2 des tilesets — aucun n'est marqué).
 **Vu à l'écran ensuite** (JOKO : *« Prends ton temps juste fait le bien »*) : MOG tenait l'apparition pour finie quand la taille de l'ennemi
