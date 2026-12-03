@@ -870,6 +870,9 @@ arrondi en dessous) — Donovano dans l'arène restait 12 s au-dessus de l'écra
 **L'aura suit la taille du boss** (v1.2, 2026-12-02 ; JOKO, sur une capture : un grand dragon pâle) : MOG dessinait l'aura à la taille de
 l'image, sans lire `<Scale Sprite:>` — chao (827, 0 %) et ordo (828, 3 %) étaient invisibles et leur aura pleine taille restait seule. Elle suit
 la taille du boss (cachée sous 5 %) ; leurs fiches passent à **100 %**, leur vraie taille (JOKO : *« 60 % »*, puis *« taille réel finalement »*).
+**chao moins brutal** (2026-12-03 ; JOKO : *« il est beaucoup trop fort »*, puis *« Moins souvent »*) : mesuré au niveau 70, 0 victoire sur 6 en 3 tours —
+Éruption Cataclysmique et Assaut Fulgurant (80 % des PV de chacun) à presque chaque tour. Leur priorité dans son IA passe de 9 à **5**, aucun chiffre
+ne change : 3 sur 4 au niveau 70 (long, ~20 tours : le simulateur ne fait pas vieillir les états), 4 sur 4 au niveau 89 en 7 tours.
 **À JOKO** : ConsecutiveBattles
 (`consecutive_battles : 21, 92`, pour l'arène de la carte 1) et Footsteps (les traces sur les terrains 1 et 2 des tilesets — aucun n'est marqué).
 **Vu à l'écran ensuite** (JOKO : *« Prends ton temps juste fait le bien »*) : MOG tenait l'apparition pour finie quand la taille de l'ennemi
