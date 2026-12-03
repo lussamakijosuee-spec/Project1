@@ -873,6 +873,16 @@ la taille du boss (cachée sous 5 %) ; leurs fiches passent à **100 %**, leur v
 **chao moins brutal** (2026-12-03 ; JOKO : *« il est beaucoup trop fort »*, puis *« Moins souvent »*) : mesuré au niveau 70, 0 victoire sur 6 en 3 tours —
 Éruption Cataclysmique et Assaut Fulgurant (80 % des PV de chacun) à presque chaque tour. Leur priorité dans son IA passe de 9 à **5**, aucun chiffre
 ne change : 3 sur 4 au niveau 70 (long, ~20 tours : le simulateur ne fait pas vieillir les états), 4 sur 4 au niveau 89 en 7 tours.
+**ordo réfléchit** (`LaSagesse.js` v1.0, 2026-12-03 ; JOKO : ordo *« est bien trop simple alors qu'il représente la sagesse et intelligence des
+dragon tandis que l'autre la destruction et peur »*, puis *« encore plus intelligent autant qu'une ia »*) : `<IA: sage>` sur sa fiche (828), aucun
+chiffre changé. Avant : 6 victoires sur 6 pour l'équipe au niveau 70, sans un héros tombé — il frappait au hasard (la Pluie d'Étoiles, ×1,6) et
+L'Onde (×14) dormait. Maintenant, à chaque action, il essaie chacune de ses compétences sur chaque cible : les vrais dégâts de la formule (élément,
+défense ; `evalDamageFormula`, rien ne se pose), achever (plus cher sur qui le menace : les dégâts qu'il lui a faits, les soins donnés), les gênes
+sur qui ne les a pas, se protéger quand ses PV baissent (Dôme Cosmique, pas s'il l'est déjà), sa seconde action compte la première ; il hésite
+entre les coups à moins de 8 % du meilleur (`hesitation`), « 👁 Il voit ta faiblesse · Aël » quand il achève. ⚠ L'IA de Yanfly (« Dynamic
+Actions ») refait le choix d'un ennemi **au moment où il agit** (`getNextSubject` → `setAIPattern`) : un choix posé dans `makeActions` est
+remplacé — il réfléchit donc aussi là. Mesure (6 combats, deux séries) : niveau 70, 4/6 puis 2/6 ; niveau 89, 3/6 puis 5/6. Réglage `sagesse`
+(100 %, la part de ses actions qu'il réfléchit). Banc : `navigateur/la_sagesse.js` (11 contrôles, avec les contre-épreuves).
 **À JOKO** : ConsecutiveBattles
 (`consecutive_battles : 21, 92`, pour l'arène de la carte 1) et Footsteps (les traces sur les terrains 1 et 2 des tilesets — aucun n'est marqué).
 **Vu à l'écran ensuite** (JOKO : *« Prends ton temps juste fait le bien »*) : MOG tenait l'apparition pour finie quand la taille de l'ennemi

@@ -451,3 +451,5 @@ JOKO a gardé quinze systèmes du pack Yanfly, refaits en code maison dans quatr
 
 ⚠ **La carte est relue au retour d'un combat** (`Scene_Map.create` recharge `$dataMap`) : un événement d'essai ajouté en mémoire doit être retiré de `$gameMap._events` avant, sinon les sprites plantent sur une page introuvable.
 ⚠ **`die()` ne tue pas** au sens de MV (il met les PV à 0 sans l'état de mort) : pour finir un combat, `setHp(0)`.
+
+- `navigateur/la_sagesse.js` — ordo réfléchit (`<IA: sage>`, LaSagesse) : 11 contrôles.
