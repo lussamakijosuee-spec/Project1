@@ -132,7 +132,7 @@ var horsPas = [];
                             if (!essai(cl + ' › OK', function () { liste.processOk(); })) { essai(cl + ' › revenir', function () { liste.activate(); }); continue; }
                             var fr = S._fenetreRune;
                             if (fr && fr.active) {
-                                if (!out.premiereRune) out.premiereRune = { heros: $gameParty.members().indexOf(a), cmd: i, ligne: k, nom: cl };
+                                if (!out.premiereRune) out.premiereRune = { heros: $gameParty.members().indexOf(a), cmd: i, cmdNom: cmd.name, ligne: k, id: liste.item() && liste.item().id, nom: cl };
                                 // une rune de zone : Garder, puis Piège (chacun jusqu'aux cibles), puis Annuler le choix
                                 ['garder', 'piege', 'annuler'].forEach(function (mode, m) {
                                     if (m > 0 && !fr.active) essai(cl + ' › rouvrir le choix', function () { if (!liste.active) liste.activate(); liste.select(k); liste.processOk(); });
@@ -144,7 +144,7 @@ var horsPas = [];
                                     cibles(cl + ' › ' + mode);
                                 });
                             } else {
-                                if (!out.premierAllie && S._actorWindow.active && !S._actorWindow._inputLock) out.premierAllie = { heros: $gameParty.members().indexOf(a), cmd: i, ligne: k, nom: cl };
+                                if (!out.premierAllie && S._actorWindow.active && !S._actorWindow._inputLock) out.premierAllie = { heros: $gameParty.members().indexOf(a), cmd: i, cmdNom: cmd.name, ligne: k, id: liste.item() && liste.item().id, nom: cl };
                                 seul(cl + ' › OK');
                                 cibles(cl);
                             }
@@ -182,9 +182,13 @@ var horsPas = [];
                 function aller(l) {
                     var a = $gameParty.members()[l.heros];
                     BattleManager._actorIndex = l.heros; a.makeActions(); a.setActionState('inputting'); S.startActorCommandSelection();
-                    var cw = S._actorCommandWindow; cw.activate(); cw.select(l.cmd); cw.processOk();
+                    // par le nom de l'ordre et le numéro de la technique : « ↻ Refaire » s'ajoute sous l'Attaque
+                    // dès qu'une technique a été choisie, et décale les ordres d'après
+                    var cw = S._actorCommandWindow, ic = cw._list.map(function (c) { return c.name; }).indexOf(l.cmdNom);
+                    cw.activate(); cw.select(ic >= 0 ? ic : l.cmd); cw.processOk();
                     var liste = S._skillWindow.active ? S._skillWindow : S._itemWindow;
-                    liste.select(l.ligne); liste.processOk();
+                    var il = (liste._data || []).map(function (it) { return it && it.id; }).indexOf(l.id);
+                    liste.select(il >= 0 ? il : l.ligne); liste.processOk();
                 }
                 function revenir() {
                     [S._partyCommandWindow, S._actorCommandWindow, S._skillWindow, S._itemWindow, S._actorWindow, S._enemyWindow, S._fenetreRune].forEach(function (w) { if (w) { w.deactivate(); if (w !== S._actorCommandWindow) w.hide(); } });

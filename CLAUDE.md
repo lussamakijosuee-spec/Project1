@@ -938,6 +938,18 @@ devant les Voies chez Vesper — attrapé par `un_menu_par_art`).
 Pas fait (proposé, à montrer d'abord) : replier les degrés d'une même technique. Banc : `navigateur/les_favoris.js` (20 contrôles ; ⚠ choisir une
 technique charge une image — CombatFluide — : un banc qui n'avance que « si les images sont prêtes » se fige dans un `evaluate`).
 
+**Une ligne par Voie et par élément** (`FamillesDeCapacites` v1.1, 2026-12-04 ; JOKO, sur les idées G1-K1 : *« Oui suis ton ordre »*, puis, sur
+la mesure : *« Par Voie et par élément »*). Mesuré : les échelles de Paroles (les vrais « degrés ») ne gagnaient que 4 à 6 lignes par héros ;
+ce qui allongeait les listes, ce sont les techniques d'une même Voie ou d'un même élément. En combat, les arts d'une même Voie
+(« … art de l'Onde : »), les Paroles d'un même élément (« Parole du Feu : ») et les runes d'un même signe tiennent **une ligne** :
+« Onde · Main Ouverte ◂ 1/4 ▸ » (`nomsCourts` : la Voie ou l'élément, puis le nom court — la fiche garde son nom, l'aide aussi), ← → (ou un clic
+sur la marque) passe à la suivante, le choix est retenu par héros (`actor._choixGroupe`), sinon la dernière lancée, sinon la première
+qu'il peut payer ; OK lance celle qu'on voit. Jamais groupés : ᛟ Activer, `<HorsFamille>`, les ★ Favoris et ↻ Refaire (904, 905 : LesFavoris pose
+sa liste sans repasser par ici — les groupes ne valent que pour la liste qui les a faits, `_groupesDe`), et hors combat (l'Orbe montre tout).
+Lignes : Vesper 28 → 25, ludwing 69 → 36, Aël 91 → 65, Korrah 91 → 61. Réglage `groupes` (non : comme avant) ; `Familles._sansGroupes`,
+`Familles.groupeDe`, `Familles.nomDeLigne`. Banc : `navigateur/une_ligne_par_voie.js` (15 contrôles) ; `ce_qui_se_voit` compte une
+capacité derrière ◂ ▸ comme atteignable.
+
 **Le menu des capacités et le tableau des éléments** (`OrbeDesCapacites.js` v1.1, `LeTableauDesElements.js` v1.0, 2026-11-11 ; JOKO : *« j'aimerais que
 tu retravailles le menu de compétence hors combats et le tableau des éléments »*). **L'Orbe** (il reste l'Orbe : le héros, ses branches, ses nœuds) :
 la liste écrit le **nom court** (« Premier art de l'épée : Fil du Vent » → « Fil du Vent » ; les noms entiers étaient écrasés), le **coût dans sa

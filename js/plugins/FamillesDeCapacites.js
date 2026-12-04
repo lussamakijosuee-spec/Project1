@@ -1,5 +1,5 @@
 //=============================================================================
-// FamillesDeCapacites.js — v1.0  ·  Une famille, une ligne
+// FamillesDeCapacites.js — v1.1  ·  Une famille, une ligne ; un groupe, une ligne
 // RPG Maker MV   ·   by JOKO
 //   À charger APRÈS YEP_SkillCore et OrbeDesCapacites.
 //=============================================================================
@@ -28,6 +28,20 @@
  * @off Non — l'arbre montre tout
  * @default false
  * @desc L'Orbe des Capacités montre TOUJOURS tout : c'est l'arbre, il doit être complet.
+ *
+ * @param groupes
+ * @text Une ligne par Voie et par élément (combat)
+ * @type boolean
+ * @on Oui — ← → passe d'une technique à l'autre
+ * @off Non — chaque technique a sa ligne
+ * @default true
+ * @desc JOKO, 2026-12-04 : « Par Voie et par élément ». Les arts d'une même Voie, les Paroles d'un même élément, les runes d'un même signe tiennent une ligne.
+ *
+ * @param nomsCourts
+ * @text Ligne groupée : « Voie · nom »
+ * @type boolean
+ * @default true
+ * @desc Sur une ligne groupée, « Troisième art de l'Éclair : Trois Fois Avant Lui » s'écrit « Éclair · Trois Fois Avant Lui » (la branche dit déjà Voies / Paroles / Runes). Les fiches ne changent pas.
  *
  * @param lignesEnCombat
  * @text Lignes visibles du menu de capacités en combat
@@ -87,6 +101,8 @@
     var MARQUE = (P['marque'] === undefined ? ' ×' : String(P['marque']));
     var HORS_COMBAT = String(P['dansLeMenu'] || 'false') === 'true';
     var LIGNES = Math.max(4, Math.min(13, Number(P['lignesEnCombat'] || 9) || 9));
+    var GROUPES = String(P['groupes'] || 'true') !== 'false';
+    var NOMS_COURTS = String(P['nomsCourts'] || 'true') !== 'false';
 
     /** Les états qu'une compétence pose — deux sorts qui empoisonnent et qui
      *  brûlent ne sont pas la même chose, même à dégâts égaux. */
@@ -278,4 +294,141 @@
             };
         }
     }
+
+    //=========================================================================
+    // v1.1 — UN GROUPE, UNE LIGNE : par Voie et par élément (JOKO, 2026-12-04)
+    //=========================================================================
+    // Mesuré : les échelles de Paroles (les vrais « degrés ») ne gagnaient que 4 à 6 lignes ; ce qui allongeait les
+    // listes, ce sont les techniques d'une même Voie ou d'un même élément (Korrah, 31 Voies ; Aël, 46 Paroles). En
+    // combat, elles tiennent une ligne : « ◂ 2/12 ▸ » le dit, ← → (ou un clic sur la marque) passe à la suivante, et le
+    // choix est retenu par héros. Rien ne change de type, rien n'est retiré : l'Orbe montre toujours tout.
+    var RANGS = '(?:Premier|Deuxième|Troisième|Quatrième|Cinquième|Sixième|Septième|Huitième|Neuvième|Dixième|Onzième|Douzième|Treizième|Quatorzième|Quinzième)';
+    var RE_VOIE = new RegExp('^' + RANGS + '\\s+art\\s+(?:de la |du |de l\'|des |de )([^:]+?)\\s*:', 'i');
+    var RE_PAROLE = /^Parole (?:du|de la|de l'|des|d') ?([^:]+?)\s*:/i;
+    var RE_RUNE = /^Rune de ([^:]+?)\s*:/i;
+    var PAS_DE_GROUPE = [904, 905];                          // ★ Favoris, ↻ Refaire (LesFavoris) : chaque ligne y est voulue
+    function groupeDe(s) {
+        if (!s || !s.name) { return null; }
+        if (s.meta && s.meta.HorsFamille !== undefined) { return null; }
+        if (window.LEcrit && s.id === LEcrit.ACTIVER) { return null; }
+        var n = String(s.name), m;
+        if ((m = n.match(RE_VOIE))) { return 'voie:' + m[1].toLowerCase(); }
+        if ((m = n.match(RE_PAROLE))) { return 'parole:' + m[1].toLowerCase(); }
+        if ((m = n.match(RE_RUNE))) { return 'rune:' + m[1].toLowerCase(); }
+        return null;
+    }
+    /** « Troisième art de l'Éclair : Trois Fois Avant Lui » → « Éclair · Trois Fois Avant Lui ». */
+    function nomDeLigne(s) {
+        var n = String(s.name), m = n.match(RE_VOIE) || n.match(RE_PAROLE) || n.match(RE_RUNE), i = n.indexOf(' : ');
+        if (!m || i < 0) { return n; }
+        var t = m[1].trim();
+        return t.charAt(0).toUpperCase() + t.slice(1) + ' · ' + n.slice(i + 3);
+    }
+    Familles.nomDeLigne = nomDeLigne;
+    Familles.groupeDe = groupeDe;
+    function grouperIci(w) {
+        if (!ACTIF || !GROUPES || Familles._sansGroupes || !w._actor || !w._data) { return false; }
+        if (!$gameParty.inBattle() && !HORS_COMBAT) { return false; }
+        return PAS_DE_GROUPE.indexOf(w._stypeId) < 0;
+    }
+    var _listeFamilles = Window_SkillList.prototype.makeItemList;
+    Window_SkillList.prototype.makeItemList = function () {
+        _listeFamilles.call(this);
+        this._groupes = null;
+        if (!grouperIci(this)) { return; }
+        var a = this._actor, choix = a._choixGroupe || {}, dernier = a.lastBattleSkill ? a.lastBattleSkill() : null;
+        var ordre = [], parCle = {};
+        this._data.forEach(function (s) {
+            var k = groupeDe(s);
+            if (!k) { ordre.push({ seul: s }); return; }
+            if (!parCle[k]) { parCle[k] = { cle: k, membres: [] }; ordre.push(parCle[k]); }
+            parCle[k].membres.push(s);
+        });
+        var data = [], groupes = [];
+        ordre.forEach(function (g) {
+            if (g.seul !== undefined || g.membres.length < 2) {
+                var s1 = g.seul !== undefined ? g.seul : g.membres[0];
+                data.push(s1); groupes.push(null); return;
+            }
+            var m = g.membres, ici = null;
+            if (choix[g.cle]) { ici = m.filter(function (x) { return x.id === choix[g.cle]; })[0]; }
+            if (!ici && dernier) { ici = m.filter(function (x) { return x.id === dernier.id; })[0]; }
+            if (!ici) { ici = m.filter(function (x) { return a.canUse(x); })[0] || m[0]; }
+            data.push(ici); groupes.push(g);
+        });
+        this._data = data;
+        this._groupes = groupes;
+        this._groupesDe = data;                              // les groupes ne valent que pour CETTE liste
+    };
+    Window_SkillList.prototype.groupeA = function (i) {
+        // une autre liste posée sans repasser par ici (★ Favoris, ↻ Refaire de LesFavoris) n'hérite pas des groupes
+        if (!this._groupes || this._groupesDe !== this._data) { return null; }
+        var g = this._groupes[i];
+        return g && g.membres.length > 1 && g.membres.indexOf(this._data[i]) >= 0 ? g : null;
+    };
+    /** Passe à la technique suivante (d = 1) ou précédente (d = -1) du groupe de la ligne i. */
+    Window_SkillList.prototype.tournerGroupe = function (i, d) {
+        var g = this.groupeA(i);
+        if (!g) { return false; }
+        var m = g.membres, j = (m.indexOf(this._data[i]) + d + m.length) % m.length;
+        this._data[i] = m[j];
+        this._actor._choixGroupe = this._actor._choixGroupe || {};
+        this._actor._choixGroupe[g.cle] = m[j].id;
+        this.redrawItem(i);
+        if (i === this.index()) { this.callUpdateHelp(); }
+        SoundManager.playCursor();
+        return true;
+    };
+    var _droite = Window_SkillList.prototype.cursorRight;
+    Window_SkillList.prototype.cursorRight = function (wrap) {
+        if (this.maxCols() < 2 && this.tournerGroupe(this.index(), 1)) { return; }
+        _droite.call(this, wrap);
+    };
+    var _gauche = Window_SkillList.prototype.cursorLeft;
+    Window_SkillList.prototype.cursorLeft = function (wrap) {
+        if (this.maxCols() < 2 && this.tournerGroupe(this.index(), -1)) { return; }
+        _gauche.call(this, wrap);
+    };
+    // la place de la marque « ◂ 2/12 ▸ » : à gauche du coût, comme « ×5 »
+    function placeMarque(w, i) {
+        var r = w.itemRect(i), place = Math.max(w.costWidth(), w.textWidth('0000MP')) + Window_Base._iconWidth + 10;
+        return { x: r.x + r.width - place - 96, y: r.y, w: 96, h: r.height };
+    }
+    // un clic (ou un doigt) sur la marque de la ligne choisie : la technique suivante, sans valider
+    var _toucher = Window_SkillList.prototype.onTouch;
+    Window_SkillList.prototype.onTouch = function (triggered) {
+        if (triggered && this.groupeA(this.index())) {
+            var x = this.canvasToLocalX(TouchInput.x) - this.padding + this._scrollX, y = this.canvasToLocalY(TouchInput.y) - this.padding + this._scrollY;
+            var z = placeMarque(this, this.index());
+            if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { this.tournerGroupe(this.index(), 1); return; }
+        }
+        _toucher.call(this, triggered);
+    };
+    var _dessinGroupe = Window_SkillList.prototype.drawItem;
+    Window_SkillList.prototype.drawItem = function (index) {
+        var g = this.groupeA(index), s = this._data && this._data[index], garde = s ? s._familleTaille : 0;
+        var nom = s ? s.name : null;
+        if (g && s) {
+            s._familleTaille = 0;                                // la marque du groupe remplace « ×n »
+            if (NOMS_COURTS) { s.name = nomDeLigne(s); }         // le temps du dessin seulement : la fiche garde son nom
+        }
+        try { _dessinGroupe.call(this, index); } finally { if (s) { s._familleTaille = garde; s.name = nom; } }
+        if (!g || !s) { return; }
+        var z = placeMarque(this, index), ancienne = this.contents.fontSize;
+        this.contents.fontSize = 16;
+        this.changeTextColor(this.textColor(index === this.index() ? 17 : 8));
+        this.drawText('◂ ' + (g.membres.indexOf(s) + 1) + '/' + g.membres.length + ' ▸', z.x, z.y, z.w, 'right');
+        this.contents.fontSize = ancienne;
+        this.resetTextColor();
+    };
+    // la marque de la ligne choisie s'allume : on redessine l'ancienne et la nouvelle ligne
+    var _choisir = Window_SkillList.prototype.select;
+    Window_SkillList.prototype.select = function (index) {
+        var avant = this._index;
+        _choisir.call(this, index);
+        if (this._groupes && avant !== index && this.contents) {
+            if (avant >= 0 && this.groupeA(avant)) { this.redrawItem(avant); }
+            if (index >= 0 && this.groupeA(index)) { this.redrawItem(index); }
+        }
+    };
 })();

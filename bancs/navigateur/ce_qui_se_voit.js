@@ -159,6 +159,8 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
                 // chaque capacité à verbe (ou Activer) a sa ligne, sauf une jumelle exacte (même clé neuve) déjà montrée
                 tout.filter(function (s) { return VERBE.test(s.note) || s.id === 1309; }).forEach(function (s) {
                     if (w._data.indexOf(s) >= 0) { return; }
+                    // depuis FamillesDeCapacites v1.1 (2026-12-04), une ligne par Voie et par élément : derrière ◂ ▸, elle est atteignable
+                    if (w._data.some(function (x, j) { var g = w.groupeA && w.groupeA(j); return g && g.membres.some(function (m) { return m === s || Familles.de(a, s).indexOf(m) >= 0; }); })) { return; }
                     var jumelle = w._data.some(function (x) { return x && Familles.de(a, s).indexOf(x) >= 0; });
                     if (!jumelle) { o.manquent.push(a.name() + ' ' + s.id); }
                 });
@@ -174,7 +176,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         return o;
     });
     v('« ᛟ Activer » a sa ligne dans les capacités de ludwing (avec un écrit en attente)', menu.activer === true);
-    v('chaque capacité à verbe a sa ligne dans le menu de combat', menu.manquent.length === 0, menu.manquent.slice(0, 8).join(', '));
+    v('chaque capacité à verbe est atteignable dans le menu de combat (sa ligne, ou derrière ◂ ▸ dans sa Voie / son élément)', menu.manquent.length === 0, menu.manquent.slice(0, 8).join(', '));
     v('…contre-épreuve : avec la clé d\'avant, ' + menu.avantCache.length + ' d\'entre elles (ou Activer) étaient repliées sous une autre', menu.avantCache.length > 0, menu.avantCache.slice(0, 8).join(', '));
     console.log('      lignes par héros (toutes / repliées avant / maintenant) : ' + Object.keys(menu.tailles).map(function (k) { var t = menu.tailles[k]; return k + ' ' + t.tout + '/' + t.avant + '/' + t.maintenant; }).join(' · '));
 

@@ -453,3 +453,4 @@ JOKO a gardé quinze systèmes du pack Yanfly, refaits en code maison dans quatr
 ⚠ **`die()` ne tue pas** au sens de MV (il met les PV à 0 sans l'état de mort) : pour finir un combat, `setHp(0)`.
 
 - `navigateur/la_sagesse.js` — ordo réfléchit (`<IA: sage>`, LaSagesse) : 11 contrôles.
+- `navigateur/une_ligne_par_voie.js` — une ligne par Voie, par élément et par signe (`FamillesDeCapacites` v1.1, 2026-12-04 — JOKO : « Par Voie et par élément ») : moins de lignes et rien de perdu, ← → et la marque cliquée tournent, l'aide suit, le choix retenu, OK lance celle qu'on voit ; contre : ᛟ Activer, les ★ Favoris et hors combat jamais groupés — 15 contrôles.
