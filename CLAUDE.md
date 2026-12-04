@@ -660,6 +660,20 @@ plus (Iaï 6-7 → 10-13 %, Couperet 2 → 5-6 %, Communion des Quatre 47 → 33
 boss 42 → 44 sur 60. Bancs : `navigateur/la_lame_de_vesper.js` ; `les_signatures` joue le contre-temps en Garde, `la_regle_pour_tous` la Voie
 par défaut en Sang (en Lame, c'est celle de l'arme).
 
+**Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
+manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang
+34 %, Garde 21 % ; en Sang, Sang Perçant faisait 74 % de ses dégâts et 25 de ses techniques sont dans la Voie du Sang (le flux ne montait
+jamais) ; en Garde, « l'armure cède » dans un combat sur deux. **Le sang se manie** (la Bible : *« son sang se manie par les voies d'art »*) :
+en Sang, une AUTRE technique de la Voie du Sang est un pas du flux (+1, ×1,15, au flux 3 le geste juste ×1,5) ; la même deux fois le casse,
+comme avant ; pas en Lame ni en Garde (`sangSeManie` ; `StylesVesper.seManie`, lu par LeMouvement). **La riposte rend** (*« spécialiste de la
+CONTRE-ATTAQUE »*) : en Garde, chaque riposte (Reflux, Renvoi, contre-temps, `<Riposte>` — tout ce qui passe par `LeMouvement.riposte`) fait
+redescendre d'un cran ce que la Garde boit (« 🛡 La riposte rend · 20 % » ; `riposteRend` 1, `StylesVesper.riposte`) ; pas l'armure brisée.
+Aucune fiche ne change. Mesure après : Sang 34 → 37 %, Garde 21 → 27 %, l'armure cède 30 → 27 fois — ⚠ **le simulateur
+(`lequipe_a_chaque_niveau`) ne passe pas par `BattleManager.startAction`** : il ne joue ni la posture ni le flux du Mouvement (pour aucun héros),
+donc ni le Sang qui se manie ni la plupart des ripostes (6 en 64 combats) ; c'est le banc qui le prouve. À JOKO : 15 Paroles de son kit de
+Garde sont hors de son affinité (×1,5 au coût, ×0,75). Bancs : `navigateur/le_sang_et_la_garde.js` (13 contrôles) ; `la_lame_de_vesper`
+fait sa contre-épreuve « rester dans la Voie du Sang » en Garde.
+
 **Le chantier des compétences** (2026-10-26 ; JOKO : *« beaucoup de chose de anciennes version […] surtout dans la logique et
 cohérent car il y a beaucoup trop de incohérent surtout sur les noms comme parole n° : nom de l'attaque »*, *« J'ai l'impression que tu
 Larp chef »*). Ses quatre choix : les Voies *« selon ce qu'ils font, numérotés par héros »*, *« Parole du Feu : Braise »*, *« Cercle, runes,

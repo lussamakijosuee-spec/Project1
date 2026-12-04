@@ -1,9 +1,9 @@
 //=============================================================================
-// LesStylesDeVesper.js — v1.0
+// LesStylesDeVesper.js — v1.3
 // Vesper : trois Styles, trois kits, trois ultimes — et sa Colère.
 //=============================================================================
 /*:
- * @plugindesc v1.2 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
+ * @plugindesc v1.3 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
  * (Berserker), Garde (adaptation, Arme de Sang). Et sa Colère, que ludwing
  * sait réveiller. À placer juste après LePacteDeSang.
  * @author pour JOKO
@@ -157,6 +157,19 @@
  * @type number
  * @default 20
  *
+ * @param sangSeManie
+ * @text Sang : le sang se manie (v1.3)
+ * @type boolean
+ * @default true
+ * @desc En Sang, passer d'une technique de la Voie du Sang à une AUTRE fait monter son flux, comme changer de Voie.
+ *
+ * @param riposteRend
+ * @text Garde : une riposte rend (crans)
+ * @type number
+ * @min 0
+ * @default 1
+ * @desc En Garde, chaque riposte fait redescendre de n crans ce que la Garde boit (80 % → 40 %…). 0 = éteint.
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  VESPER — TROIS STYLES, TROIS KITS                                    JOKO
@@ -220,6 +233,19 @@
  *    L'ARME DE SANG (ulti, 4B) — tout ce qu'elle a encaissé en Garde (avant
  *      l'adaptation) se fige en arme : un seul coup qui rend tout.
  *
+ *  v1.3 (JOKO, le 2026-12-04, sur la mesure des trois Styles : « Le sang se
+ *  manie » et « La riposte rend ») :
+ *    🩸 LE SANG SE MANIE — la Bible : « son sang se manie par les voies
+ *      d'art ». En Sang, 25 de ses techniques sont dans la Voie du Sang : son
+ *      flux ne montait jamais, et Sang Perçant faisait les trois quarts de ses
+ *      dégâts. Maintenant, passer d'une technique de sang à une AUTRE fait
+ *      monter son flux (+1, ×1,15), au flux 3 le geste juste ×1,5 ; la même
+ *      deux fois de suite le casse (×0,85), comme avant. (sangSeManie)
+ *    🛡 LA RIPOSTE REND — « spécialiste de la CONTRE-ATTAQUE ». En Garde,
+ *      chaque riposte (Reflux, Renvoi, contre-temps, une <Riposte> armée)
+ *      fait redescendre d'un cran ce que la Garde boit : 40 % → 20 %… Bien
+ *      jouée, la Garde tient. (riposteRend)
+ *
  *  💢 LA COLÈRE — une jauge de 0 à 100 (elle remplace la « maîtrise de soi »
  *  de l'ancienne santé mentale). +10 par coup reçu ; les interactions la
  *  font monter aussi (LesInteractions.js : la Vanne de ludwing, +50 — et il
@@ -246,6 +272,8 @@
     var DRAIN = String(P['drainParTour'] === undefined || P['drainParTour'] === '' ? '5, 10, 20, 40, 80' : P['drainParTour'])
         .split(',').map(function (x) { return Number(x) / 100; }).filter(function (x) { return x >= 0; });
     var ETAT_BRISEE = num('etatArmureBrisee', 1003), SEUIL_ARME = num('seuilArmeDeSang', 20) / 100;
+    var SE_MANIE = String(P['sangSeManie'] === undefined ? 'true' : P['sangSeManie']) !== 'false';
+    var RIPOSTE_REND = num('riposteRend', 1);
     // famille d'arts → types d'armes (Base de données → Types → Armes)
     var FAMILLES = {};
     String(P['familles'] === undefined || P['familles'] === '' ? 'epee: 2, 15 | dague: 1 | hache: 4 | lance: 12, 6 | distance: 3, 7, 8, 9, 13 | poings: 11, 10' : P['familles'])
@@ -706,6 +734,18 @@
         kit: function () {
             var a = vesper(); if (!a) { return []; }
             return a.skills().filter(function (s) { return dansLeKit(a, s); }).map(function (s) { return s.id; });
+        },
+        /** LeMouvement : en Sang, une AUTRE technique de la Voie du Sang compte comme une autre Voie (v1.3). */
+        seManie: function (b, voie) { return SE_MANIE && estVesper(b) && enCombat() && style(b) === 'sang' && voie === 'sang'; },
+        /** LeMouvement : une riposte part. En Garde, ce que la Garde boit redescend (v1.3). */
+        riposte: function (b) {
+            if (!RIPOSTE_REND || !estVesper(b) || !enCombat() || style(b) !== 'garde' || b.isStateAffected(ETAT_BRISEE)) { return; }
+            var n = b._gardeTours || 0;
+            if (n <= 0) { return; }
+            b._gardeTours = Math.max(0, n - RIPOSTE_REND);
+            var pct = DRAIN.length ? DRAIN[Math.min(b._gardeTours, DRAIN.length - 1)] : 0;
+            journal('\\C[6]🛡 La riposte rend : la Garde ne boira plus que ' + Math.round(pct * 100) + ' %.\\C[0]');
+            annonce(b, '🛡 La riposte rend · ' + Math.round(pct * 100) + ' %', '#a0d0ff');
         },
         etats: { rage: ETAT_RAGE, flow: ETAT_FLOW, epuisement: ETAT_EPUISE, berserker: ETAT_BERSERK, brisee: ETAT_BRISEE, convergence: ETAT_CONV },
         typeArts: TYPE_ARTS

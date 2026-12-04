@@ -90,6 +90,9 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         jouer(action(1281)); o.apresLame = { voie: M.posture(ves), flux: M.flux(ves) };
         PacteDeSang.changerStyle('saignee');
         jouer(action(1)); o.apresSang = { voie: M.posture(ves), flux: M.flux(ves) };
+        // en Garde : rester dans la Voie du Sang ne fait rien monter (en Sang, depuis la v1.3, « le sang se manie » :
+        // une autre technique de sang est un pas du flux — le_sang_et_la_garde)
+        PacteDeSang.changerStyle('garde');
         remettre(); jouer(action(1139)); jouer(action(1)); o.resteSang = { voie: M.posture(ves), flux: M.flux(ves) };
 
         // 3 · les verbes des arts
@@ -161,7 +164,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     console.log('\n2) Changer de Style, c\'est changer de Voie');
     v('un art d\'épée : posture du Miroir', r.apresLame.voie === 'miroir', JSON.stringify(r.apresLame));
     v('puis en Sang, l\'Attaque : posture du Sang, et le flux monte', r.apresSang.voie === 'sang' && r.apresSang.flux === r.apresLame.flux + 1, JSON.stringify(r.apresSang));
-    v('contre-épreuve : rester dans le Sang ne fait rien monter', r.resteSang.voie === 'sang' && r.resteSang.flux === 0, JSON.stringify(r.resteSang));
+    v('contre-épreuve : rester dans la Voie du Sang, en Garde, ne fait rien monter', r.resteSang.voie === 'sang' && r.resteSang.flux === 0, JSON.stringify(r.resteSang));
 
     console.log('\n3) Chaque art a son verbe');
     var sans = Object.keys(r.tags).filter(function (k) { return !r.tags[k].verbe || !r.tags[k].ligne; });

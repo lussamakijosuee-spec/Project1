@@ -425,8 +425,10 @@ var LeMouvement = LeMouvement || {};
             return;
         }
         var it = action.item(), id = it.id, avant = b._mvtVoie, mult = 1, texte, couleur = COULEURS[v];
-        var change = v !== avant || !!b._mvtPense;          // après une Parole, Korrah change de Voie
         var repete = !!avant && b._mvtDernier === id;
+        var change = v !== avant || !!b._mvtPense;          // après une Parole, Korrah change de Voie
+        // Vesper en Sang : « son sang se manie par les voies d'art » — une AUTRE technique de sang est un pas du flux
+        if (!change && !repete && avant && window.StylesVesper && StylesVesper.seManie && StylesVesper.seManie(b, v)) { change = true; }
         b._mvtPense = false;
         action._fluxAvant = b._mvtFlux || 0;
         if (!repete) { b._reprise = 0; }
@@ -518,6 +520,7 @@ var LeMouvement = LeMouvement || {};
         if (!heros(b) || CONTRE.indexOf(b.actorId()) < 0) { return 1; }
         b._riposte = true;
         b._ripostesCompte = (b._ripostesCompte || 0) + 1;   // <Accumule> : la force gardée
+        if (window.StylesVesper && StylesVesper.riposte) { StylesVesper.riposte(b); }   // en Garde : la riposte rend
         if (!b._mvtVoie) { return 1; }                      // hors posture : la riposte part, sans flux
         b._mvtFlux++;
         var k = 1;
