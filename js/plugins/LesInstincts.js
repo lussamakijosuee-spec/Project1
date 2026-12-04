@@ -468,6 +468,7 @@ var LesInstincts = LesInstincts || {};
             var i = $gameParty.members().indexOf(rp.cible);
             if (act.isForOpponent() && act.isForOne() && i >= 0) { act.setTarget(i); } else { act.setTarget(-1); }
             annonce(this, '🎭 Il te reprend : ' + nomCourt($dataSkills[rp.competence]));
+            if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
         }
         if (!a(this, 'charge') || !etat(ELAN) || this.isStateAffected(ELAN)) { return; }
         this._compteElan = (this._compteElan || 0) + 1;
@@ -475,6 +476,7 @@ var LesInstincts = LesInstincts || {};
             this.clearActions();
             this.addState(ELAN);
             annonce(this, '⚠ Il prend son élan');
+            if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
         }
     };
 

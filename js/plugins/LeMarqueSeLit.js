@@ -1,10 +1,10 @@
 //=============================================================================
-// LeMarqueSeLit.js — v1.0
+// LeMarqueSeLit.js — v1.1
 // ludwing lit l'ennemi qu'il a marqué : ce qu'il va faire se voit, et arrive.
 // RPG Maker MV   ·   pour JOKO
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ 👁 Un ennemi Marqué montre, pendant la saisie, ce qu'il va faire (« 👁 Coup → Cible ») — et c'est ce qu'il fait.
+ * @plugindesc v1.1 ■ 👁 Un ennemi Marqué montre, pendant la saisie, ce qu'il va faire (« 👁 Coup → Cible ») — et c'est ce qu'il fait. Ce qu'un ennemi annonce (l'élan, « Lent… ») arrive aussi.
  * @author JOKO
  *
  * @param etatMarque
@@ -62,6 +62,20 @@
  *          « 👁 Il se ravise » — l'IA choisit, comme avant ;
  *        · un coup forcé (les mécaniques de boss) passe toujours avant.
  *      Être marqué pendant le tour ne montre rien : c'est à la saisie suivante.
+ *
+ *   v1.1 — CE QUI EST ANNONCÉ ARRIVE (JOKO, 2026-12-04, sur le bug trouvé en
+ *   faisant L1 : « Oui, ce qui est annoncé arrive »). YEP effaçait aussi ce que
+ *   d'autres systèmes décident à la saisie, de deux façons : au moment d'agir
+ *   (getNextSubject → setAIPattern), et chaque fois qu'un héros commence à
+ *   choisir (createActions refait les actions d'un ennemi qui n'en a pas).
+ *   L'Ogre annonçait « ⚠ Il prend son élan » (il ne fait rien ce tour-ci) et
+ *   frappait ×2 le tour même. Une décision marquée par LeMarqueSeLit.decide(e)
+ *   tient jusqu'à la fin du tour, comme ce qui est montré au-dessus d'un
+ *   Marqué : l'élan et « Il te reprend » (LesInstincts), la Veille des
+ *   Pleureuses, « 🌳 Lent… » et « Il se souvient » (LesPeuples), les deux
+ *   actions de la Bête et la Pluie de Météores (MahoragaBoss). Une action
+ *   devenue impossible est rechoisie, sans rien dire. Les autres ennemis
+ *   gardent l'IA de Yanfly, qui réagit au moment d'agir.
  *
  *   Pour un banc : LeMarqueSeLit.lu(e) (ce qui est montré), .texte(e),
  *   LeMarqueSeLit._sansTenir = true le montre sans le tenir, LeMarqueSeLit._eteint = true
@@ -126,6 +140,10 @@
     }
     LeMarqueSeLit.lire = lire;
     function luValide(e) { return !!(e && e._lu && e._lu.jeton === LeMarqueSeLit._jeton); }
+    /** v1.1 — une décision annoncée par un autre système tient jusqu'à la fin du tour. */
+    LeMarqueSeLit.decide = function (e) { if (e && enCombat()) { e._decide = LeMarqueSeLit._jeton; } };
+    function decideValide(e) { return !!(e && e._decide !== undefined && e._decide === LeMarqueSeLit._jeton); }
+    LeMarqueSeLit.decidee = decideValide;
     LeMarqueSeLit.lu = function (e) { return luValide(e) ? e._lu : null; };
     LeMarqueSeLit.texte = function (e) {
         var lu = LeMarqueSeLit.lu(e);
@@ -180,9 +198,23 @@
         LeMarqueSeLit._agir = true;
         try { e.setAIPattern(); } finally { LeMarqueSeLit._agir = false; }
     };
+    // YEP (startActorCommandSelection → createActions) refait les actions d'un ennemi qui n'en a pas :
+    // celui qui a annoncé « rien ce tour-ci » (l'élan, Lent…) se retrouvait avec un coup.
+    Game_Enemy.prototype.createActions = function () {
+        if (!LeMarqueSeLit._eteint && enCombat() && (decideValide(this) || (TENIR && !LeMarqueSeLit._sansTenir && luValide(this)))) { return; }
+        return Game_Battler.prototype.createActions.apply(this, arguments);
+    };
     var _motif = Game_Enemy.prototype.setAIPattern;
     Game_Enemy.prototype.setAIPattern = function () {
+        if (!LeMarqueSeLit._eteint && LeMarqueSeLit._agir && enCombat() && decideValide(this) && !luValide(this)) {
+            this._decide = undefined;
+            if (!this.canMove()) { this.clearActions(); return; }
+            var ok = !(this.isConfused && this.isConfused()) && this._actions.every(function (act) { return act && act.item() && act.isValid(); });
+            if (!ok) { return _motif.apply(this, arguments); }
+            return;
+        }
         if (LeMarqueSeLit._eteint || LeMarqueSeLit._sansTenir || !TENIR || !LeMarqueSeLit._agir || !enCombat() || !luValide(this)) { return _motif.apply(this, arguments); }
+        this._decide = undefined;
         var lu = this._lu;
         this._lu = null;                                         // une fois : c'est son tour
         if (!this.canMove()) { this.clearActions(); return; }

@@ -238,7 +238,8 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     var cles = ['_fenetrePacte', '_fenetreColere', '_fenetreLecture', '_fenetrePhrase', '_fenetreSeiryu'];
     await page.evaluate(function () { var w = SceneManager._scene._skillWindow; w.setActor($gameActors.actor(3)); w.setStypeId(1); w.show(); w.openness = 255; });   // comme le jeu : un héros d'abord
     await page.waitForTimeout(300);
-    bd.ouverte = await page.evaluate(function (c) { var s = SceneManager._scene; return c.map(function (k) { return s[k] ? s[k].visible : null; }); }, cles);
+    // une ligne visible doit être tout entière au-dessus de la liste (le livre d'Aël y monte depuis LaBibliothequeDAel v2.1)
+    bd.ouverte = await page.evaluate(function (c) { var s = SceneManager._scene, haut = s._skillWindow.y; return c.map(function (k) { var l = s[k]; return l ? (l.visible ? (l.y + l.padding + 36 <= haut ? 'dessus' : 'dessus la liste !') : false) : null; }); }, cles);
     await page.evaluate(function () { var w = SceneManager._scene._skillWindow; w.hide(); w.openness = 0; });
     await page.waitForTimeout(300);
     bd.fermee = await page.evaluate(function (c) { var s = SceneManager._scene; return c.map(function (k) { return s[k] ? s[k].visible : null; }); }, cles);
@@ -248,7 +249,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     v('…contre-épreuve : à un autre instant, les deux restent', bd.autreInstant === 2);
     v('MecaBoss.dire (les mécaniques de boss) passe aussi en bandeau', JSON.stringify(bd.dire) === JSON.stringify(['Quelque chose répond dans le noir.']), JSON.stringify(bd.dire));
     v('la fenêtre des capacités montre 9 lignes (4 avant), posée en bas, sous l\'aide', bd.fenetre.h === bd.fenetre.neuf && bd.fenetre.h > bd.fenetre.quatre && bd.fenetre.bas === bd.fenetre.ecran && bd.fenetre.sousAide && bd.fenetre.lignes === 9, JSON.stringify(bd.fenetre));
-    v('…ouverte, les lignes du Pacte, de la Colère, du livre, de la phrase et de seiryu ne s\'écrivent pas dessus', bd.ouverte.every(function (x) { return x === false; }), JSON.stringify(bd.ouverte));
+    v('…ouverte, les lignes du Pacte, de la Colère, du livre, de la phrase et de seiryu ne s\'écrivent pas dessus (le livre monte au-dessus)', bd.ouverte.every(function (x, i) { return x === false || (cles[i] === '_fenetreLecture' && x === 'dessus'); }), JSON.stringify(bd.ouverte));
     v('…fermée, elles reviennent', bd.fermee.every(function (x) { return x === true; }), JSON.stringify(bd.fermee));
 
     v('aucune erreur dans la page', err.length === 0, err.slice(0, 3).join(' · '));

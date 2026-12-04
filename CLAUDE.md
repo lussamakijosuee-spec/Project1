@@ -386,6 +386,17 @@ avec sa recharge. La Parole Originelle (818) garde son prix de lucidité. **Le M
 rien de désappris) ; après, la Lecture d'avant, au prix de la Parole. Contrats et Portes : intacts.
 Banc : `navigateur/le_livre_dael.js`.
 
+**Le livre plein se voit et s'entend** (`LaBibliothequeDAel.js` v2.1, 2026-12-04 ; JOKO, sur A1 : *« Dans le menu »* et *« Sobre »*).
+Avant, « 📖 ■■□ » s'effaçait dès que la liste des capacités s'ouvrait (FamillesDeCapacites l'efface sous la liste) : au moment de choisir l'ultime,
+rien ne disait que le livre était plein, et rien ne s'entendait. Livre plein : la commande **« 📖 Ultimes · lue »** en or ; « 📖 » devant chaque
+ultime de la liste (le nom garde la couleur de son élément, ManaVisuals ; la fiche garde son nom) ; la ligne de l'aide qui dit déjà la lecture
+(« Lue dans son livre : … », écrite dans les fiches — la Parole Originelle garde son prix) s'allume : « 📖 Livre plein — lue : … » ; la ligne du
+livre monte au-dessus de la liste tant qu'elle est ouverte. Une page : **Book1** ; la dernière : **Bell3** ; l'ultime lue : **Saint3** et
+« Lumière Un 2 » (97) sur Aël — tout du jeu, réglable (`sonPage`, `sonPlein`, `sonLue`, `animationLue`, `menuLue`). L'aide est posée au
+démarrage (`Scene_Boot`), après tous les plugins : ceux d'après réécrivaient la sienne. Banc : `navigateur/le_livre_se_voit.js` (15 contrôles,
+avec les contre-épreuves : livre pas plein, les Paroles d'une autre branche, sa place d'avant sous la liste, une Parole longue muette, la même
+ultime sans livre plein) ; `le_livre_dael` passe (38).
+
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana
 spirituel. C'est tout. »* — son ancien calculateur (mot de passe 3, 4 ou 2) est caduc (*« C'était
@@ -682,9 +693,16 @@ au moment où il agit (`getNextSubject` → `setAIPattern`) ; pour un ennemi mon
 après LaSagesse). Sauf : sa cible est tombée ou une provocation l'attire (« 👁 Il change de cible · Korrah ») ; il ne peut plus (scellé, PM,
 confus : « 👁 Il se ravise », l'IA choisit) ; un coup forcé passe toujours. Marqué pendant le tour : rien, c'est à la saisie suivante.
 ⚠ YEP appelle aussi `setAIPattern` **dans `makeActions`** : le verrou ne vaut que dans `getNextSubject` (`LeMarqueSeLit._agir`). Aucune fiche.
-Réglages `montrer`, `tenir` ; `_sansTenir`, `_eteint`. Banc : `navigateur/le_marque_se_lit.js` (16 contrôles : l'étiquette, 20 tirages tenus
-et leurs contre-épreuves — sans la règle, l'ennemi pas marqué —, la cible tombée, se raviser, la fin du tour, puis trois vrais tours joués
-comme montrés et quatre où, montré sans être tenu, il joue autre chose ; lance son propre petit serveur).
+Réglages `montrer`, `tenir` ; `_sansTenir`, `_eteint`. **v1.1, ce qui est annoncé arrive** (JOKO, sur le bug trouvé en le faisant : *« Oui, ce
+qui est annoncé arrive »*). YEP effaçait ce que d'autres systèmes décident à la saisie, deux fois : au moment d'agir (`getNextSubject`), et chaque
+fois qu'un héros commence à choisir (`startActorCommandSelection` → `createActions` refait les actions d'un ennemi qui n'en a pas — et rappelle
+`makeActions`, qui comptait l'élan une fois de plus). Mesuré : l'Ogre (troupe 6) annonçait « ⚠ Il prend son élan » (*il ne fait rien ce
+tour-ci, et frappe ×2 au suivant*) et frappait le tour même. `LeMarqueSeLit.decide(e)` fait tenir une décision jusqu'à la fin du tour ; posé
+(une ligne chacun) sur l'élan et « Il te reprend » (LesInstincts), la Veille des Pleureuses, « 🌳 Lent… » et « Il se souvient » (LesPeuples),
+les deux actions de la Bête et la Pluie de Météores (MahoragaBoss). Une action devenue impossible est rechoisie ; les autres ennemis gardent l'IA
+de Yanfly, qui réagit au moment d'agir. Banc : `navigateur/le_marque_se_lit.js` (20 contrôles : l'étiquette, 20 tirages tenus et leurs
+contre-épreuves — sans la règle, l'ennemi pas marqué —, la cible tombée, se raviser, la fin du tour, trois vrais tours joués comme montrés et
+quatre où, montré sans être tenu, il joue autre chose ; l'élan de l'Ogre tenu, et la règle coupée, il frappe ; lance son propre petit serveur). Passent : `les_instincts` (27), `les_peuples` (44), `les_boss_de_la_bible` (24), `les_troupes_du_chapitre1` (7), `16_mahoraga` (15), `la_sagesse`, `le_combat_fluide` ; `la_roue_de_keveratus` rate « Paroles ×0,7 » (0,69 mesuré), **le même échec sur la version d'avant** — pas de ce chantier.
 
 **Le chantier des compétences** (2026-10-26 ; JOKO : *« beaucoup de chose de anciennes version […] surtout dans la logique et
 cohérent car il y a beaucoup trop de incohérent surtout sur les noms comme parole n° : nom de l'attaque »*, *« J'ai l'impression que tu

@@ -298,6 +298,7 @@
             if (vu && croc) act.setSkill(croc.skillId);
             vu = true;
         });
+        if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
     };
 
     // ── la Chasse : le Traqué d'abord, sinon le plus blessé ─────────────────
@@ -456,6 +457,7 @@
         if (isRadahn(this) && this._radahnMeteor && t >= (this._radahnProchain || 0) &&
             connait(this, METEORES) && this._actions.length && this.canMove()) {
             this._actions[0].setSkill(METEORES);
+            if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
             this._radahnProchain = t + METEORES_TOUS;
         }
     };

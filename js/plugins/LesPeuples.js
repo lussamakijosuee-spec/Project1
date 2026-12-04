@@ -558,13 +558,15 @@
         if (p === 'pleureuses' && this._veille) {
             this._veille = false; this.clearActions();
             annonce(this, '🎶 Elle chante la Veille', '#a0b8ff');
+            if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
             return;
         }
         if (p === 'arbres') {
-            if (tour() % 2 === 1) { this.clearActions(); annonce(this, '🌳 Lent…', '#b0d0a0'); return; }
+            if (tour() % 2 === 1) { this.clearActions(); annonce(this, '🌳 Lent…', '#b0d0a0'); if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); } return; }
             if (this._souvenir && this._actions.length && hasard(0.5)) {
                 this._actions[0].setSkill(this._souvenir);
                 annonce(this, '🌳 Il se souvient de ' + $dataSkills[this._souvenir].name, '#b0d0a0');
+                if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
             }
         }
         if (p === 'orques' && this._colereAnnoncee && !this._colereDite && tour() > this._colereAnnoncee) {

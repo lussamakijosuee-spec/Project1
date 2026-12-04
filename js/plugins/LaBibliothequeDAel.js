@@ -1,9 +1,9 @@
 //=============================================================================
-// LaBibliothequeDAel.js — v2.0
+// LaBibliothequeDAel.js — v2.1
 // Aël : le livre (court et juste), la Parole lue, et le Miracle par l'histoire.
 //=============================================================================
 /*:
- * @plugindesc v2.0 ■ Aël : chaque petite Parole écrit une page de son livre ;
+ * @plugindesc v2.1 ■ Aël : chaque petite Parole écrit une page de son livre ;
  * livre plein, son ultime est LUE — elle part tout de suite, sans son prix.
  * Le Miracle n'arrive que par l'histoire (un interrupteur).
  * @author pour JOKO
@@ -99,6 +99,42 @@
  * @text Rangs que la Porte ne ferme pas
  * @default S
  *
+ * @param === CE QUI SE VOIT ET S'ENTEND ===
+ * @default
+ *
+ * @param menuLue
+ * @text Le menu le dit
+ * @type boolean
+ * @default true
+ * @desc Livre plein : « 📖 Ultimes · lue » en or, « 📖 » devant chaque ultime, l'aide l'allume, la ligne du livre au-dessus de la liste.
+ *
+ * @param sonPage
+ * @text Son d'une page
+ * @type file
+ * @dir audio/se
+ * @default Book1
+ * @desc Une page écrite. Vide : muet.
+ *
+ * @param sonPlein
+ * @text Son du livre plein
+ * @type file
+ * @dir audio/se
+ * @default Bell3
+ * @desc La dernière page : le livre est plein. Vide : muet.
+ *
+ * @param sonLue
+ * @text Son de la Parole lue
+ * @type file
+ * @dir audio/se
+ * @default Saint3
+ * @desc Son ultime est lue. Vide : muet.
+ *
+ * @param animationLue
+ * @text Animation de la Parole lue
+ * @type animation
+ * @default 97
+ * @desc Sur Aël quand elle lit son ultime (97 « Lumière Un 2 »). 0 : aucune.
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  AËL — LE LIVRE                                                       JOKO
@@ -143,6 +179,18 @@
  *     tours — pas un rang S, pas un boss à mécaniques, pas le dernier debout)
  *     · l'Allègement (un allié : AGI ×1,5, esquive +20 %).
  *
+ *  E · CE QUI SE VOIT ET S'ENTEND (v2.1 — JOKO, 2026-12-04, sur A1 : « Dans
+ *     le menu » et « Sobre ») — avant, la ligne « 📖 ■■□ » s'effaçait dès que
+ *     la liste des capacités s'ouvrait : au moment de choisir l'ultime, on ne
+ *     voyait pas que le livre était plein. Maintenant, livre plein :
+ *       · la commande « 📖 Ultimes · lue », en or ;
+ *       · dans la liste, « 📖 » devant chaque ultime (son nom garde la couleur de
+ *         son élément, ManaVisuals), et la ligne de l'aide qui dit la lecture
+ *         s'allume : « 📖 Livre plein — lue : part tout de suite, sans son prix. » ;
+ *       · la ligne du livre monte au-dessus de la liste tant qu'elle est ouverte.
+ *     Une page écrite : Book1 ; la dernière : Bell3 ; l'ultime lue : Saint3 et
+ *     « Lumière Un 2 » sur elle. Tout est réglable, vide = muet.
+ *
  *  À charger APRÈS CielDAel (la Parole lue passe avant son incantation).
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -165,6 +213,13 @@
         .filter(function (x) { return x.el > 0 && x.id > 0; });
     var ETAT_CONTRAT = parseInt(P['etatContrat'] || 237, 10);
     var ETAT_FORCE = parseInt(P['etatContratForce'] || 238, 10);
+    var MENU_LUE = String(P['menuLue'] || 'true') !== 'false';
+    var SON_PAGE = P['sonPage'] === undefined ? 'Book1' : String(P['sonPage']);
+    var SON_PLEIN = P['sonPlein'] === undefined ? 'Bell3' : String(P['sonPlein']);
+    var SON_LUE = P['sonLue'] === undefined ? 'Saint3' : String(P['sonLue']);
+    var ANIM_LUE = parseInt(P['animationLue'] === undefined ? 97 : P['animationLue'], 10) || 0;
+    var OR = '#ffd54a';
+    function son(nom) { if (nom) { AudioManager.playSe({ name: nom, volume: 90, pitch: 100, pan: 0 }); } }
     var IMMUNES = String(P['rangsImmunises'] || 'S').split(',').map(function (x) { return x.trim().toUpperCase(); });
 
     function estAel(b) { return !!(b && b.isActor && b.isActor() && b.actorId() === AEL); }
@@ -232,6 +287,7 @@
     function ecrire(a) {
         if (pages(a) >= PAGES) { return; }
         a._livreAel = pages(a) + 1;
+        son(a._livreAel >= PAGES ? SON_PLEIN : SON_PAGE);
         if (a._livreAel >= PAGES) { journal('\\C[14]📖 Le livre de ' + a.name() + ' est plein.\\C[0]'); }
         if (a._livreAel >= PAGES) { annonce(a, '📖 Livre plein', '#ffd54a'); }
     }
@@ -251,6 +307,8 @@
                 a._livreAel = 0;
                 journal('\\C[14]📖 ' + a.name() + ' lit « ' + it.name + ' » dans son livre.\\C[0]');
                 annonce(a, '📖 Lue : ' + it.name, '#ffd54a');
+                son(SON_LUE);
+                if (ANIM_LUE > 0 && $dataAnimations[ANIM_LUE]) { a.startAnimation(ANIM_LUE, false, 0); }
             }
         }
         _startAction.call(this);
@@ -466,7 +524,63 @@
         Window_Base.prototype.update.call(this);
         var t = this.texte();
         if (t !== this._cle) { this._cle = t; this.refresh(); }
+        // v2.1 — la liste des capacités ouverte la couvrait (FamillesDeCapacites l'effaçait) : elle monte au-dessus
+        if (this._yBase === undefined) { this._yBase = this.y; }
+        var sc = SceneManager._scene, haut = Infinity;
+        if (MENU_LUE && sc) {
+            [sc._skillWindow, sc._itemWindow].forEach(function (f) { if (f && f.visible && f.openness > 0) { haut = Math.min(haut, f.y); } });
+        }
+        this.y = haut < this._yBase + this.height ? Math.max(0, haut - this.height + 12) : this._yBase;
     };
+
+    // ═════════════════════════════════════════════════════════════════════
+    // E · LIVRE PLEIN : LE MENU LE DIT (v2.1)
+    // ═════════════════════════════════════════════════════════════════════
+    function lueAuMenu(a) { return MENU_LUE && enCombat() && estAel(a) && pages(a) >= PAGES; }
+    function estUltime(it) { return !!(it && DataManager.isSkill(it) && it.stypeId === TYPE_ULT); }
+    /** Dessiner en or : MV remet la couleur par resetTextColor ; le temps du dessin, elle remet l'or. */
+    function enOr(w, f) {
+        var vraie = w.resetTextColor;
+        w.resetTextColor = function () { this.changeTextColor(OR); };
+        try { f(); } finally { w.resetTextColor = vraie; }
+    }
+    if (typeof Window_ActorCommand !== 'undefined') {   // (les bancs Node chargent ce fichier sans les fenêtres)
+        var _cmd = Window_ActorCommand.prototype.drawItem;
+        Window_ActorCommand.prototype.drawItem = function (index) {
+            var c = this._list[index], self = this;
+            if (!c || c.symbol !== 'skill' || c.ext !== TYPE_ULT || !lueAuMenu(this._actor)) { return _cmd.call(this, index); }
+            var nom = c.name;
+            c.name = '📖 ' + nom + ' · lue';
+            try { enOr(this, function () { _cmd.call(self, index); }); } finally { c.name = nom; }
+        };
+        var _ligne = Window_SkillList.prototype.drawItem;
+        Window_SkillList.prototype.drawItem = function (index) {
+            var it = this._data && this._data[index], self = this;
+            if (!estUltime(it) || !lueAuMenu(this._actor)) { return _ligne.call(this, index); }
+            var nom = it.name;
+            it.name = '📖 ' + nom;                                // le temps du dessin seulement : la fiche garde son nom
+            try { enOr(this, function () { _ligne.call(self, index); }); } finally { it.name = nom; }
+        };
+        // L'aide : la 2ᵉ ligne de chaque ultime dit déjà ce que fait la lecture (« Lue dans son livre : part tout
+        // de suite, sans son prix. » — la Parole Originelle garde son prix) ; livre plein, elle s'allume. Posé
+        // quand tous les plugins sont chargés : ceux d'après réécrivent l'aide (ManaVisuals, LesTroisArts…).
+        var _boot = Scene_Boot.prototype.start;
+        Scene_Boot.prototype.start = function () {
+            _boot.apply(this, arguments);
+            if (Window_SkillList.prototype._aideDuLivre) { return; }
+            var _aide = Window_SkillList.prototype.updateHelp;
+            Window_SkillList.prototype.updateHelp = function () {
+                _aide.call(this);
+                var it = this.item(), h = this._helpWindow;
+                if (!h || !estUltime(it) || !lueAuMenu(this._actor)) { return; }
+                var l = String(h._text || '').split('\n'), lue = l.filter(function (x) { return /Lue dans son livre/.test(x); })[0];
+                var dit = lue ? lue.replace(/^.*?Lue dans son livre\s*:\s*/, '') : 'part tout de suite.';
+                var garde = l.filter(function (x) { return x !== lue; })[0] || '';
+                h.setText(garde + '\n\\C[14]📖 Livre plein — lue : ' + dit + '\\C[0]');
+            };
+            Window_SkillList.prototype._aideDuLivre = true;
+        };
+    }
     var _fenetres = Scene_Battle.prototype.createAllWindows;
     Scene_Battle.prototype.createAllWindows = function () {
         _fenetres.call(this);
@@ -483,6 +597,7 @@
         lecture: lecture,
         pages: function () { return pages(ael()); },
         pagesMax: PAGES,
+        lueAuMenu: function () { return lueAuMenu(ael()); },
         miracleOuvert: miracleOuvert,
         flecheContre: function (e) { var t = flecheContre(e); return t ? { id: t.fleche.id, el: t.fleche.el, taux: t.taux } : null; },
         partenaire: function () { return partenaire(ael()); },

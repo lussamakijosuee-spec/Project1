@@ -16,6 +16,11 @@
  *   ⑦ le vrai combat, trois tours : l'étiquette se voit à la saisie, et le
  *      Marqué joue exactement le coup et la cible montrés ; contre-épreuve :
  *      montré sans être tenu, au moins une fois sur quatre il joue autre chose ;
+ *   ⑨ v1.1, ce qui est annoncé arrive : l'Ogre (troupe 6, l'instinct de la
+ *      charge) annonce « ⚠ Il prend son élan » — ses actions restent vides quand
+ *      un héros commence à choisir (createActions), et il ne fait rien ce
+ *      tour-là ; contre-épreuve, la règle coupée : YEP lui redonne un coup et il
+ *      frappe le tour même (le bug d'avant) ;
  *   ⑧ aucune erreur dans la page.
  *
  *   Lance son propre petit serveur (ETT_URL pour en prendre un autre).
@@ -41,13 +46,13 @@ var serveur = http.createServer(function (req, res) {
     page.on('pageerror', function (e) { err.push(e.message.split('\n')[0]); });
     var ok = 0, ko = 0;
     var v = function (t, c, d) { if (c) { ok++; console.log('   ✓ ' + t + (d ? '  —  ' + d : '')); } else { ko++; console.log('   ✗ ' + t + (d ? '  —  ' + d : '')); } };
-    setTimeout(function () { console.log('   ✗ le banc dépasse 14 minutes : arrêté'); process.exit(2); }, 840000).unref();
+    setTimeout(function () { console.log('   ✗ le banc dépasse 18 minutes : arrêté'); process.exit(2); }, 1080000).unref();
 
-    async function ouvrir() {
-        await page.evaluate(function () {
+    async function ouvrir(troupe) {
+        await page.evaluate(function (troupe) {
             $gameParty.members().forEach(function (a) { a.addParam(0, 9999999); a.recoverAll(); });
-            BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle);
-        });
+            BattleManager.setup(troupe || 1, true, true); SceneManager.push(Scene_Battle);
+        }, troupe || 1);
         await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Battle && SceneManager.isCurrentSceneStarted() && BattleManager._phase === 'input'; }, null, { timeout: 120000 });
         await page.evaluate(function () { $gameTroop.members().forEach(function (x) { x.addParam(0, 9999999); x.recoverAll(); }); });
     }
@@ -198,6 +203,48 @@ var serveur = http.createServer(function (req, res) {
         await page.evaluate(function () { LeMarqueSeLit._sansTenir = false; });
         v('contre-épreuve : montré sans être tenu, l\'IA de Yanfly change son choix au moment d\'agir', sans.some(function (t) { return !pareil(t); }),
             sans.map(function (t) { return t.texte + ' ⇒ ' + JSON.stringify(t.joue[0] || {}); }).join(' | '));
+        // ⑨ ce qui est annoncé arrive : l'élan de l'Ogre
+        console.log('\n⑨ Ce qui est annoncé arrive (l\'élan de l\'Ogre)');
+        await page.evaluate(function () { SceneManager.pop(); BattleManager._phase = 'quitte'; $gameMessage.clear(); });
+        await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Map && SceneManager.isCurrentSceneStarted(); }, null, { timeout: 120000 });
+        await ouvrir(6);
+        await page.evaluate(function () {
+            window._ogre = [];
+            var _sa = BattleManager.startAction;
+            BattleManager.startAction = function () {
+                var s = this._subject, a = s && s.currentAction();
+                if (s && s.isEnemy() && a && a.item()) { window._ogre.push(a.item().name); }
+                return _sa.apply(this, arguments);
+            };
+        });
+        async function tourElan(sansRegle) {
+            await page.waitForFunction(function () { return BattleManager._phase === 'input'; }, null, { timeout: 120000 });
+            var avant = await page.evaluate(function (sansRegle) {
+                LeMarqueSeLit._eteint = !!sansRegle;
+                var e = $gameTroop.members()[0], S = SceneManager._scene;
+                e.removeState(261); e.clearResult(); e._compteElan = 2;   // la 3ᵉ saisie de l'instinct : l'élan (MV ne repose pas un état ôté sans clearResult)
+                e._ctAnnonces = [];
+                BattleManager.startInput();
+                var o = { elan: e.isStateAffected(261), annonces: (e._ctAnnonces || []).map(function (a) { return a.texte; }), actions: e._actions.length };
+                BattleManager.createActions();                    // ce que fait YEP quand un héros commence à choisir
+                o.apresCreer = e._actions.length;
+                $gameParty.members().forEach(function (a) { a.makeActions(); if (a.action(0)) a.action(0).setGuard(); });
+                window._ogre = [];
+                S._partyCommandWindow.deactivate(); S._actorCommandWindow.deactivate(); S.endCommandSelection();
+                BattleManager.startTurn();
+                return o;
+            }, sansRegle);
+            await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
+            avant.joue = await page.evaluate(function () { LeMarqueSeLit._eteint = false; return window._ogre; });
+            return avant;
+        }
+        var el = await tourElan(false);
+        v('il annonce « ⚠ Il prend son élan », ses actions vidées', el.elan && el.actions === 0 && el.annonces.indexOf('⚠ Il prend son élan') >= 0, JSON.stringify(el));
+        v('un héros commence à choisir (createActions) : elles restent vides', el.apresCreer === 0, 'après : ' + el.apresCreer);
+        v('ce tour-là, il ne fait rien', el.joue.length === 0, 'joué : ' + JSON.stringify(el.joue));
+        var sansE = await tourElan(true);
+        v('contre-épreuve, la règle coupée : YEP lui redonne un coup et il frappe le tour même', sansE.elan && sansE.apresCreer > 0 && sansE.joue.length > 0, JSON.stringify(sansE));
+
         console.log('\n⑧ La page');
         v('aucune erreur dans la page', err.length === 0, err.slice(0, 3).join(' | '));
     } catch (e) {
