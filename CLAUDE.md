@@ -674,6 +674,18 @@ donc ni le Sang qui se manie ni la plupart des ripostes (6 en 64 combats) ; c'es
 Garde sont hors de son affinité (×1,5 au coût, ×0,75). Bancs : `navigateur/le_sang_et_la_garde.js` (13 contrôles) ; `la_lame_de_vesper`
 fait sa contre-épreuve « rester dans la Voie du Sang » en Garde.
 
+**Le Marqué se lit** (`LeMarqueSeLit.js` v1.0, 2026-12-04 ; JOKO, sur L1 : *« Oui suis ton ordre »* — les deux options proposées : le coup
+et la cible ; ce qui est montré arrive). ludwing le stratège : un ennemi **👁 Marqué** (213 : Marquer la Cible, Registre) montre, pendant
+la saisie, ce qu'il va faire — « 👁 Bond Éventreur → Vesper », « → tout le groupe », « → lui-même », « 👁 Il attend », une ligne par action ;
+une cible au hasard est tirée dès la saisie. **Ce qui est montré arrive** : l'IA de Yanfly (« Dynamic Actions ») refait le choix d'un ennemi
+au moment où il agit (`getNextSubject` → `setAIPattern`) ; pour un ennemi montré, elle ne le refait pas (ordo non plus : LeMarqueSeLit est
+après LaSagesse). Sauf : sa cible est tombée ou une provocation l'attire (« 👁 Il change de cible · Korrah ») ; il ne peut plus (scellé, PM,
+confus : « 👁 Il se ravise », l'IA choisit) ; un coup forcé passe toujours. Marqué pendant le tour : rien, c'est à la saisie suivante.
+⚠ YEP appelle aussi `setAIPattern` **dans `makeActions`** : le verrou ne vaut que dans `getNextSubject` (`LeMarqueSeLit._agir`). Aucune fiche.
+Réglages `montrer`, `tenir` ; `_sansTenir`, `_eteint`. Banc : `navigateur/le_marque_se_lit.js` (16 contrôles : l'étiquette, 20 tirages tenus
+et leurs contre-épreuves — sans la règle, l'ennemi pas marqué —, la cible tombée, se raviser, la fin du tour, puis trois vrais tours joués
+comme montrés et quatre où, montré sans être tenu, il joue autre chose ; lance son propre petit serveur).
+
 **Le chantier des compétences** (2026-10-26 ; JOKO : *« beaucoup de chose de anciennes version […] surtout dans la logique et
 cohérent car il y a beaucoup trop de incohérent surtout sur les noms comme parole n° : nom de l'attaque »*, *« J'ai l'impression que tu
 Larp chef »*). Ses quatre choix : les Voies *« selon ce qu'ils font, numérotés par héros »*, *« Parole du Feu : Braise »*, *« Cercle, runes,
