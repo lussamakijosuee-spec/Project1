@@ -410,7 +410,7 @@ var LeMouvement = LeMouvement || {};
             texte = '✦ PENSER JUSTE ×' + chiffre(BONUS_GESTE); couleur = '#ffd84a';
             if ($gameScreen) { $gameScreen.startFlash([200, 230, 255, 140], 18); }
         }
-        action._mvtMult = mult;
+        action._mvtMult = mult; action._fluxMult = mult;
         annonce(b, texte, couleur);
         concentrer(b, action);                              // penser juste la concentre (la tête en l'air)
     }
@@ -463,6 +463,7 @@ var LeMouvement = LeMouvement || {};
             texte = '◆ ' + NOMS[v] + (b._mvtFlux > 0 ? ' · flux ' + b._mvtFlux : '');
         }
         b._mvtVoie = v; b._mvtDernier = id;
+        action._fluxMult = mult;                            // la part du flux seule (LeMouvement.prevoir la prédit)
         // Korrah a lu cet ennemi : ce mouvement-ci tombe juste.
         var c = cibleUnique(action);
         if (c && c._luPar === b.actorId()) {
@@ -716,4 +717,39 @@ var LeMouvement = LeMouvement || {};
     LeMouvement.postures = POSTURES;
     LeMouvement.flux = function (b) { return b ? (b._mvtFlux || 0) : 0; };
     LeMouvement.posture = function (b) { return b ? (b._mvtVoie || '') : ''; };
+    LeMouvement.geste = GESTE;
+    LeMouvement.nomVoie = function (v) { return NOMS[v] || ''; };
+    LeMouvement.couleurVoie = function (v) { return COULEURS[v] || '#ffffff'; };
+    /** Ce que CETTE technique ferait au flux si elle partait maintenant — le même chemin que decider(), sans
+     *  rien toucher (LesStylesDeVesper l'écrit dans sa liste). genre : '' (rien), 'posture', 'pas', 'geste',
+     *  'meme' (même Voie : le flux reste), 'repete' (×0,85, le flux retombe), 'reprise', 'sur', 'final',
+     *  'pense' (Korrah), 'rompt' (une technique hors du corps casse la posture). */
+    LeMouvement.prevoir = function (b, item) {
+        var r = { genre: '', voie: '', flux: b ? (b._mvtFlux || 0) : 0, apres: 0, mult: 1 };
+        if (!b || !item || !DataManager.isSkill(item) || !heros(b)) { return r; }
+        var action = new Game_Action(b); action.setSkill(item.id);
+        var v = voieDuMouvement(action), avant = b._mvtVoie || '', flux = b._mvtFlux || 0;
+        r.voie = v;
+        if (!v) {
+            if (penseJuste(b) && avant && estParole(item)) {
+                r.genre = flux + 1 >= GESTE ? 'geste' : 'pense'; r.mult = flux + 1 >= GESTE ? BONUS_GESTE : BONUS;
+                r.apres = flux + 1 >= GESTE ? 0 : flux + 1;
+            } else if (!neutre(action) && avant) { r.genre = 'rompt'; r.apres = 0; }
+            else { r.apres = flux; }
+            return r;
+        }
+        var repete = !!avant && b._mvtDernier === item.id;
+        var change = v !== avant || !!b._mvtPense;
+        if (!change && !repete && avant && window.StylesVesper && StylesVesper.seManie && StylesVesper.seManie(b, v)) { change = true; }
+        if (!avant) { r.genre = 'posture'; r.apres = balise(item, 'Ouvre') ? 1 : 0; }
+        else if (balise(item, 'Finit') && flux > 0) { r.genre = 'final'; r.mult = 1 + FINIT * flux; r.apres = 0; }
+        else if (repete && balise(item, 'Reprise')) { r.genre = 'reprise'; r.mult = (b._reprise || 0) + 1 >= 2 ? BONUS_GESTE : REPRISE; r.apres = flux; }
+        else if (repete && balise(item, 'Sur')) { r.genre = 'sur'; r.apres = flux; }
+        else if (repete) { r.genre = 'repete'; r.mult = MALUS; r.apres = 0; }
+        else if (change) {
+            if (flux + 1 >= GESTE) { r.genre = 'geste'; r.mult = BONUS_GESTE; r.apres = 0; }
+            else { r.genre = 'pas'; r.mult = BONUS; r.apres = flux + 1; }
+        } else { r.genre = 'meme'; r.apres = flux; }
+        return r;
+    };
 })();

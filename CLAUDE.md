@@ -714,6 +714,20 @@ donc ni le Sang qui se manie ni la plupart des ripostes (6 en 64 combats) ; c'es
 Garde sont hors de son affinité (×1,5 au coût, ×0,75). Bancs : `navigateur/le_sang_et_la_garde.js` (13 contrôles) ; `la_lame_de_vesper`
 fait sa contre-épreuve « rester dans la Voie du Sang » en Garde.
 
+**Ce que Vesper fait se voit** (`LesStylesDeVesper.js` v1.4, `LeMouvement` `prevoir`, 2026-12-05 ; JOKO : *« quand j'ai joué assez longtemps, je
+n'arrive pas à remarquer les changements »*, puis *« La ligne du Style »*, *« Dans sa liste »*, et *« dans le style sang on récupère a chaque attaques »*).
+**La ligne du Style** (au-dessus du Pacte, 480 px ; la phrase de LaParole reste à sa droite) : « ⚔ Lame · épée → Miroir », « 🩸 Sang · rend 20 % »,
+« 🛡 Garde · boit 10 % » (ou « 💔 armure brisée »), puis la posture et son flux « ◆ Sang ●●○ » (au 3ᵉ, le geste juste), puis la Colère avec sa jauge
+sous son chiffre ; la police descend jusqu'à 12 si la ligne ne tient pas (`ligneDuStyle`). **Dans sa liste** (en combat), à droite du nom : « +1 flux »,
+« ✦ geste juste », « ✗ casse le flux », « ◆ posture », « ⚑ tout le flux » — et l'aide le dit en clair (« ✦ GESTE JUSTE ×1,5 », « ↺ Déjà faite : le flux
+retombe · ×0,85 ») ; calculé par `LeMouvement.prevoir(b, item)` (le chemin de `decider`, sans rien toucher ; la part du flux est gardée dans
+`action._fluxMult`, les verbes s'y ajoutent ensuite) ; seulement Vesper (`fluxDansLaListe`). **Le Sang rendait déjà** 20 % des dégâts à chaque coup
+(`LePacteDeSang` `volDeVieSaignee`, depuis le 2026-09-26) **sans rien dire** : ce que ses coups lui rendent pendant son action sur l'ennemi (le Style,
+la Voie du Sang, le Pacte brûlé, le Berserker) flotte au-dessus d'elle à la fin de l'action, « 🩸 +n PV » (`sangSeVoit`) ; aucun chiffre ne change. La
+Lame « un peu plus développé mais en vrai ça va » : rien de fait, à proposer. Banc : `navigateur/la_ligne_du_style.js` (27 contrôles : la ligne dans les
+trois Styles, ce qui tient, 45 départs tirés dans les trois kits où la prévision est ce qui arrive, une prévision qui oublie « le sang se manie » attrapée,
+les signes et l'aide, Korrah et hors combat sans rien, le sang rendu et ses contre-épreuves).
+
 **Le Marqué se lit** (`LeMarqueSeLit.js` v1.0, 2026-12-04 ; JOKO, sur L1 : *« Oui suis ton ordre »* — les deux options proposées : le coup
 et la cible ; ce qui est montré arrive). ludwing le stratège : un ennemi **👁 Marqué** (213 : Marquer la Cible, Registre) montre, pendant
 la saisie, ce qu'il va faire — « 👁 Bond Éventreur → Vesper », « → tout le groupe », « → lui-même », « 👁 Il attend », une ligne par action ;
@@ -996,6 +1010,20 @@ poison ni une mort d'état (l'Ogre a « mort 20 % » sur son attaque). Réglages
 Les lignes du Pacte, de la Colère, du livre, de la phrase et de seiryu s'écrivaient sur l'écran de victoire : elles s'effacent dès qu'il s'ouvre.
 Banc : `navigateur/le_combat_fluide.js` (38 contrôles ; ⚠ `Graphics.frameCount` ne monte qu'au dessin : un banc sans dessin le monte lui-même,
 sinon la jauge d'expérience de la victoire ne finit jamais).
+**Les gros moments de lag** (`CombatFluide.js` v1.1, `LeMouchard.js` v1.0, 2026-12-05 ; JOKO : *« des gros moments de lag où ça fait une action et que
+ça bouge pas pendant plusieurs secondes […] même en ligne »*, puis *« Le mouchard »* et *« Une animation n'attend que ses images »* ; le minuteur : *« Non
+c'est bon »*). Pas reproduit ici (ni attente de la logique, ni pic de calcul au-delà de 250 ms, ni fuite de mémoire). **⑥ Une animation n'attend que ses
+images** : YEP_X_CoreUpdatesOpt (« Desktop_Updates ») fait attendre chaque animation que **toutes** les images en mémoire soient prêtes
+(`ImageManager.isReady`) — une seule image lente ailleurs (un décor, un visage, en ligne) figeait l'action ; maintenant ses deux images à elle (`sesImages`) ;
+une image en erreur donne l'erreur de MV, comme avant. **Le mouchard** (avant CombatFluide dans la liste) note seul : l'**image figée** (une image qui met
+plus de `seuil` 1 500 ms : où, l'action, ce que coûtait la dernière image — logique, dessin), **rien ne bouge** (en combat, pendant une action, `seuil` sans
+animation, pas, chiffre, message ni tremblement — **et** au moins 90 images, l'équivalent à 60 images/s : à 10 images/s, une pause normale du journal dure
+2 s, mesuré, ce n'en est pas un — et ce que le combat attendait : l'animation qui attend ses images et leur nom, la pause du journal, la séquence de Yanfly,
+un événement de la troupe, une image qui charge), **le jeu rame** (deux secondes sous `ipsMin` 25 images/s, une fois par combat, avec ce que coûte une image
+en moyenne). Où : `mouchard.txt` dans le dossier du jeu sur PC, et **Maj+F7** partout (en ligne aussi ; gardé dans le navigateur) — F7 seul reste
+l'atelier de test. `Mouchard.gels()`, `vider()`, `ipsMin`, `_eteint`. Mesuré en le faisant, non choisi : le cache d'images (20 Mpx) recharge 56 images en
+deux combats ; redessiner la fenêtre d'état à chaque image d'une jauge qui glisse (VisualOverhaul, VisualMaxEX2) fait la moitié du calcul d'un combat.
+Banc : `navigateur/les_gels.js` (21 contrôles, son propre serveur ; à ~10 images/s, il attend aussi les images, pas seulement les secondes).
 
 **Les favoris et « Refaire »** (`LesFavoris.js` v1.0, 2026-11-10 ; JOKO : *« Si je devais améliorer un truc ? »* — les menus de capacités : Korrah 92
 lignes, Aël 93, ludwing 72, neuf à l'écran — puis, aux Favoris et à « Refaire » : *« Pourquoi pas »*). **★ Favoris** : dans une liste de techniques

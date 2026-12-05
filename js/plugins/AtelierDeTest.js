@@ -81,7 +81,7 @@ window.AtelierDeTest = AtelierDeTest;
         if (e.keyCode === 117) {                     // F6
             AtelierDeTest.vitesse = AtelierDeTest.vitesse === 1 ? 2 : AtelierDeTest.vitesse === 2 ? 4 : 1;
             majTemoin(); bandeau('Vitesse ×' + AtelierDeTest.vitesse); e.preventDefault();
-        } else if (e.keyCode === 118) {              // F7
+        } else if (e.keyCode === 118 && !e.shiftKey) { // F7 (Maj+F7 : le mouchard)
             AtelierDeTest.etiquettes = !AtelierDeTest.etiquettes;
             bandeau('Étiquettes ' + (AtelierDeTest.etiquettes ? 'affichées' : 'cachées')); e.preventDefault();
         } else if (e.keyCode === 121) {              // F10

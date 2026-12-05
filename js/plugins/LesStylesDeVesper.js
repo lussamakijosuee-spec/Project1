@@ -1,9 +1,9 @@
 //=============================================================================
-// LesStylesDeVesper.js — v1.3
+// LesStylesDeVesper.js — v1.4
 // Vesper : trois Styles, trois kits, trois ultimes — et sa Colère.
 //=============================================================================
 /*:
- * @plugindesc v1.3 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
+ * @plugindesc v1.4 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
  * (Berserker), Garde (adaptation, Arme de Sang). Et sa Colère, que ludwing
  * sait réveiller. À placer juste après LePacteDeSang.
  * @author pour JOKO
@@ -170,6 +170,27 @@
  * @default 1
  * @desc En Garde, chaque riposte fait redescendre de n crans ce que la Garde boit (80 % → 40 %…). 0 = éteint.
  *
+ * @param === CE QUI SE VOIT (v1.4) ===
+ * @default
+ *
+ * @param ligneDuStyle
+ * @text La ligne du Style
+ * @type boolean
+ * @default true
+ * @desc Sa ligne au-dessus du Pacte dit son Style et ce qu'il fait là, tout de suite (l'arme et sa Voie, ce que le Sang rend, ce que la Garde boit), sa posture et son flux, puis sa Colère.
+ *
+ * @param fluxDansLaListe
+ * @text Dans sa liste, ce que fait chaque technique
+ * @type boolean
+ * @default true
+ * @desc En combat, à droite du nom de chaque technique : « +1 flux », « ✦ geste juste », « ✗ casse le flux », « ◆ posture » ; et la ligne de l'aide le dit en clair.
+ *
+ * @param sangSeVoit
+ * @text Le Sang rend : ça se voit
+ * @type boolean
+ * @default true
+ * @desc En Sang, ce que ses coups lui rendent (le vol de vie du Style, réglage « volDeVieSaignee » de LePacteDeSang, et le Berserker) flotte au-dessus d'elle après chaque action : « 🩸 +n PV ».
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  VESPER — TROIS STYLES, TROIS KITS                                    JOKO
@@ -246,6 +267,22 @@
  *      fait redescendre d'un cran ce que la Garde boit : 40 % → 20 %… Bien
  *      jouée, la Garde tient. (riposteRend)
  *
+ *  v1.4 (JOKO, le 2026-12-05 : « quand j'ai joué assez longtemps, je
+ *  n'arrive pas à remarquer les changements » ; puis « La ligne du Style »,
+ *  « Dans sa liste », et « dans le style sang on récupère à chaque attaque ») :
+ *    LA LIGNE DU STYLE — au-dessus du Pacte, avant la Colère : « ⚔ Lame ·
+ *      épée → Miroir », « 🩸 Sang · rend 20 % », « 🛡 Garde · boit 10 % » ;
+ *      puis la posture et son flux (« ◆ Sang ●●○ » : au troisième, le geste
+ *      juste). (ligneDuStyle)
+ *    DANS SA LISTE — à droite du nom : « +1 flux », « ✦ geste juste »,
+ *      « ✗ casse le flux », « ◆ posture » ; l'aide : « 🩸 Sang · flux
+ *      1 → 2 · ×1,15 », « ✦ Geste juste ×1,5 », « ↺ Déjà faite : le flux
+ *      retombe ×0,85 ». Calculé par LeMouvement (prevoir), le même chemin
+ *      que le coup. (fluxDansLaListe)
+ *    LE SANG REND — il rendait déjà 20 % des dégâts à chaque coup
+ *      (LePacteDeSang, volDeVieSaignee), sans rien dire : « 🩸 +n PV » flotte
+ *      au-dessus d'elle après l'action. (sangSeVoit)
+ *
  *  💢 LA COLÈRE — une jauge de 0 à 100 (elle remplace la « maîtrise de soi »
  *  de l'ancienne santé mentale). +10 par coup reçu ; les interactions la
  *  font monter aussi (LesInteractions.js : la Vanne de ludwing, +50 — et il
@@ -274,6 +311,10 @@
     var ETAT_BRISEE = num('etatArmureBrisee', 1003), SEUIL_ARME = num('seuilArmeDeSang', 20) / 100;
     var SE_MANIE = String(P['sangSeManie'] === undefined ? 'true' : P['sangSeManie']) !== 'false';
     var RIPOSTE_REND = num('riposteRend', 1);
+    function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
+    var LIGNE_STYLE = oui('ligneDuStyle'), FLUX_LISTE = oui('fluxDansLaListe'), SANG_VOIT = oui('sangSeVoit');
+    var PP = PluginManager.parameters('LePacteDeSang') || {};
+    var VOL_SANG = Number(PP['volDeVieSaignee'] === undefined || PP['volDeVieSaignee'] === '' ? 20 : PP['volDeVieSaignee']);
     // famille d'arts → types d'armes (Base de données → Types → Armes)
     var FAMILLES = {};
     String(P['familles'] === undefined || P['familles'] === '' ? 'epee: 2, 15 | dague: 1 | hache: 4 | lance: 12, 6 | distance: 3, 7, 8, 9, 13 | poings: 11, 10' : P['familles'])
@@ -517,7 +558,15 @@
         if (value < 0 && estVesper(this) && enCombat() && this.isStateAffected(ETAT_BERSERK) && this.hp + value < 1) {
             value = Math.min(0, 1 - this.hp);
         }
+        var avant = this.hp;
         _gainHp.call(this, value);
+        // 🩸 v1.4 : ce que ses coups lui rendent pendant son action sur l'ennemi (le vol de vie du Sang, la Voie du
+        // Sang, le Pacte brûlé, le Berserker) se compte, et se dit à la fin de l'action (un soin qu'elle se lance
+        // a déjà son chiffre : pas compté)
+        if (value > 0 && this.hp > avant && estVesper(this) && enCombat() && BattleManager._subject === this) {
+            var act = BattleManager._action;
+            if (act && act.isForOpponent && act.isForOpponent()) { this._sangRendu = (this._sangRendu || 0) + (this.hp - avant); }
+        }
     };
     var _ajoute = Game_Battler.prototype.addState;
     Game_Battler.prototype.addState = function (id) {
@@ -604,6 +653,13 @@
             }
         }
         if (!estVesper(this)) { return; }
+        if (this._sangRendu > 0) {
+            var rendu = this._sangRendu; this._sangRendu = 0;
+            if (SANG_VOIT && this.isAlive()) {
+                journal('\\C[2]🩸 Le sang lui revient : +' + rendu + ' PV.\\C[0]');
+                annonce(this, '🩸 +' + rendu + ' PV', '#ff7090');
+            }
+        }
         if (this._convergenceUsee) { this._convergenceUsee = false; this.removeState(ETAT_CONV); }
         if (this._armeDeSangUsee) {
             this._armeDeSangUsee = false;
@@ -667,6 +723,7 @@
         if (!a) { return; }
         a._colere = 0; a._adapt = {}; a._gardeTours = 0; a._sangEncaisse = 0; a._tourVu = null;
         a._flowEsquive = null; a._contreEnAttente = null; a._convergenceUsee = false; a._armeDeSangUsee = false;
+        a._sangRendu = 0;
     }
     var _debut = Game_Battler.prototype.onBattleStart;
     Game_Battler.prototype.onBattleStart = function () {
@@ -674,15 +731,41 @@
         if (estVesper(this)) { remettre(this); }
     };
 
-    // ── à l'écran : la Colère, l'adaptation, le sang encaissé ───────────────
-    function Window_Colere() { this.initialize.apply(this, arguments); }
-    Window_Colere.prototype = Object.create(Window_Base.prototype);
-    Window_Colere.prototype.constructor = Window_Colere;
-    Window_Colere.prototype.initialize = function (y) {
-        Window_Base.prototype.initialize.call(this, 0, y, 420, this.fittingHeight(1));
-        this.opacity = 0; this._cle = ''; this.refresh();
-    };
-    Window_Colere.prototype.texte = function (a) {
+    // ── à l'écran : le Style, la posture, la Colère, l'adaptation, le sang encaissé
+    var NOM_ARME = { epee: 'épée', dague: 'dague', hache: 'hache', lance: 'lance', distance: 'distance', poings: 'poings' };
+    var COUL_STYLE = { lame: '#ffd080', sang: '#ff7090', garde: '#a0d0ff' };
+    function pourcent(x) { return String(Math.round(x * 1000) / 10).replace('.', ','); }
+    /** La Voie que prend un mouvement sans Voie à lui, dans ce Style (Lame : l'arme ; sinon sa Voie par défaut). */
+    function voieDuStyle(a) {
+        var v = voieDeLaLame(a);
+        if (v) { return v; }
+        var metas = [a.actor() && a.actor().meta, a.currentClass() && a.currentClass().meta];
+        for (var i = 0; i < metas.length; i++) { if (metas[i] && metas[i].VoieDefaut) { return String(metas[i].VoieDefaut).trim().toLowerCase(); } }
+        return '';
+    }
+    function nomVoie(v) { return window.LeMouvement && LeMouvement.nomVoie ? (LeMouvement.nomVoie(v) || v) : v; }
+    function couleurVoie(v) { return window.LeMouvement && LeMouvement.couleurVoie ? LeMouvement.couleurVoie(v) : '#ffffff'; }
+    /** Ce que le Style fait là, tout de suite. */
+    function texteDuStyle(a) {
+        var s = style(a);
+        if (s === 'lame') {
+            var f = familleTenue(a), v = voieDuStyle(a);
+            var arme = f ? NOM_ARME[f] || f : (a.weapons()[0] ? String($dataSystem.weaponTypes[a.weapons()[0].wtypeId] || '').trim().toLowerCase() : '');
+            return '⚔ Lame' + (arme ? ' · ' + arme : '') + (v ? ' → ' + nomVoie(v) : '');
+        }
+        if (s === 'sang') { return '🩸 Sang · rend ' + pourcent(VOL_SANG / 100) + ' %' + (a.isStateAffected(ETAT_BERSERK) ? ' +' + pourcent(VOL_BERSERK) + ' %' : ''); }
+        if (a.isStateAffected(ETAT_BRISEE)) { return '🛡 Garde · 💔 armure brisée'; }
+        var pct = DRAIN.length ? DRAIN[Math.min(a._gardeTours || 0, DRAIN.length - 1)] : 0;
+        return '🛡 Garde · boit ' + pourcent(pct) + ' %';
+    }
+    function textePosture(a) {
+        var M = window.LeMouvement, v = M ? M.posture(a) : '';
+        if (!v) { return ''; }
+        var g = M.geste || 3, f = Math.min(g, M.flux(a)), p = '';
+        for (var i = 0; i < g; i++) { p += i < f ? '●' : '○'; }
+        return '◆ ' + nomVoie(v) + ' ' + p;
+    }
+    function texteColere(a) {
         var t = '💢 ' + Math.round(colere(a));
         if (a.isStateAffected(ETAT_RAGE)) { t += ' · RAGE'; }
         if (a.isStateAffected(ETAT_BERSERK)) { t += ' · BERSERKER'; }
@@ -693,26 +776,131 @@
             if ((a._sangEncaisse || 0) > 0) { t += ' · 🩸 ' + Math.floor(a._sangEncaisse); }
         }
         return t;
+    }
+
+    function Window_Colere() { this.initialize.apply(this, arguments); }
+    Window_Colere.prototype = Object.create(Window_Base.prototype);
+    Window_Colere.prototype.constructor = Window_Colere;
+    Window_Colere.prototype.initialize = function (y) {
+        Window_Base.prototype.initialize.call(this, 0, y, LIGNE_STYLE ? 480 : 420, this.fittingHeight(1));
+        this.opacity = 0; this._cle = ''; this.refresh();
+    };
+    /** Les morceaux de la ligne, chacun sa couleur (v1.4 : le Style et la posture d'abord, puis la Colère). */
+    Window_Colere.prototype.morceaux = function (a) {
+        var m = [];
+        if (LIGNE_STYLE) {
+            m.push({ t: texteDuStyle(a), c: COUL_STYLE[style(a)] || '#ffffff' });
+            var p = textePosture(a);
+            if (p) { m.push({ t: p, c: couleurVoie(window.LeMouvement ? LeMouvement.posture(a) : '') }); }
+        }
+        m.push({ t: texteColere(a), c: '#ffffff', colere: true });
+        return m;
+    };
+    Window_Colere.prototype.texte = function (a) {
+        return this.morceaux(a).map(function (x) { return x.t; }).join(' · ');
     };
     Window_Colere.prototype.refresh = function () {
         this.contents.clear();
         var a = vesper();
         if (!a || $gameParty.battleMembers().indexOf(a) < 0) { return; }
-        var la = this.contentsWidth();
-        this.contents.fillRect(0, 10, Math.floor(la * 0.35), 14, 'rgba(0,0,0,0.55)');
-        this.contents.gradientFillRect(0, 10, Math.floor(la * 0.35 * colere(a) / 100), 14, '#7a1a00', '#ff7a1a', false);
-        this.contents.fontSize = 16;
+        var la = this.contentsWidth(), m = this.morceaux(a), self = this, sep = ' · ';
         this.contents.outlineColor = 'rgba(0,0,0,0.9)';
-        this.changeTextColor('#ffffff');
-        this.drawText(this.texte(a), 4, 0, la - 8, 'left');
+        var taille = 16;
+        this.contents.fontSize = taille;
+        var largeur = function () { return self.textWidth(m.map(function (x) { return x.t; }).join(sep)); };
+        while (taille > 12 && largeur() > la - 8) { taille--; self.contents.fontSize = taille; }
+        var x = 4;
+        m.forEach(function (it, i) {
+            if (i > 0) { self.changeTextColor('#c0c0c0'); self.drawText(sep, x, 0, la - x, 'left'); x += self.textWidth(sep); }
+            var w = self.textWidth(it.t);
+            if (it.colere) {
+                // la jauge de Colère sous son chiffre (avant : sous toute la ligne)
+                var lj = Math.max(40, Math.min(w, Math.floor(la * 0.35)));
+                self.contents.fillRect(x, 10, lj, 14, 'rgba(0,0,0,0.55)');
+                self.contents.gradientFillRect(x, 10, Math.floor(lj * colere(a) / 100), 14, '#7a1a00', '#ff7a1a', false);
+            }
+            self.changeTextColor(it.c);
+            self.drawText(it.t, x, 0, Math.max(0, la - x), 'left');
+            x += w;
+        });
         this.resetTextColor();
     };
     Window_Colere.prototype.update = function () {
         Window_Base.prototype.update.call(this);
         var a = vesper();
-        var cle = a ? this.texte(a) + '/' + a.mhp : '';
+        var cle = a ? this.texte(a) + '/' + a.mhp + '/' + colere(a) : '';
         if (cle !== this._cle) { this._cle = cle; this.refresh(); }
     };
+    // ── v1.4 : dans sa liste, ce que fait chaque technique au flux ───────────
+    function chiffre(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+    /** Ce que la technique fera au flux de Vesper si elle part maintenant (LeMouvement.prevoir), ou null. */
+    function prevision(a, it) {
+        if (!FLUX_LISTE || !enCombat() || !estVesper(a) || !it || !DataManager.isSkill(it)) { return null; }
+        if (!window.LeMouvement || !LeMouvement.prevoir) { return null; }
+        var p = LeMouvement.prevoir(a, it);
+        return p && p.genre ? p : null;
+    }
+    var SIGNE = { posture: '◆', pas: '+1', pense: '+1', geste: '✦', repete: '✗', rompt: '✗', final: '⚑', reprise: '↻', sur: '', meme: '' };
+    var ETIQUETTE = { posture: '◆ posture', pas: '+1 flux', pense: '+1 flux', geste: '✦ geste juste', repete: '✗ casse le flux',
+                      rompt: '✗ rompt la posture', final: '⚑ tout le flux', reprise: '↻ reprise', sur: '', meme: '' };
+    /** La phrase de l'aide. */
+    function phraseFlux(p) {
+        var v = nomVoie(p.voie);
+        switch (p.genre) {
+            case 'posture': return '◆ Posture : ' + v + (p.apres ? ' · avec élan' : '');
+            case 'pas': return '◆ ' + v + ' · flux ' + p.flux + ' → ' + p.apres + ' · ×' + chiffre(p.mult);
+            case 'pense': return '✎ Penser juste · flux ' + p.flux + ' → ' + p.apres;
+            case 'geste': return '✦ GESTE JUSTE ×' + chiffre(p.mult);
+            case 'repete': return '↺ Déjà faite : le flux retombe · ×' + chiffre(p.mult);
+            case 'rompt': return '✗ Hors du corps : la posture se rompt';
+            case 'final': return '⚑ Final : tout le flux · ×' + chiffre(p.mult);
+            case 'reprise': return '↻ Reprise · ×' + chiffre(p.mult);
+            case 'sur': return '◆ ' + v + ' · rien ne s\'use';
+            case 'meme': return '◆ ' + v + ' · même Voie, le flux reste à ' + p.flux;
+        }
+        return '';
+    }
+    function couleurSigne(p) {
+        if (p.genre === 'geste' || p.genre === 'final') { return '#ffd84a'; }
+        if (p.genre === 'repete' || p.genre === 'rompt') { return '#ff8080'; }
+        return couleurVoie(p.voie);
+    }
+    if (typeof Window_SkillList !== 'undefined') {
+        var _ligneVesper = Window_SkillList.prototype.drawItem;
+        Window_SkillList.prototype.drawItem = function (index) {
+            _ligneVesper.call(this, index);
+            var it = this._data && this._data[index], p = prevision(this._actor, it);
+            if (!p || !SIGNE[p.genre]) { return; }
+            // à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût (FamillesDeCapacites, placeMarque)
+            var r = this.itemRect(index), fs = this.contents.fontSize;
+            var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
+            this.contents.fontSize = 16;
+            this.changeTextColor(couleurSigne(p));
+            this.drawText(ETIQUETTE[p.genre], r.x + r.width - place - 100 - 150, r.y, 150, 'right');
+            this.contents.fontSize = fs;
+            this.resetTextColor();
+        };
+        // L'aide : posée quand tous les plugins sont chargés (ceux d'après réécrivent l'aide), comme le livre d'Aël.
+        var _bootVesper = Scene_Boot.prototype.start;
+        Scene_Boot.prototype.start = function () {
+            _bootVesper.apply(this, arguments);
+            if (Window_SkillList.prototype._aideDeVesper) { return; }
+            var _aide = Window_SkillList.prototype.updateHelp;
+            Window_SkillList.prototype.updateHelp = function () {
+                _aide.call(this);
+                var p = prevision(this._actor, this.item()), h = this._helpWindow;
+                if (!p || !h) { return; }
+                var f = phraseFlux(p);
+                if (!f) { return; }
+                var l = String(h._text || '').split('\n');
+                var ligne = '\\C[' + (p.genre === 'geste' || p.genre === 'final' ? 14 : (p.genre === 'repete' || p.genre === 'rompt' ? 18 : 6)) + ']' + f + '\\C[0]';
+                // la 1re ligne (le nom, l'art) reste ; la ligne du flux passe juste dessous
+                h.setText(l[0] + '\n' + ligne + (l.length > 1 ? '  ' + l.slice(1).join(' ') : ''));
+            };
+            Window_SkillList.prototype._aideDeVesper = true;
+        };
+    }
+
     var _fenetres = Scene_Battle.prototype.createAllWindows;
     Scene_Battle.prototype.createAllWindows = function () {
         _fenetres.call(this);
@@ -747,6 +935,10 @@
             journal('\\C[6]🛡 La riposte rend : la Garde ne boira plus que ' + Math.round(pct * 100) + ' %.\\C[0]');
             annonce(b, '🛡 La riposte rend · ' + Math.round(pct * 100) + ' %', '#a0d0ff');
         },
+        /** v1.4 : ce que la ligne du Style et la liste disent. */
+        ligneDuStyle: function () { var a = vesper(); return a ? texteDuStyle(a) : ''; },
+        posture: function () { var a = vesper(); return a ? textePosture(a) : ''; },
+        prevision: function (skillId) { var a = vesper(); var p = a ? prevision(a, $dataSkills[skillId]) : null; return p ? { genre: p.genre, voie: p.voie, flux: p.flux, apres: p.apres, mult: p.mult, signe: SIGNE[p.genre] || '', etiquette: ETIQUETTE[p.genre] || '', phrase: phraseFlux(p) } : null; },
         etats: { rage: ETAT_RAGE, flow: ETAT_FLOW, epuisement: ETAT_EPUISE, berserker: ETAT_BERSERK, brisee: ETAT_BRISEE, convergence: ETAT_CONV },
         typeArts: TYPE_ARTS
     };

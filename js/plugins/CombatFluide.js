@@ -2,8 +2,9 @@
 // CombatFluide.js
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ Des combats plus fluides : plus de temps morts, les
+ * @plugindesc v1.1 ■ Des combats plus fluides : plus de temps morts, les
  * images chargées d'avance, des animations un peu plus vives, l'avance rapide.
+ * Une animation n'attend que ses images.
  * @author Projet Trois Sources
  *
  * @param attenteMuette
@@ -67,6 +68,12 @@
  * @type boolean
  * @default true
  *
+ * @param sesImages
+ * @text Une animation n'attend que ses images (v1.1)
+ * @desc Oui : une animation part dès que SES deux images sont chargées. Non : comme avant, elle attend que toutes les images en mémoire le soient (YEP Desktop_Updates).
+ * @type boolean
+ * @default true
+ *
  * @help
  * ============================================================================
  *  JOKO, 2026-11-10 : « Améliore le jeu la fluidité des combats »
@@ -99,6 +106,17 @@
  *  ⑤ L'OPTION « Vitesse des combats » (Normale, Vive ×1,25, Rapide ×1,5,
  *    Très rapide ×2), dans les Options. Normale par défaut.
  *
+ *  ⑥ UNE ANIMATION N'ATTEND QUE SES IMAGES (v1.1 ; JOKO, 2026-12-05 : « des
+ *    gros moments de lag où ça fait une action et que ça bouge pas pendant
+ *    plusieurs secondes […] même en ligne »). Les « Desktop_Updates » de
+ *    YEP_X_CoreUpdatesOpt font attendre chaque animation jusqu'à ce que TOUTES
+ *    les images en mémoire soient chargées (Sprite_Animation.isReady =
+ *    ImageManager.isReady) : une image qui charge à côté — une de celles que ②
+ *    prépare pour la suite du tour, un ennemi, un visage — figeait l'action. Elle
+ *    part maintenant dès que ses deux images à elle sont prêtes. Une image en
+ *    erreur repasse par le contrôle d'avant (le message d'erreur de MV), pour
+ *    ne pas attendre sans fin. Partout (combat et carte). Réglage `sesImages`.
+ *
  *  Pour un banc : CombatFluide._eteint = true rend tout comme avant.
  *                 CombatFluide._force = n   force la vitesse (avance rapide).
  */
@@ -117,6 +135,7 @@ window.CombatFluide = CombatFluide;
     var RAPIDE = Math.max(1, nb('avanceRapide', 3));
     var TOUCHES = String(P.touches || 'shift').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== 'ok'; });
     var DOIGT = String(P.doigt || 'true') === 'true';
+    var SES_IMAGES = String(P.sesImages || 'true') !== 'false';
     var NOMS = ['Normale', 'Vive', 'Rapide', 'Très rapide'];
     var FACTEURS = [1, 1.25, 1.5, 2];
 
@@ -157,6 +176,18 @@ window.CombatFluide = CombatFluide;
         if (actif() && $gameParty && $gameParty.inBattle() && SceneManager._scene instanceof Scene_Battle) {
             this._rate = Math.min(this._rate, CADENCE);
         }
+    };
+
+    //=========================================================================
+    // ⑥ Une animation n'attend que ses images
+    //=========================================================================
+    var _pret = Sprite_Animation.prototype.isReady;
+    Sprite_Animation.prototype.isReady = function () {
+        if (!SES_IMAGES || !actif()) return _pret.call(this);
+        var b1 = this._bitmap1, b2 = this._bitmap2;
+        if (!b1 || !b2) return _pret.call(this);
+        if ((b1.isError && b1.isError()) || (b2.isError && b2.isError())) return _pret.call(this);   // l'erreur de MV, comme avant
+        return b1.isReady() && b2.isReady();
     };
 
     //=========================================================================
