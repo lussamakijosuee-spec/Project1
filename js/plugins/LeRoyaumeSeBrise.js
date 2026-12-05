@@ -1,5 +1,5 @@
 /*:
- * @plugindesc v1.0 ■ Le Royaume Impérial de ludwing : son château reste le temps du domaine, puis se brise, et le vrai fond revient.
+ * @plugindesc v1.1 ■ Le Royaume Impérial de ludwing : son château reste le temps du domaine, puis ses âmes s'envolent, et le vrai fond revient.
  * @author JOKO (Claude)
  *
  * @param ombre
@@ -31,9 +31,11 @@
  *  du combat.
  *
  *  ■ Pendant le Royaume : une ombre violette monte aux bords de l'écran.
- *  ■ Quand il se referme (le temps, la tranche, n'importe comment) : le
- *    château se fissure (des lignes violettes), un éclair sombre, Darkness3,
- *    puis il s'efface et le vrai fond du combat revient.
+ *  ■ Quand il se referme (le temps, la tranche, n'importe comment) : les
+ *    âmes s'envolent — le château se défait en fumée d'ombre et en lueurs
+ *    violettes qui montent, Darkness3, et le vrai fond du combat apparaît
+ *    dessous. (v1.1, JOKO : « Non pas fissuré autres chose », puis « Les âmes
+ *    s'envolent » : les fissures de la v1.0 sont retirées.)
  *  ■ Un décor de combat recréé pendant le Royaume (le retour du chant)
  *    reprend le château.
  *
@@ -47,7 +49,7 @@
     var OMBRE = String(P.ombre === undefined ? 'true' : P.ombre) !== 'false';
     var FONDU = Math.max(1, Number(P.fondu) || 40);
     var SON = String(P.son === undefined ? 'Darkness3' : P.son).trim();
-    var FISSURE = 18;
+    var AMES = 90;          // le nombre de lueurs
 
     var RSB = window.RoyaumeSeBrise = { _eteint: false };
     function actif() { return !!(window.Royaume && Royaume.actif && Royaume.actif()); }
@@ -76,30 +78,43 @@
         bmp._setDirty();
         return bmp;
     }
-    function lignes(w, h) {
-        var out = [], cx = w / 2, cy = h * 0.45;
-        for (var i = 0; i < 12; i++) {
-            var a = (i / 12) * Math.PI * 2 + Math.random() * 0.5, x = cx, y = cy, pts = [[x, y]];
-            var pas = 5 + Math.floor(Math.random() * 4), lg = Math.max(w, h) / pas * 0.9;
-            for (var k = 0; k < pas; k++) { a += (Math.random() - 0.5) * 0.9; x += Math.cos(a) * lg; y += Math.sin(a) * lg; pts.push([x, y]); }
-            out.push(pts);
-        }
-        return out;
+    // ── les âmes qui s'envolent : de la fumée d'ombre et des lueurs, qui montent depuis le château ──
+    function envol(w, h) {
+        var p = [], i;
+        for (i = 0; i < 16; i++) p.push({ fumee: true, x: Math.random() * w, y: h * (0.35 + Math.random() * 0.5), r: 30 + Math.random() * 45,
+                                         vx: (Math.random() - 0.5) * 0.6, vy: -(0.6 + Math.random() * 0.8), age: -Math.floor(Math.random() * 12), vie: 60 + Math.floor(Math.random() * 30) });
+        for (i = 0; i < AMES; i++) p.push({ x: Math.random() * w, y: h * (0.25 + Math.random() * 0.65), r: 2 + Math.random() * 3.5,
+                                           vx: (Math.random() - 0.5) * 0.8, vy: -(1.2 + Math.random() * 2.4), phase: Math.random() * 6.28,
+                                           age: -Math.floor(Math.random() * 30), vie: 45 + Math.floor(Math.random() * 40) });
+        return p;
     }
-    function dessiner(sp, t) {
-        var bmp = sp.bitmap, ctx = bmp._context;
+    /** Une image de l'envol. Rend vrai tant qu'une âme est encore là. */
+    function envoler(sp) {
+        var bmp = sp.bitmap, ctx = bmp._context, vivant = false;
         bmp.clear();
-        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        sp._lignes.forEach(function (pts) {
-            var nb = Math.max(1, Math.floor((pts.length - 1) * t));
-            [[6, 'rgba(120,40,200,0.4)'], [2, 'rgba(235,200,255,0.95)']].forEach(function (st) {
-                ctx.lineWidth = st[0]; ctx.strokeStyle = st[1]; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-                for (var k = 1; k <= nb; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-                ctx.stroke();
-            });
+        ctx.save();
+        sp._ames.forEach(function (a) {
+            a.age++;
+            if (a.age < 0) { vivant = true; return; }
+            if (a.age > a.vie) return;
+            vivant = true;
+            var t = a.age / a.vie, al = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+            a.y += a.vy; a.x += a.vx + (a.fumee ? 0 : Math.sin(a.phase + a.age * 0.12) * 0.6);
+            if (a.fumee) {
+                var r = a.r * (1 + t * 0.8), g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
+                g.addColorStop(0, 'rgba(45,10,70,' + (0.55 * al) + ')'); g.addColorStop(1, 'rgba(45,10,70,0)');
+                ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill();
+            } else {
+                var h = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, a.r * 4);
+                h.addColorStop(0, 'rgba(240,215,255,' + al + ')'); h.addColorStop(0.35, 'rgba(170,90,255,' + (0.6 * al) + ')'); h.addColorStop(1, 'rgba(120,40,220,0)');
+                ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = h;
+                ctx.beginPath(); ctx.arc(a.x, a.y, a.r * 4, 0, Math.PI * 2); ctx.fill();
+            }
         });
         ctx.restore();
         bmp._setDirty();
+        return vivant;
     }
 
     function inserer(sp, s) {
@@ -132,9 +147,10 @@
             poser(this._back1Sprite, vrai[0], 1); poser(this._back2Sprite, vrai[1], 2);
         }
         d.sprites = devant.concat(d.sprites);
-        d.fissure = new Sprite(new Bitmap(Graphics.boxWidth, Graphics.boxHeight));
-        d.fissure._lignes = lignes(Graphics.boxWidth, Graphics.boxHeight);
-        inserer(this, d.fissure);
+        d.ames = new Sprite(new Bitmap(Graphics.boxWidth, Graphics.boxHeight));
+        d.ames._ames = envol(Graphics.boxWidth, Graphics.boxHeight);
+        inserer(this, d.ames);
+        $gameScreen.startFlash([120, 60, 180, 90], 30);
         $gameTroop._royaumeFond = null;
         if (SON) AudioManager.playSe({ name: SON, volume: 90, pitch: 100, pan: 0 });
     };
@@ -176,13 +192,14 @@
         if (!d) return;
         if (!d.fin) { d.sprites.forEach(function (s) { s.opacity = Math.min(255, s.opacity + 255 / FONDU); }); return; }
         d.fin++;
-        if (d.fin <= FISSURE) {
-            dessiner(d.fissure, d.fin / FISSURE);
-            if (d.fin === FISSURE) $gameScreen.startFlash([150, 80, 220, 180], 24);
-            return;
-        }
-        var reste = false;
-        d.sprites.forEach(function (s) { s.opacity = Math.max(0, s.opacity - 255 / FONDU); if (s.opacity > 0) reste = true; });
+        // le château se dissout en montant un peu ; les âmes partent de lui
+        var encore = envoler(d.ames), reste = encore;
+        d.sprites.forEach(function (s) {
+            if (s === d.ames) return;
+            s.opacity = Math.max(0, s.opacity - 255 / (FONDU * 1.5));
+            if (s._battlebackType) s.y -= 0.35;
+            if (s.opacity > 0) reste = true;
+        });
         if (!reste) this.royaumeRetirer();
     };
 

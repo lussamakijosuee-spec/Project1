@@ -5,8 +5,8 @@
  *
  *   ① un vrai tour : ludwing lance le Royaume Impérial (71) — sa séquence pose le château (DemonCastle),
  *      le Royaume s'ouvre, l'ombre violette monte, sous les ennemis ;
- *   ② les deux minutes tombent : le château passe devant, le vrai fond revient dessous, la fissure s'ajoute,
- *      puis tout part — les fonds sont ceux du combat ;
+ *   ② les deux minutes tombent : le château passe devant, le vrai fond revient dessous, ses âmes s'envolent
+ *      (elles montent, lui s'efface), puis tout part — les fonds sont ceux du combat (v1.1 : plus de fissures) ;
  *   ③ Ardélia tranche le Royaume : il se brise de même ;
  *   ④ un décor recréé en plein Royaume reprend le château ;
  *   ⑤ contre-épreuve : plugin coupé, le château reste après la fermeture (le défaut d'avant) ;
@@ -97,11 +97,19 @@ var erreurs = [];
 
         // ② les deux minutes tombent
         await page.evaluate(function () { $gameSystem._royaume.images = 1; });
-        await page.waitForFunction(function () { var d = __decor(); return !Royaume.actif() && d && d.fin > 0; }, null, { timeout: 120000, polling: 20 });
-        var r2 = await page.evaluate(function () { return { noms: __noms(), d: __decor(), fatigue: $gameActors.actor(3).isStateAffected(190) }; });
+        await page.waitForFunction(function () { var d = __decor(); return !Royaume.actif() && d && d.fin > 8; }, null, { timeout: 120000, polling: 20 });
+        var r2 = await page.evaluate(function () { var d = SceneManager._scene._spriteset._royaumeDecor; return { noms: __noms(), d: __decor(), fatigue: $gameActors.actor(3).isStateAffected(190), sansFissure: !d.fissure && !!(d.ames && d.ames._ames.length) }; });
         V('② le Royaume se referme (la fatigue de JOKO tombe sur ludwing)', r2.fatigue);
         V('② le château passe devant, le vrai fond revient dessous', r2.d.noms[0] === 'DemonCastle1' && r2.d.noms[1] === 'DemonCastle2' && JSON.stringify(r2.noms) === JSON.stringify(await page.evaluate(function () { return __vrai; })), JSON.stringify(r2.d.noms.slice(0, 2)) + ' devant · dessous ' + JSON.stringify(r2.noms));
-        V('② la fissure s\'ajoute (château ×2, ombre, fissure)', r2.d.n === 4, r2.d.n + ' calques');
+        V('② les âmes s\'ajoutent (château ×2, ombre, âmes), sans fissure', r2.d.n === 4 && r2.sansFissure, r2.d.n + ' calques');
+        var monte = await page.evaluate(function () {
+            var d = SceneManager._scene._spriteset._royaumeDecor;
+            function y() { var v = d.ames._ames.filter(function (a) { return !a.fumee && a.age >= 0 && a.age <= a.vie; }); return v.length ? v.reduce(function (t, a) { return t + a.y; }, 0) / v.length : null; }
+            var avant = { y: y(), op: d.sprites[0].opacity };
+            return new Promise(function (ok) { setTimeout(function () { ok({ avant: avant, apres: { y: y(), op: d.sprites[0] ? d.sprites[0].opacity : 0 } }); }, 400); });
+        });
+        V('② elles montent, et le château s\'efface', monte.avant.y !== null && monte.apres.y !== null && monte.apres.y < monte.avant.y && monte.apres.op < monte.avant.op,
+            'hauteur ' + Math.round(monte.avant.y) + ' → ' + Math.round(monte.apres.y) + ' · château ' + Math.round(monte.avant.op) + ' → ' + Math.round(monte.apres.op));
         await page.waitForFunction(function () { return !__decor(); }, null, { timeout: 60000 }).catch(function () { });
         var r2b = await page.evaluate(function () { return { d: __decor(), noms: __noms() }; });
         V('② puis tout part : le fond du combat', r2b.d === null && JSON.stringify(r2b.noms) === JSON.stringify(await page.evaluate(function () { return __vrai; })), JSON.stringify(r2b.noms));

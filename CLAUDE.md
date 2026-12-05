@@ -332,14 +332,15 @@ s'il meurt figé, pas quand Ardélia tranche, pas à la fin du combat. **Les bos
 tour 1, la teinte, le dégel à la fin du tour 5, deux éclats, la teinte d'avant, la carte intacte. Banc : `navigateur/le_monde_gele.js` (28
 contrôles, avec les contre-épreuves : plugin coupé, la carte passe en cristal et aucun décor).
 
-**Le Royaume se brise** (`LeRoyaumeSeBrise.js` v1.0, 2026-12-05 ; JOKO : *« Fait un peu un truc similaire pour la royaume impérial »*, puis,
+**Le Royaume se brise** (`LeRoyaumeSeBrise.js` v1.1, 2026-12-05 ; JOKO : *« Fait un peu un truc similaire pour la royaume impérial »*, puis,
 à « son texte dit « Il n'y a pas d'autre effet » : j'ajoute une mécanique ? » : *« Le décor seulement »*). La séquence d'action de JOKO sur le
 Royaume Impérial (71) pose déjà le château (DemonCastle1 / 2, sa ligne `eval`) ; rien ne le rendait : les deux minutes tombées (ou Ardélia qui
 tranche), il restait jusqu'à la fin du combat. Maintenant, pendant le Royaume, une ombre violette aux bords (`ombre`) ; à la fermeture, quelle
-qu'elle soit (`Royaume.actif()` qui retombe), le château passe devant, le vrai fond du combat revient dessous, des fissures violettes, un éclair
-sombre, Darkness3 (`son`), puis il s'efface (`fondu`). Un décor recréé pendant le Royaume (le retour du chant) reprend le château
+qu'elle soit (`Royaume.actif()` qui retombe), le château passe devant, le vrai fond du combat revient dessous, et **ses âmes s'envolent** (v1.1 ;
+JOKO, sur les fissures de la v1.0 : *« Non pas fissuré autres chose »*, puis *« Les âmes s'envolent »*) : de la fumée d'ombre et 90 lueurs
+violettes qui montent, le château qui s'efface en montant un peu, Darkness3 (`son`, `fondu`). Un décor recréé pendant le Royaume (le retour du chant) reprend le château
 (`$gameTroop._royaumeFond`). Rien ne change au combat : ni la fiche 71, ni sa séquence, ni RoyaumeImperial. Banc :
-`navigateur/le_royaume_se_brise.js` (13 contrôles : un vrai tour où ludwing le lance, la fermeture du temps, la tranche, le décor recréé, la mort
+`navigateur/le_royaume_se_brise.js` (14 contrôles : un vrai tour où ludwing le lance, la fermeture du temps (les âmes montent, le château s'efface), la tranche, le décor recréé, la mort
 rendue comme avant, et la contre-épreuve — plugin coupé, le château reste). `le_royaume_imperial` rate toujours « le compteur descend » (le
 minutage, plugin coupé aussi).
 
