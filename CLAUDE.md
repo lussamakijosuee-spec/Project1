@@ -993,6 +993,14 @@ sa liste sans repasser par ici — les groupes ne valent que pour la liste qui l
 Lignes : Vesper 28 → 25, ludwing 69 → 36, Aël 91 → 65, Korrah 91 → 61. Réglage `groupes` (non : comme avant) ; `Familles._sansGroupes`,
 `Familles.groupeDe`, `Familles.nomDeLigne`. Banc : `navigateur/une_ligne_par_voie.js` (15 contrôles) ; `ce_qui_se_voit` compte une
 capacité derrière ◂ ▸ comme atteignable.
+**Les ordres à seiryu, rangés** (`FamillesDeCapacites` v1.2, 2026-12-04 ; JOKO, sur K1 : *« Ranger comme G1 »*, puis *« seiryu »*). La branche
+des ordres (type 21) ouvrait 14 lignes : trois postures, et trois gestes que Korrah avait deux fois (l'ordre « Avatar — Étau » et le geste « Étau de
+l'Armure », qu'elle lance aussi : c'est seiryu qui frappe). En combat, les trois postures tiennent **une ligne** « Posture · Assaut ◂ 2/3 ▸ » —
+celle qu'il tient est grisée et cochée ✓, la ligne en montre une qui change quelque chose — et chaque ordre tient une ligne avec son geste, l'ordre
+d'abord (Étau 1256 + 1251, Unisson 1257 + 1253, Rends-le 1258 + 1254 : « Rends-le » seul vide toute la jauge, LeFroidConfie) : **14 → 9 lignes**.
+La commande s'appelle **« seiryu »** (`nomOrdres`, à l'écran : le type 21 garde « avatar » dans la base). Rien n'est retiré ni ne change de type ;
+hors combat, tout s'affiche. Réglage `ordresRanges` ; `Familles._sansOrdres`, `Familles.postureActuelle`. Banc : `navigateur/les_ordres_de_seiryu.js`
+(23 contrôles, avec les contre-épreuves).
 
 **Le menu des capacités et le tableau des éléments** (`OrbeDesCapacites.js` v1.1, `LeTableauDesElements.js` v1.0, 2026-11-11 ; JOKO : *« j'aimerais que
 tu retravailles le menu de compétence hors combats et le tableau des éléments »*). **L'Orbe** (il reste l'Orbe : le héros, ses branches, ses nœuds) :

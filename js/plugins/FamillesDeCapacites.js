@@ -1,10 +1,10 @@
 //=============================================================================
-// FamillesDeCapacites.js — v1.1  ·  Une famille, une ligne ; un groupe, une ligne
+// FamillesDeCapacites.js — v1.2  ·  Une famille, une ligne ; un groupe, une ligne
 // RPG Maker MV   ·   by JOKO
 //   À charger APRÈS YEP_SkillCore et OrbeDesCapacites.
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ En combat, les compétences qui font la même chose ne
+ * @plugindesc v1.2 ■ En combat, les compétences qui font la même chose ne
  * tiennent qu'une ligne : la meilleure que le héros puisse lancer.
  * @author JOKO
  *
@@ -42,6 +42,20 @@
  * @type boolean
  * @default true
  * @desc Sur une ligne groupée, « Troisième art de l'Éclair : Trois Fois Avant Lui » s'écrit « Éclair · Trois Fois Avant Lui » (la branche dit déjà Voies / Paroles / Runes). Les fiches ne changent pas.
+ *
+ * @param ordresRanges
+ * @text Les ordres à seiryu rangés (combat)
+ * @type boolean
+ * @on Oui — les postures sur une ligne, chaque ordre avec son geste
+ * @off Non — une ligne par ordre
+ * @default true
+ * @desc JOKO, 2026-12-04 : « Ranger comme G1 ». Les trois postures tiennent une ligne (la posture actuelle ✓, grisée) ; « Avatar — Étau » et « Étau de l'Armure » (le même geste) aussi.
+ *
+ * @param nomOrdres
+ * @text Nom de la branche des ordres à seiryu (combat)
+ * @type string
+ * @default seiryu
+ * @desc JOKO, 2026-12-04 : « seiryu ». À l'écran seulement : le type 21 garde son nom dans la base. Vide = le nom de la base.
  *
  * @param lignesEnCombat
  * @text Lignes visibles du menu de capacités en combat
@@ -103,6 +117,9 @@
     var LIGNES = Math.max(4, Math.min(13, Number(P['lignesEnCombat'] || 9) || 9));
     var GROUPES = String(P['groupes'] || 'true') !== 'false';
     var NOMS_COURTS = String(P['nomsCourts'] || 'true') !== 'false';
+    var ORDRES = String(P['ordresRanges'] || 'true') !== 'false';
+    var NOM_ORDRES = P['nomOrdres'] === undefined ? 'seiryu' : String(P['nomOrdres']).trim();
+    var TYPE_ORDRES = 21;                                    // les ordres à seiryu (SeiryuLeFamilier)
 
     /** Les états qu'une compétence pose — deux sorts qui empoisonnent et qui
      *  brûlent ne sont pas la même chose, même à dégâts égaux. */
@@ -306,9 +323,66 @@
     var RE_VOIE = new RegExp('^' + RANGS + '\\s+art\\s+(?:de la |du |de l\'|des |de )([^:]+?)\\s*:', 'i');
     var RE_PAROLE = /^Parole (?:du|de la|de l'|des|d') ?([^:]+?)\s*:/i;
     var RE_RUNE = /^Rune de ([^:]+?)\s*:/i;
+    //=========================================================================
+    // v1.2 — LES ORDRES À SEIRYU, RANGÉS (JOKO, 2026-12-04 : « Ranger comme G1 », « seiryu »)
+    //=========================================================================
+    // Korrah ouvrait 14 lignes d'ordres : trois postures, et trois gestes qu'elle avait deux fois — « Avatar — Étau »
+    // (l'ordre) et « Étau de l'Armure » (le geste, qu'elle lance aussi : c'est seiryu qui frappe). Les postures tiennent
+    // une ligne (« Posture · Assaut ✓ », celle qu'il a déjà grisée) ; un ordre et son geste aussi, l'ordre d'abord.
+    // Rien n'est retiré, rien ne change de type : l'Orbe montre tout, ← → montre l'autre.
+    function ordresIci() { return ORDRES && !Familles._sansOrdres; }  // Familles._sansOrdres : comme avant (les bancs)
+    function estPosture(s) { return !!(s && s.meta && s.meta.AvatarPosture !== undefined); }
+    function estOrdre(s) { return !!(s && s.meta && s.meta.AvatarOrdre !== undefined); }
+    function postureDe(s) { return estPosture(s) ? String(s.meta.AvatarPosture).trim().toLowerCase() : null; }
+    /** La posture que seiryu tient maintenant (SeiryuLeFamilier), ou null. */
+    function postureActuelle() {
+        try { return window.Seiryu && window.Seiryu.posture ? window.Seiryu.posture() : null; } catch (e) { return null; }
+    }
+    function groupeOrdre(s) {
+        if (!ordresIci() || !s || s.stypeId !== TYPE_ORDRES || !s.meta) { return null; }
+        if (estPosture(s)) { return 'posture'; }
+        if (estOrdre(s)) { return 'ordre:' + parseInt(String(s.meta.AvatarOrdre).trim(), 10); }
+        if (s.meta.Avatar !== undefined) { return 'ordre:' + s.id; }
+        return null;
+    }
+    /** « Avatar — Assaut » → « Posture · Assaut », « ✓ » si c'est la sienne. */
+    function nomPosture(s) {
+        var n = String(s.name), i = n.search(/\s[—–-]\s/);
+        var court = i >= 0 ? n.slice(n.indexOf(' ', i + 1) + 1) : n;
+        return 'Posture · ' + court + (postureDe(s) === postureActuelle() ? ' ✓' : '');
+    }
+    /** La posture montrée : celle choisie au ← →, sauf la sienne ; sinon la première qui change quelque chose. */
+    function posturePourLigne(m, id) {
+        var ici = postureActuelle();
+        var choisie = id ? m.filter(function (x) { return x.id === id; })[0] : null;
+        if (choisie && postureDe(choisie) !== ici) { return choisie; }
+        return m.filter(function (x) { return postureDe(x) !== ici; })[0] || m[0];
+    }
+    Familles.postureActuelle = postureActuelle;
+    // la posture qu'il tient déjà est grisée (la relancer ne change rien)
+    var _permise = Window_SkillList.prototype.isEnabled;
+    Window_SkillList.prototype.isEnabled = function (item) {
+        if (ordresIci() && $gameParty.inBattle() && estPosture(item) && postureDe(item) === postureActuelle()) { return false; }
+        return _permise.call(this, item);
+    };
+    // la branche des ordres s'appelle « seiryu » (à l'écran ; le type 21 garde son nom dans la base)
+    if (typeof Window_ActorCommand !== 'undefined') {
+        var _branches = Window_ActorCommand.prototype.addSkillCommands;
+        Window_ActorCommand.prototype.addSkillCommands = function () {
+            var avant = this._list.length;
+            _branches.call(this);
+            if (!NOM_ORDRES || !ordresIci() || !$gameParty.inBattle()) { return; }
+            this._list.slice(avant).forEach(function (c) {
+                if (c.symbol === 'skill' && c.ext === TYPE_ORDRES) { c.name = NOM_ORDRES; }
+            });
+        };
+    }
+
     var PAS_DE_GROUPE = [904, 905];                          // ★ Favoris, ↻ Refaire (LesFavoris) : chaque ligne y est voulue
     function groupeDe(s) {
         if (!s || !s.name) { return null; }
+        var o = groupeOrdre(s);
+        if (o) { return o; }
         if (s.meta && s.meta.HorsFamille !== undefined) { return null; }
         if (window.LEcrit && s.id === LEcrit.ACTIVER) { return null; }
         var n = String(s.name), m;
@@ -319,6 +393,7 @@
     }
     /** « Troisième art de l'Éclair : Trois Fois Avant Lui » → « Éclair · Trois Fois Avant Lui ». */
     function nomDeLigne(s) {
+        if (estPosture(s)) { return nomPosture(s); }
         var n = String(s.name), m = n.match(RE_VOIE) || n.match(RE_PAROLE) || n.match(RE_RUNE), i = n.indexOf(' : ');
         if (!m || i < 0) { return n; }
         var t = m[1].trim();
@@ -351,7 +426,9 @@
                 data.push(s1); groupes.push(null); return;
             }
             var m = g.membres, ici = null;
-            if (choix[g.cle]) { ici = m.filter(function (x) { return x.id === choix[g.cle]; })[0]; }
+            if (g.cle.indexOf('ordre:') === 0) { m.sort(function (x, y) { return (estOrdre(y) ? 1 : 0) - (estOrdre(x) ? 1 : 0); }); }
+            if (g.cle === 'posture') { ici = posturePourLigne(m, choix[g.cle]); }
+            if (!ici && choix[g.cle]) { ici = m.filter(function (x) { return x.id === choix[g.cle]; })[0]; }
             if (!ici && dernier) { ici = m.filter(function (x) { return x.id === dernier.id; })[0]; }
             if (!ici) { ici = m.filter(function (x) { return a.canUse(x); })[0] || m[0]; }
             data.push(ici); groupes.push(g);
