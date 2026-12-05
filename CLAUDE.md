@@ -1000,7 +1000,10 @@ celle qu'il tient est grisée et cochée ✓, la ligne en montre une qui change 
 d'abord (Étau 1256 + 1251, Unisson 1257 + 1253, Rends-le 1258 + 1254 : « Rends-le » seul vide toute la jauge, LeFroidConfie) : **14 → 9 lignes**.
 La commande s'appelle **« seiryu »** (`nomOrdres`, à l'écran : le type 21 garde « avatar » dans la base). Rien n'est retiré ni ne change de type ;
 hors combat, tout s'affiche. Réglage `ordresRanges` ; `Familles._sansOrdres`, `Familles.postureActuelle`. Banc : `navigateur/les_ordres_de_seiryu.js`
-(23 contrôles, avec les contre-épreuves).
+(23 contrôles, avec les contre-épreuves). Passent : `une_ligne_par_voie`, `un_menu_par_art`, `ce_qui_se_voit`, `les_menus_de_combat`, `les_favoris`,
+`les_capacites_de_korrah`. Échouaient déjà avant (pas de ce chantier) : `le_froid_confie` « il engourdit à coup sûr » et « Gelure à coup sûr dès 50 »
+(les mêmes sur 4947fa04), `seiryu_et_lhiver` « il s'efface » (le minutage), `lorbe_en_raccord` « 860 Mur de Boucliers » — sans type, apprise par Aël
+au niveau 1 depuis « HIUBI » (2026-11-05) : invisible partout, à JOKO.
 
 **Le menu des capacités et le tableau des éléments** (`OrbeDesCapacites.js` v1.1, `LeTableauDesElements.js` v1.0, 2026-11-11 ; JOKO : *« j'aimerais que
 tu retravailles le menu de compétence hors combats et le tableau des éléments »*). **L'Orbe** (il reste l'Orbe : le héros, ses branches, ses nœuds) :
