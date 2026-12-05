@@ -83,6 +83,9 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         window.__pleins = function () { $gameParty.members().forEach(function (a) { if (a.isAlive()) { a.setMp(a.mmp); a.setTp(100); } }); };
         window.__pleins();
         __fixe([1259, 1251, 1254]);
+        // la troupe 1 est une Gelée / un Murmure du Chapitre 1 (≈ 420 PV) : un coup chargé sans hasard
+        // la tuait, et un mort refuse l'Engourdissement et la Gelure (addState se tait). Elle tient.
+        __e().addParam(0, 9999999); __e().recoverAll();
     });
 
     // ── 1 · la jauge ────────────────────────────────────────────────────
@@ -131,7 +134,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         // l'échelle : le plus petit sort d'Hiver de Korrah, sur la même cible
         __fixe([1211]); e.recoverAll();
         r.korrahGivre = __agir(__k(), 1211, e).r.hpDamage;
-        e.recoverAll();                                       // la chauve-souris n'y survit pas : on la relève
+        e.recoverAll();                                       // on la relève
         // pas assez de froid : rien
         ael.setHp(Math.floor(ael.mhp * 0.2)); FroidConfie.poser(10);
         var a2 = __agir(s, 1259, ael); r.soinMaigre = -a2.r.hpDamage; r.j3 = FroidConfie.jauge();
