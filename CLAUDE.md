@@ -332,6 +332,17 @@ s'il meurt figé, pas quand Ardélia tranche, pas à la fin du combat. **Les bos
 tour 1, la teinte, le dégel à la fin du tour 5, deux éclats, la teinte d'avant, la carte intacte. Banc : `navigateur/le_monde_gele.js` (28
 contrôles, avec les contre-épreuves : plugin coupé, la carte passe en cristal et aucun décor).
 
+**Le Royaume se brise** (`LeRoyaumeSeBrise.js` v1.0, 2026-12-05 ; JOKO : *« Fait un peu un truc similaire pour la royaume impérial »*, puis,
+à « son texte dit « Il n'y a pas d'autre effet » : j'ajoute une mécanique ? » : *« Le décor seulement »*). La séquence d'action de JOKO sur le
+Royaume Impérial (71) pose déjà le château (DemonCastle1 / 2, sa ligne `eval`) ; rien ne le rendait : les deux minutes tombées (ou Ardélia qui
+tranche), il restait jusqu'à la fin du combat. Maintenant, pendant le Royaume, une ombre violette aux bords (`ombre`) ; à la fermeture, quelle
+qu'elle soit (`Royaume.actif()` qui retombe), le château passe devant, le vrai fond du combat revient dessous, des fissures violettes, un éclair
+sombre, Darkness3 (`son`), puis il s'efface (`fondu`). Un décor recréé pendant le Royaume (le retour du chant) reprend le château
+(`$gameTroop._royaumeFond`). Rien ne change au combat : ni la fiche 71, ni sa séquence, ni RoyaumeImperial. Banc :
+`navigateur/le_royaume_se_brise.js` (13 contrôles : un vrai tour où ludwing le lance, la fermeture du temps, la tranche, le décor recréé, la mort
+rendue comme avant, et la contre-épreuve — plugin coupé, le château reste). `le_royaume_imperial` rate toujours « le compteur descend » (le
+minutage, plugin coupé aussi).
+
 **Le froid confié** (`LeFroidConfie.js`, 2026-10-19, le rework de Korrah) : JOKO a choisi *« Piste 1,
 le froid confié : Korrah joue deux corps avec seiryu, ses sorts d'Hiver chargent seiryu, et « change »
 devient l'échange de place »*, puis *« Oui, écris tout comme listé »*. Chaque compétence d'Hiver confie
