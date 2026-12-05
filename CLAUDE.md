@@ -315,6 +315,23 @@ ythmes`. Banc : `navigateur/les_partitions.js` (27 contrôles).
 
 **Les plantages** (2026-11-03 ; JOKO : *« vérifie dans le jeu que crash. Je me saoule qu'il y ait autant de crash »*, puis *« Système de runes avec les pièges, c'est ça qui marche pas »*). Son « Cannot read property 'scope' of null » en combat : après « Garder / Piège » (une rune de zone), `LEcrit.choisirRune` **réactivait la liste des compétences**, cachée derrière la fenêtre des cibles ; une fenêtre cachée mais active répond encore aux touches et à la souris : un clic droit l'annulait, l'action se vidait, et la fenêtre des alliés relisait l'action vide. La liste reste inactive, comme après un OK ; et `YEP_BattleEngineCore` (`specialSelectionText`, marqué `[JOKO]`) ne lit plus une action vide. `GALV_TimedMessagePopups` (copie corrigée `[JOKO]`, l'original v2.0 dans l'historique git) : une bulle `<c:0>` lancée sans événement (un événement commun en processus parallèle) ou sur un événement absent plantait (« screenX of undefined ») — sur le joueur pour 0, pas de bulle sinon. Vérifié : la chasse aux bugs, 3 370 pages et événements communs joués, aucune erreur dans le jeu (les « ✎ » à part) ; le combat du troll (troupe 91) jusqu'au chant et retour, sans erreur. Banc : `navigateur/les_menus_de_combat.js` (chaque commande, ligne, rune au choix et cible de chaque héros, annulée d'un clic droit ; jamais deux fenêtres de saisie actives ; les deux contre-épreuves).
 
+**Le Monde Gelé** (`LeMondeGele.js` v1.0, 2026-12-05 ; JOKO : *« le monde gelé je le veux plus intéressant et que l'arrière plans change
+puis part après l'effet »*, puis, sur la proposition : *« Le dégel qui éclate »* et *« Boss : 2 tours »* — pas pris : le monde qui nourrit seiryu,
+les figés en bleu). L'état 13 (Parole de glace 24, l'Ultime 799, Le Froid Rendu 800) fige 5 tours. **Avant** : l'événement commun 6 demandait le
+fond « Crystal » — « Changer le fond de combat » ne s'affiche qu'au combat suivant et reste sur la carte : jamais pendant le gel, puis tous les
+combats d'après en cristal ; sa teinte (gris 255) était ignorée par MOG_TimeSystem en combat, sur toute carte à heure du jour. **Maintenant** :
+dès qu'un combattant est gelé, le fond `fond` (Crystal, Crystal) monte en fondu par-dessus celui du combat (juste au-dessus du fond, sous les
+combattants — YEP retrie les calques à chaque image : `updateZCoordinates` la remet), un givre aux bords, Ice1 ; la teinte de l'événement joue
+(`teinte`) ; quand plus personne n'est gelé (dégel, le dernier figé tombé, Ardélia qui tranche, la fin du combat), la glace se fissure (Ice4,
+un éclair), le décor part en fondu, la teinte d'avant le gel revient. En combat, le « Changer le fond de combat » de l'événement 6 ne s'exécute
+plus (`evenement`) ; une partie restée « en cristal » est réparée en arrivant sur une carte (seul cet événement posait ce fond). **Le dégel qui
+éclate** : ce qu'un ennemi reçoit figé (le chiffre affiché) est retenu ; au dégel il éclate pour 30 % (`eclat`, « ❄ La glace éclate · n ») — pas
+s'il meurt figé, pas quand Ardélia tranche, pas à la fin du combat. **Les boss** (rang S, `<Boss>`, `<Meca…:>`, `<Phases:>`) : figés 2 tours
+(`toursBoss`), « ❄ 2 tours · il résiste », puis « ❄ Il brise la glace ». Aucune fiche, l'événement 6 intact. ⚠ En combat, YEP coupe
+`Game_Action.applyGlobal` : l'événement d'une fiche est réservé par sa séquence (`actionActionCommonEvent`). Vu dans un vrai combat : le gel au
+tour 1, la teinte, le dégel à la fin du tour 5, deux éclats, la teinte d'avant, la carte intacte. Banc : `navigateur/le_monde_gele.js` (28
+contrôles, avec les contre-épreuves : plugin coupé, la carte passe en cristal et aucun décor).
+
 **Le froid confié** (`LeFroidConfie.js`, 2026-10-19, le rework de Korrah) : JOKO a choisi *« Piste 1,
 le froid confié : Korrah joue deux corps avec seiryu, ses sorts d'Hiver chargent seiryu, et « change »
 devient l'échange de place »*, puis *« Oui, écris tout comme listé »*. Chaque compétence d'Hiver confie
