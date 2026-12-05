@@ -2,9 +2,9 @@
 // CombatFluide.js
 //=============================================================================
 /*:
- * @plugindesc v1.1 ■ Des combats plus fluides : plus de temps morts, les
+ * @plugindesc v1.2 ■ Des combats plus fluides : plus de temps morts, les
  * images chargées d'avance, des animations un peu plus vives, l'avance rapide.
- * Une animation n'attend que ses images.
+ * Une animation n'attend que ses images. Une page « Moment » ne fige plus.
  * @author Projet Trois Sources
  *
  * @param attenteMuette
@@ -74,6 +74,12 @@
  * @type boolean
  * @default true
  *
+ * @param momentUneFois
+ * @text Une page « Moment » ne fige plus le combat (v1.2)
+ * @desc Oui : une page de troupe en portée « Moment » se rejoue à chaque étape du combat (chaque action, chaque phase), pas à chaque image. Non : comme MV, elle se relance dès qu'elle finit et le combat attend.
+ * @type boolean
+ * @default true
+ *
  * @help
  * ============================================================================
  *  JOKO, 2026-11-10 : « Améliore le jeu la fluidité des combats »
@@ -117,6 +123,17 @@
  *    erreur repasse par le contrôle d'avant (le message d'erreur de MV), pour
  *    ne pas attendre sans fin. Partout (combat et carte). Réglage `sesImages`.
  *
+ *  ⑦ UNE PAGE « MOMENT » NE FIGE PLUS LE COMBAT (v1.2 ; JOKO, 2026-12-05,
+ *    contre ordo : « C'est figé »). Dans MV, une page de troupe en portée
+ *    « Moment » se relance dès qu'elle finit, tant que sa condition tient — et
+ *    tant qu'un événement de troupe tourne, le combat attend. La page 2 d'ordo
+ *    (troupe 559, « ordo à 50 % », vide) figeait le combat dès qu'il passait
+ *    sous la moitié de ses PV ; de même le mage (troupe 22, à 90 %), le bandit
+ *    du fort (troupe 9, chaque fin de tour). Maintenant une page « Moment » se
+ *    joue au plus une fois par étape du combat (le tour, la phase, qui agit) :
+ *    elle se rejoue toujours tant que sa condition tient, le combat avance
+ *    entre deux. Aucune page n'est modifiée. Réglage `momentUneFois`.
+ *
  *  Pour un banc : CombatFluide._eteint = true rend tout comme avant.
  *                 CombatFluide._force = n   force la vitesse (avance rapide).
  */
@@ -136,6 +153,7 @@ window.CombatFluide = CombatFluide;
     var TOUCHES = String(P.touches || 'shift').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== 'ok'; });
     var DOIGT = String(P.doigt || 'true') === 'true';
     var SES_IMAGES = String(P.sesImages || 'true') !== 'false';
+    var MOMENT = String(P.momentUneFois || 'true') !== 'false';
     var NOMS = ['Normale', 'Vive', 'Rapide', 'Très rapide'];
     var FACTEURS = [1, 1.25, 1.5, 2];
 
@@ -188,6 +206,32 @@ window.CombatFluide = CombatFluide;
         if (!b1 || !b2) return _pret.call(this);
         if ((b1.isError && b1.isError()) || (b2.isError && b2.isError())) return _pret.call(this);   // l'erreur de MV, comme avant
         return b1.isReady() && b2.isReady();
+    };
+
+    //=========================================================================
+    // ⑦ Une page « Moment » ne fige plus le combat
+    //=========================================================================
+    // l'étape du combat : le tour, la phase, qui agit
+    CombatFluide.etape = function () {
+        var s = BattleManager._subject, qui = '';
+        if (s) qui = (s.isActor() ? 'a' : 'e') + (s.isActor() ? s.actorId() : s.index());
+        return $gameTroop.turnCount() + '|' + BattleManager._phase + '|' + qui;
+    };
+    var _setupBE = Game_Troop.prototype.setupBattleEvent;
+    Game_Troop.prototype.setupBattleEvent = function () {
+        if (!MOMENT || !actif() || this._interpreter.isRunning()) return _setupBE.call(this);
+        var pages = this.troop().pages, etape = CombatFluide.etape(), joues = this._momentsJoues || {};
+        if (joues._etape !== etape) joues = { _etape: etape };
+        this._momentsJoues = joues;
+        // les pages « Moment » déjà jouées à cette étape passent leur tour (comme une page « Combat » déjà jouée)
+        var gardes = [];
+        pages.forEach(function (p, i) { if (p.span === 2 && joues[i] && !this._eventFlags[i]) { this._eventFlags[i] = true; gardes.push(i); } }, this);
+        _setupBE.call(this);
+        gardes.forEach(function (i) { this._eventFlags[i] = false; }, this);
+        if (this._interpreter.isRunning()) {
+            var l = this._interpreter._list;
+            pages.forEach(function (p, i) { if (p.span === 2 && p.list === l) joues[i] = true; });
+        }
     };
 
     //=========================================================================

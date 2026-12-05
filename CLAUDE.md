@@ -1041,6 +1041,14 @@ en moyenne). Où : `mouchard.txt` dans le dossier du jeu sur PC, et **Maj+F7** p
 l'atelier de test. `Mouchard.gels()`, `vider()`, `ipsMin`, `_eteint`. Mesuré en le faisant, non choisi : le cache d'images (20 Mpx) recharge 56 images en
 deux combats ; redessiner la fenêtre d'état à chaque image d'une jauge qui glisse (VisualOverhaul, VisualMaxEX2) fait la moitié du calcul d'un combat.
 Banc : `navigateur/les_gels.js` (21 contrôles, son propre serveur ; à ~10 images/s, il attend aussi les images, pas seulement les secondes).
+**Une page « Moment » ne fige plus** (`CombatFluide.js` v1.2, 2026-12-05 ; JOKO, contre ordo à 47 % : *« C'est figé et d'ailleurs c'est un fait la même que
+ta fais pour les autres sur ludwing »* — lu : le même piège que la troupe 831 d'Ardélia ; « sur ludwing » reste à préciser). Dans MV, une page de troupe en portée « Moment » se relance dès qu'elle finit, tant
+que sa condition tient, et le combat attend tant qu'un événement de troupe tourne : la page 2 d'ordo (troupe 559, « à 50 % », **vide**) figeait le combat dès qu'il
+passait sous la moitié de ses PV. Six pages sont en « Moment » : ordo (559) et le mage (22, à 90 %), vides ; le bandit du fort (9, chaque fin de tour), le fanatique et
+le MIMIC (16, 18, l'interrupteur 6 et le chronomètre), le Noyé du Lac (23, l'interrupteur 20). Plutôt que de toucher ses pages, une page « Moment » se joue **au plus
+une fois par étape du combat** (le tour, la phase, qui agit) : elle se rejoue toujours tant que sa condition tient (38 fois en un tour, mesuré), le combat avance
+entre deux. Réglage `momentUneFois` ; `CombatFluide._eteint` rend le comportement de MV. Banc : `navigateur/la_page_moment.js` (6 contrôles : ordo à 48 % et le mage
+à 80 % arrivent à la saisie, la règle coupée ordo reste figé, une page posée en mémoire se rejoue et le combat arrive au tour 2).
 
 **Les favoris et « Refaire »** (`LesFavoris.js` v1.0, 2026-11-10 ; JOKO : *« Si je devais améliorer un truc ? »* — les menus de capacités : Korrah 92
 lignes, Aël 93, ludwing 72, neuf à l'écran — puis, aux Favoris et à « Refaire » : *« Pourquoi pas »*). **★ Favoris** : dans une liste de techniques
@@ -1234,7 +1242,7 @@ dans la troupe 33 : le banc attend encore Dono — à JOKO de dire où vit le du
 - « Traitement du combat » (301) **dans un combat ne fait rien** : une phase 2 se fait par « Transformer
   l'ennemi » (336), dans le même combat ; et une page « ennemi à 0 % » ne se joue que s'il ne tombe pas
   (Immortel, état 3) — sinon le combat finit avant ;
-- une page de troupe en portée **« Moment »** se relance dès qu'elle finit : avec un texte, le combat ne
+- une page de troupe en portée **« Moment »** se relance dès qu'elle finit (depuis CombatFluide v1.2, une fois par étape du combat) : avec un texte, le combat ne
   commence jamais ;
 - « Soigner l'ennemi » (334) **retire aussi tous ses états** (Immortel compris) : les reposer après.
 
