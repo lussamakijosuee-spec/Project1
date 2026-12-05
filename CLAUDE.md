@@ -724,9 +724,26 @@ retombe · ×0,85 ») ; calculé par `LeMouvement.prevoir(b, item)` (le chemin d
 `action._fluxMult`, les verbes s'y ajoutent ensuite) ; seulement Vesper (`fluxDansLaListe`). **Le Sang rendait déjà** 20 % des dégâts à chaque coup
 (`LePacteDeSang` `volDeVieSaignee`, depuis le 2026-09-26) **sans rien dire** : ce que ses coups lui rendent pendant son action sur l'ennemi (le Style,
 la Voie du Sang, le Pacte brûlé, le Berserker) flotte au-dessus d'elle à la fin de l'action, « 🩸 +n PV » (`sangSeVoit`) ; aucun chiffre ne change. La
-Lame « un peu plus développé mais en vrai ça va » : rien de fait, à proposer. Banc : `navigateur/la_ligne_du_style.js` (27 contrôles : la ligne dans les
+Lame « un peu plus développé mais en vrai ça va » : voir « La Lame change d'arme », juste après. Banc : `navigateur/la_ligne_du_style.js` (27 contrôles : la ligne dans les
 trois Styles, ce qui tient, 45 départs tirés dans les trois kits où la prévision est ce qui arrive, une prévision qui oublie « le sang se manie » attrapée,
 les signes et l'aide, Korrah et hors combat sans rien, le sang rendu et ses contre-épreuves).
+
+**La Lame change d'arme, le Flow s'annonce** (`LesStylesDeVesper.js` v1.5, 2026-12-05 ; JOKO, sur quatre pistes de la Lame — L5 changer d'arme,
+L3 ses arts en PT, L6 la Colère tenue, L7 le Flow annoncé — : *« L5 Changer d'arme »* et *« L7 Le Flow annoncé »* ; pas pris : L3, L6). Mesuré avant : la Lame
+fait déjà 39 % des dégâts de l'équipe — de la profondeur, pas de la force ; ses 18 arts d'armes se paient en PM (L3, toujours à JOKO). **⚔ Changer
+d'arme** : en Lame, sous ses ordres juste avant la Garde (seulement si le sac a une autre arme qu'elle peut porter), une liste — l'arme tenue en tête,
+cochée ✓, puis les autres par famille, chacune avec « dague → Éclair » dans la couleur de sa Voie ; l'aide dit la Voie, l'ATQ (et l'écart) et les arts
+qu'elle aura. OK : l'arme est échangée avec le sac (`changeEquip`, l'arme reste en main après le combat), « ⚔ dague → Éclair » flotte, Equip1 ; **son tour
+n'est pas pris**, une fois par tour (l'ordre devient « ⚔ Arme changée », grisé ; remis à chaque saisie), avant sa 1re action (dans le Flow, ses deux
+actions gardent la même arme) ; annuler ne coûte rien. Comme ses arts prennent la Voie de l'arme (L1), une autre arme, une autre Voie : **le flux monte**
+(sans changer, un autre art de la même arme ne fait rien monter). La liste est posée sous l'aide, 6 lignes au plus (elle défile). **☯ Le Flow annoncé**
+(dans la ligne du Style, en Lame, s'il connaît le Flow) : « ☯ Flow à 20 % » sous `flowAnnonce` 40 %, « ☯ FLOW PRÊT » quand il peut partir (et « ☯ L'État
+de Flow est prêt » flotte une fois), « ☯ Flow épuisé » après ; dans le Flow, la Colère dit déjà « ☯ FLOW ». Réglages `changerArme`, `nomChangerArme`,
+`nomArmeChangee`, `sonArme`, `flowSeVoit`, `flowAnnonce`. ⚠ YEP_ItemCore fait de chaque arme du sac un objet à part (ids 3011…) : un banc compare
+`baseItemId`. Banc : `navigateur/la_lame_change_darme.js` (32 contrôles : l'ordre et ses contre-épreuves — pas en Sang, en Garde, chez Korrah, sans autre
+arme —, la liste par les vraies fenêtres, seule active, annuler, OK, le tour gardé, l'ordre grisé, la ligne et le kit qui suivent, une fois par tour, un
+vrai tour où l'art de la dague part, le flux qui monte et sa contre-épreuve, le Flow à 40 %, prêt une seule fois, épuisé, la ligne qui tient, et ses
+contre-épreuves).
 
 **Le Marqué se lit** (`LeMarqueSeLit.js` v1.0, 2026-12-04 ; JOKO, sur L1 : *« Oui suis ton ordre »* — les deux options proposées : le coup
 et la cible ; ce qui est montré arrive). ludwing le stratège : un ennemi **👁 Marqué** (213 : Marquer la Cible, Registre) montre, pendant

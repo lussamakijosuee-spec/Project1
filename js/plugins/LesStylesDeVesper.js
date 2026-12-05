@@ -3,7 +3,7 @@
 // Vesper : trois Styles, trois kits, trois ultimes — et sa Colère.
 //=============================================================================
 /*:
- * @plugindesc v1.4 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
+ * @plugindesc v1.5 ■ Vesper : Lame (arts d'armes, État de Flow), Sang
  * (Berserker), Garde (adaptation, Arme de Sang). Et sa Colère, que ludwing
  * sait réveiller. À placer juste après LePacteDeSang.
  * @author pour JOKO
@@ -95,6 +95,41 @@
  * @text Compétence de la contre-attaque du Flow
  * @type skill
  * @default 131
+ *
+ * @param changerArme
+ * @text ⚔ Changer d'arme en Lame (v1.5)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc En Lame, l'ordre « Changer d'arme » : une autre arme de l'inventaire, sans perdre son tour, une fois par tour, avant sa 1re action.
+ * @default true
+ *
+ * @param nomChangerArme
+ * @text Nom de l'ordre
+ * @default ⚔ Changer d'arme
+ *
+ * @param nomArmeChangee
+ * @text Nom de l'ordre, déjà fait ce tour
+ * @default ⚔ Arme changée
+ *
+ * @param sonArme
+ * @text Son du changement d'arme
+ * @type file
+ * @dir audio/se/
+ * @default Equip1
+ *
+ * @param flowSeVoit
+ * @text ☯ Le Flow annoncé (v1.5)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc En Lame, la ligne du Style dit « ☯ Flow à 20 % » quand il approche, « ☯ FLOW PRÊT » quand il peut partir.
+ * @default true
+ *
+ * @param flowAnnonce
+ * @text Le Flow s'annonce sous (% PV)
+ * @type number
+ * @default 40
  *
  * @param === SANG ===
  * @default
@@ -283,6 +318,20 @@
  *      (LePacteDeSang, volDeVieSaignee), sans rien dire : « 🩸 +n PV » flotte
  *      au-dessus d'elle après l'action. (sangSeVoit)
  *
+ *  v1.5 (JOKO, le 2026-12-05, sur les pistes de la Lame : « L5 Changer
+ *  d'arme » et « L7 Le Flow annoncé ») :
+ *    ⚔ CHANGER D'ARME — en Lame, sous ses ordres, avant la Garde : une autre
+ *      arme de l'inventaire (celles qu'elle peut porter ; celle qu'elle tient
+ *      cochée ✓). Ses arts et sa Voie suivent l'arme (L1) : une autre Voie,
+ *      le flux monte. Sans perdre son tour, une fois par tour, avant sa
+ *      première action (dans le Flow, ses deux actions gardent la même
+ *      arme). L'aide dit la Voie, l'ATQ et les arts qu'elle aura. L'arme
+ *      reste en main après le combat. (changerArme)
+ *    ☯ LE FLOW ANNONCÉ — dans la ligne du Style : « ☯ Flow à 20 % » sous
+ *      flowAnnonce (40 %), « ☯ FLOW PRÊT » quand elle peut le lancer (et
+ *      « ☯ L'État de Flow est prêt » flotte une fois), « ☯ Flow épuisé »
+ *      après. (flowSeVoit)
+ *
  *  💢 LA COLÈRE — une jauge de 0 à 100 (elle remplace la « maîtrise de soi »
  *  de l'ancienne santé mentale). +10 par coup reçu ; les interactions la
  *  font monter aussi (LesInteractions.js : la Vanne de ludwing, +50 — et il
@@ -313,6 +362,10 @@
     var RIPOSTE_REND = num('riposteRend', 1);
     function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
     var LIGNE_STYLE = oui('ligneDuStyle'), FLUX_LISTE = oui('fluxDansLaListe'), SANG_VOIT = oui('sangSeVoit');
+    var CHANGER = oui('changerArme');
+    var NOM_CHANGER = String(P['nomChangerArme'] || '⚔ Changer d\'arme'), NOM_CHANGEE = String(P['nomArmeChangee'] || '⚔ Arme changée');
+    var SON_ARME = String(P['sonArme'] === undefined ? 'Equip1' : P['sonArme']);
+    var FLOW_VOIT = oui('flowSeVoit'), FLOW_ANNONCE = num('flowAnnonce', 40) / 100;
     var PP = PluginManager.parameters('LePacteDeSang') || {};
     var VOL_SANG = Number(PP['volDeVieSaignee'] === undefined || PP['volDeVieSaignee'] === '' ? 20 : PP['volDeVieSaignee']);
     // famille d'arts → types d'armes (Base de données → Types → Armes)
@@ -418,8 +471,9 @@
     // l'Éclair, la hache la Forge, la lance le Vide, la distance le Flash, les poings l'Onde (réglage). Le Style
     // « ni sang » ne draine plus comme le Sang, et changer de Style change de Voie : le flux monte.
     /** La famille de l'arme qu'elle tient en main (les poings à mains nues ; '' : aucune famille). */
-    function familleTenue(a) {
-        var w = a.weapons()[0];
+    function familleTenue(a) { return familleDe(a.weapons()[0]); }
+    /** La famille d'une arme (pas d'arme : les poings ; '' : aucune famille — le fouet, l'éclat). */
+    function familleDe(w) {
         if (!w) { return 'poings'; }
         return Object.keys(FAMILLES).filter(function (f) { return FAMILLES[f].indexOf(w.wtypeId) >= 0; })[0] || '';
     }
@@ -567,6 +621,7 @@
             var act = BattleManager._action;
             if (act && act.isForOpponent && act.isForOpponent()) { this._sangRendu = (this._sangRendu || 0) + (this.hp - avant); }
         }
+        if (this.hp !== avant) { veilleFlow(this); }
     };
     var _ajoute = Game_Battler.prototype.addState;
     Game_Battler.prototype.addState = function (id) {
@@ -723,7 +778,7 @@
         if (!a) { return; }
         a._colere = 0; a._adapt = {}; a._gardeTours = 0; a._sangEncaisse = 0; a._tourVu = null;
         a._flowEsquive = null; a._contreEnAttente = null; a._convergenceUsee = false; a._armeDeSangUsee = false;
-        a._sangRendu = 0;
+        a._sangRendu = 0; a._armeChangee = false; a._flowDit = false;
     }
     var _debut = Game_Battler.prototype.onBattleStart;
     Game_Battler.prototype.onBattleStart = function () {
@@ -736,9 +791,8 @@
     var COUL_STYLE = { lame: '#ffd080', sang: '#ff7090', garde: '#a0d0ff' };
     function pourcent(x) { return String(Math.round(x * 1000) / 10).replace('.', ','); }
     /** La Voie que prend un mouvement sans Voie à lui, dans ce Style (Lame : l'arme ; sinon sa Voie par défaut). */
-    function voieDuStyle(a) {
-        var v = voieDeLaLame(a);
-        if (v) { return v; }
+    function voieDuStyle(a) { return voieDeLaLame(a) || voieParDefaut(a); }
+    function voieParDefaut(a) {
         var metas = [a.actor() && a.actor().meta, a.currentClass() && a.currentClass().meta];
         for (var i = 0; i < metas.length; i++) { if (metas[i] && metas[i].VoieDefaut) { return String(metas[i].VoieDefaut).trim().toLowerCase(); } }
         return '';
@@ -757,6 +811,28 @@
         if (a.isStateAffected(ETAT_BRISEE)) { return '🛡 Garde · 💔 armure brisée'; }
         var pct = DRAIN.length ? DRAIN[Math.min(a._gardeTours || 0, DRAIN.length - 1)] : 0;
         return '🛡 Garde · boit ' + pourcent(pct) + ' %';
+    }
+    // ☯ v1.5 (L7) : l'État de Flow se voit venir. En Lame, s'il le connaît : « ☯ Flow à 20 % » quand ses PV
+    // descendent sous flowAnnonce, « ☯ FLOW PRÊT » quand il peut partir, « ☯ Flow épuisé » après.
+    function competenceFlow(a) { return a.skills().filter(function (s) { return tag(s, 'FlowVesper'); })[0] || null; }
+    function texteFlow(a) {
+        if (!FLOW_VOIT || !enCombat() || !estVesper(a) || style(a) !== 'lame' || a.isStateAffected(ETAT_FLOW)) { return ''; }
+        var s = competenceFlow(a);
+        if (!s) { return ''; }
+        if (a.isStateAffected(ETAT_EPUISE)) { return '☯ Flow épuisé'; }
+        if (sousFlow(a)) { return a.canUse(s) ? '☯ FLOW PRÊT' : ''; }
+        if (a.hp <= a.mhp * FLOW_ANNONCE) { return '☯ Flow à ' + Math.round(SEUIL_FLOW * 100) + ' %'; }
+        return '';
+    }
+    /** Quand il devient prêt, ça se dit une fois au-dessus d'elle. */
+    function veilleFlow(a) {
+        if (!FLOW_VOIT || !estVesper(a) || !enCombat()) { return; }
+        var pret = texteFlow(a) === '☯ FLOW PRÊT';
+        if (pret && !a._flowDit) {
+            annonce(a, '☯ L\'État de Flow est prêt', '#80ffe0');
+            journal('\\C[23]☯ L\'État de Flow est prêt.\\C[0]');
+        }
+        a._flowDit = pret;
     }
     function textePosture(a) {
         var M = window.LeMouvement, v = M ? M.posture(a) : '';
@@ -790,6 +866,8 @@
         var m = [];
         if (LIGNE_STYLE) {
             m.push({ t: texteDuStyle(a), c: COUL_STYLE[style(a)] || '#ffffff' });
+            var fl = texteFlow(a);
+            if (fl) { m.push({ t: fl, c: fl === '☯ FLOW PRÊT' ? '#80ffe0' : '#9ab8b0' }); }
             var p = textePosture(a);
             if (p) { m.push({ t: p, c: couleurVoie(window.LeMouvement ? LeMouvement.posture(a) : '') }); }
         }
@@ -907,6 +985,148 @@
         var y = this._fenetrePacte ? this._fenetrePacte.y - 34 : (this._statusWindow ? this._statusWindow.y - 90 : 300);
         this._fenetreColere = new Window_Colere(y);
         this.addChild(this._fenetreColere);
+        var w = this._fenetreArmeVesper = new Window_ArmeVesper(0, 0);
+        w.setHandler('arme', this.armeVesperOk.bind(this));
+        w.setHandler('cancel', this.armeVesperFin.bind(this));
+        w.setHelpWindow(this._helpWindow);
+        w.deactivate(); w.hide();
+        this.addWindow(w);
+    };
+
+    // ── v1.5 : ⚔ CHANGER D'ARME (L5) ─────────────────────────────────────────
+    // JOKO, le 2026-12-05, sur les pistes de la Lame : « L5 Changer d'arme ». En Lame, ses arts et sa Voie suivent
+    // l'arme qu'elle tient (L1) : l'ordre « ⚔ Changer d'arme » lui fait prendre une autre arme de l'inventaire, sans
+    // perdre son tour, une fois par tour, avant sa première action. Une autre arme, une autre Voie : le flux monte.
+    // L'arme reste en main après le combat (c'est un vrai changement d'équipement).
+    /** Les armes de l'inventaire qu'elle peut prendre à la place de celle qu'elle tient. */
+    function armesPossibles(a) {
+        if (!a || !a.isEquipChangeOk(0)) { return []; }
+        var slot = a.equipSlots()[0], ordre = Object.keys(FAMILLES);
+        return $gameParty.weapons().filter(function (w) { return w && w.etypeId === slot && a.canEquip(w); })
+            .sort(function (x, y) {
+                var fx = ordre.indexOf(familleDe(x)), fy = ordre.indexOf(familleDe(y));
+                if (fx < 0) { fx = 99; } if (fy < 0) { fy = 99; }
+                return fx - fy || (y.params[2] - x.params[2]) || (x.id - y.id);
+            });
+    }
+    function montrerChanger(a) { return CHANGER && enCombat() && estVesper(a) && style(a) === 'lame' && armesPossibles(a).length > 0; }
+    function peutChanger(a) {
+        return montrerChanger(a) && !a._armeChangee && (a._actionInputIndex || 0) === 0 && a.canMove();
+    }
+    /** Elle prend cette arme (de l'inventaire). Vrai si c'est fait. */
+    function changerArme(a, arme) {
+        if (!a || !arme || armesPossibles(a).indexOf(arme) < 0) { return false; }
+        a.changeEquip(0, arme);
+        if (a.equips()[0] !== arme) { return false; }
+        a._armeChangee = true;
+        var f = familleTenue(a), v = voieDuStyle(a), nom = NOM_ARME[f] || arme.name;
+        annonce(a, '⚔ ' + nom + (v ? ' → ' + nomVoie(v) : ''), couleurVoie(v));
+        journal('\\C[6]⚔ Vesper prend ' + arme.name + (v ? ' : la Voie ' + nomVoie(v) : '') + '.\\C[0]');
+        if (SON_ARME) { AudioManager.playSe({ name: SON_ARME, volume: 90, pitch: 100, pan: 0 }); }
+        return true;
+    }
+    function nomCourt(s) { return String(s.name).replace(/^[^:]*:\s*/, ''); }
+    /** Ses arts qui iraient avec cette arme (ceux qu'elle sait, dans la Lame). */
+    function artsAvec(a, arme) {
+        var fam = familleDe(arme);
+        return a.skills().filter(function (s) {
+            if (!tag(s, 'ArtArme')) { return false; }
+            var st = stylesDe(s);
+            if (st && st.indexOf('lame') < 0) { return false; }
+            return familles(s).some(function (f) { return f === 'sinon' ? fam === '' : f === fam; });
+        });
+    }
+
+    var _ordreGarde = Window_ActorCommand.prototype.addGuardCommand;
+    Window_ActorCommand.prototype.addGuardCommand = function () {
+        var a = this._actor;
+        if (a && montrerChanger(a)) { this.addCommand(a._armeChangee ? NOM_CHANGEE : NOM_CHANGER, 'armeVesper', peutChanger(a)); }
+        _ordreGarde.call(this);
+    };
+    var _ordresArme = Scene_Battle.prototype.createActorCommandWindow;
+    Scene_Battle.prototype.createActorCommandWindow = function () {
+        _ordresArme.call(this);
+        this._actorCommandWindow.setHandler('armeVesper', this.commandeArmeVesper.bind(this));
+    };
+
+    function Window_ArmeVesper() { this.initialize.apply(this, arguments); }
+    Window_ArmeVesper.prototype = Object.create(Window_Command.prototype);
+    Window_ArmeVesper.prototype.constructor = Window_ArmeVesper;
+    Window_ArmeVesper.prototype.windowWidth = function () { return 600; };
+    // 6 lignes au plus (elle défile au-delà) : posée sous l'aide, elle ne descend pas jusqu'aux lignes du Style et du Pacte
+    Window_ArmeVesper.prototype.numVisibleRows = function () { return Math.max(1, Math.min(6, this.maxItems())); };
+    Window_ArmeVesper.prototype.standardBackOpacity = function () { return 255; };
+    Window_ArmeVesper.prototype.makeCommandList = function () {
+        var a = this._acteur, moi = this;
+        if (!a) { return; }
+        var tenue = a.equips()[0];
+        if (tenue) { this.addCommand(tenue.name, 'arme', false, tenue); }
+        armesPossibles(a).forEach(function (w) { moi.addCommand(w.name, 'arme', true, w); });
+    };
+    Window_ArmeVesper.prototype.drawItem = function (index) {
+        var r = this.itemRectForText(index), w = this._list[index].ext, a = this._acteur, ok = this.isCommandEnabled(index);
+        if (!w || !a) { return; }
+        var f = familleDe(w), v = VOIE_ARME[f] || voieParDefaut(a);
+        var droite = (NOM_ARME[f] || String($dataSystem.weaponTypes[w.wtypeId] || '').trim().toLowerCase()) + (v ? ' → ' + nomVoie(v) : '');
+        var large = Math.min(240, this.textWidth(droite) + 8);
+        this.changePaintOpacity(true);
+        this.drawIcon(w.iconIndex, r.x, r.y + 2);
+        this.changeTextColor(ok ? this.normalColor() : this.textColor(17));
+        this.drawText((ok ? '' : '✓ ') + w.name, r.x + Window_Base._iconWidth + 4, r.y, r.width - Window_Base._iconWidth - 4 - large);
+        this.changeTextColor(couleurVoie(v));
+        this.drawText(droite, r.x + r.width - large, r.y, large, 'right');
+        this.resetTextColor();
+    };
+    Window_ArmeVesper.prototype.ouvrirPour = function (a) {
+        this._acteur = a;
+        this.refresh();
+        this.height = this.fittingHeight(this.numVisibleRows());
+        this.createContents(); this.refresh();
+        var h = this._helpWindow;
+        this.x = (Graphics.boxWidth - this.width) / 2;
+        this.y = h ? h.y + h.height + 8 : (Graphics.boxHeight - this.height) / 2;
+        this.select(this.maxItems() > 1 ? 1 : 0); this.show(); this.open(); this.activate();
+    };
+    Window_ArmeVesper.prototype.updateHelp = function () {
+        var h = this._helpWindow, a = this._acteur, w = this.currentExt();
+        if (!h || !a || !w) { return; }
+        var tenue = a.equips()[0], f = familleDe(w), v = VOIE_ARME[f] || voieParDefaut(a);
+        var dAtq = w.params[2] - (tenue ? tenue.params[2] : 0);
+        var arts = artsAvec(a, w).map(nomCourt);
+        var l1 = (w === tenue ? '✓ Elle la tient · ' : '⚔ ') + (v ? 'la Voie ' + nomVoie(v) : 'aucune Voie') +
+            ' · ATQ ' + w.params[2] + (w !== tenue && dAtq ? ' (' + (dAtq > 0 ? '+' : '−') + Math.abs(dAtq) + ')' : '') +
+            (arts.length ? ' · Arts : ' + arts.join(', ') : ' · aucun art');
+        h.setText(l1 + '\nChanger d\'arme ne coûte pas son tour — une fois par tour. Une autre Voie : le flux monte.');
+    };
+    Scene_Battle.prototype.commandeArmeVesper = function () {
+        var a = BattleManager.actor(), w = this._fenetreArmeVesper;
+        if (!a || !w || !peutChanger(a)) { this._actorCommandWindow.activate(); return; }
+        this._actorCommandWindow.deactivate();
+        w.ouvrirPour(a);
+        this._helpWindow.show(); w.updateHelp();
+    };
+    Scene_Battle.prototype.armeVesperOk = function () {
+        var a = BattleManager.actor(), w = this._fenetreArmeVesper;
+        if (a && changerArme(a, w.currentExt())) { this._statusWindow.refresh(); }
+        this.armeVesperFin();
+    };
+    Scene_Battle.prototype.armeVesperFin = function () {
+        var a = BattleManager.actor(), w = this._fenetreArmeVesper, c = this._actorCommandWindow, i = c.index();
+        w.deactivate(); w.hide(); this._helpWindow.hide();
+        // ses branches ont pu changer (les arts de l'arme) : la liste des ordres se refait
+        c.refresh(); c.select(Math.max(0, Math.min(i, c.maxItems() - 1))); c.activate();
+        if (!a) { c.deactivate(); }
+    };
+    // Tant qu'on choisit l'arme, c'est elle la fenêtre de saisie (sinon MV rouvre les ordres derrière : CLAUDE.md §7).
+    var _saisieArme = Scene_Battle.prototype.isAnyInputWindowActive;
+    Scene_Battle.prototype.isAnyInputWindowActive = function () {
+        return !!(this._fenetreArmeVesper && this._fenetreArmeVesper.active) || _saisieArme.call(this);
+    };
+    var _saisieTour = BattleManager.startInput;
+    BattleManager.startInput = function () {
+        var a = vesper();
+        if (a) { a._armeChangee = false; }
+        _saisieTour.apply(this, arguments);
     };
 
     // ── de quoi le mesurer sans deviner ─────────────────────────────────────
@@ -938,6 +1158,12 @@
         /** v1.4 : ce que la ligne du Style et la liste disent. */
         ligneDuStyle: function () { var a = vesper(); return a ? texteDuStyle(a) : ''; },
         posture: function () { var a = vesper(); return a ? textePosture(a) : ''; },
+        /** v1.5 : changer d'arme (L5) et le Flow annoncé (L7). */
+        armesPossibles: function () { var a = vesper(); return a ? armesPossibles(a).map(function (w) { return w.id; }) : []; },
+        peutChanger: function () { var a = vesper(); return a ? peutChanger(a) : false; },
+        changerArme: function (id) { var a = vesper(); return a ? changerArme(a, $dataWeapons[id]) : false; },
+        artsAvec: function (id) { var a = vesper(); return a ? artsAvec(a, $dataWeapons[id]).map(function (s) { return s.id; }) : []; },
+        flow: function () { var a = vesper(); return a ? texteFlow(a) : ''; },
         prevision: function (skillId) { var a = vesper(); var p = a ? prevision(a, $dataSkills[skillId]) : null; return p ? { genre: p.genre, voie: p.voie, flux: p.flux, apres: p.apres, mult: p.mult, signe: SIGNE[p.genre] || '', etiquette: ETIQUETTE[p.genre] || '', phrase: phraseFlux(p) } : null; },
         etats: { rage: ETAT_RAGE, flow: ETAT_FLOW, epuisement: ETAT_EPUISE, berserker: ETAT_BERSERK, brisee: ETAT_BRISEE, convergence: ETAT_CONV },
         typeArts: TYPE_ARTS
