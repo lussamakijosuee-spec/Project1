@@ -2,10 +2,11 @@
 // LeFroidConfie.js
 //=============================================================================
 /*:
- * @plugindesc v1.2 ■ Korrah joue deux corps : l'Hiver qu'elle lance, elle le
+ * @plugindesc v1.3 ■ Korrah joue deux corps : l'Hiver qu'elle lance, elle le
  * CONFIE à seiryu, qui le dépense pour soigner, couvrir et engourdir plus
  * fort. Tombé chargé, le froid revient sur elle. Et « Change » prend la place.
- * v1.1-1.2 : ses capacités de base parlent à seiryu.
+ * v1.1-1.2 : ses capacités de base parlent à seiryu. v1.3 : ce qu'elle fait se
+ * voit (sa ligne, les signes de sa liste, l'engourdi, le froid prêt).
  * @author pour JOKO
  *
  * @param acteurPorteuse
@@ -123,6 +124,33 @@
  * @type number
  * @default 2
  *
+ * @param === CE QUI SE VOIT (v1.3) ===
+ * @default
+ *
+ * @param ligneKorrah
+ * @text Sa ligne au combat
+ * @type boolean
+ * @desc Au-dessus de la ligne de Vesper, à droite : le froid de seiryu en crans, « suit », sa tête, sa posture.
+ * @default true
+ *
+ * @param signesKorrah
+ * @text Les signes de sa liste
+ * @type boolean
+ * @desc Dans sa liste (en combat) et l'aide : ❄ +12, ✦ seiryu suit, ❄ ×1,5, 🎯 sûr / 💭 15 %, +1 flux, Rends-le ×2,2.
+ * @default true
+ *
+ * @param engourdiSeVoit
+ * @text L'engourdi au choix de la cible
+ * @type boolean
+ * @desc Quand Korrah vise un ennemi, l'aide dit s'il est ❄ engourdi (et le bonus), et sa chance de rater.
+ * @default true
+ *
+ * @param froidAnnonce
+ * @text Le Froid Rendu annoncé
+ * @type boolean
+ * @desc Quand la jauge suffit au Froid Rendu, « ❄ Le Froid Rendu est prêt » flotte une fois au-dessus d'elle.
+ * @default true
+ *
  * @param === LES ÉTATS ===
  * @default
  *
@@ -223,7 +251,21 @@
  *                  lui reprend (une fois par action) : ce que le coup touche
  *                  s'engourdit à coup sûr. Pas de dégâts en plus.
  *
- * Pour un banc : window.FroidConfie.jauge() / .poser(n) / .reglages().
+ * CE QUI SE VOIT (v1.3) — JOKO, le 2026-12-06 : « le truc que t'as fait pour
+ * Vesper, fais-le pour Cora », puis, sur les pistes : « K1 La ligne de Korrah,
+ * K2 Les signes dans sa liste, K3 + K4 L'engourdi et le froid annoncés ». Rien
+ * ne change au combat : chaque chiffre vient des réglages d'ici et de LeMouvement.
+ *   K1  sa ligne : « ❄ seiryu 60 ▮▮▯▯ · suit » (un cran = une action chargée),
+ *       « 🎯 Concentrée » ou « 💭 tête en l'air 15 % », « ◆ Onde ●●○ » ;
+ *   K2  à droite du nom, dans sa liste (en combat) : « ❄ +12 » (le froid confié),
+ *       « ✦ seiryu suit », « ❄ ×1,5 » (un engourdi est là), « 🎯 sûr » / « 💭 15 % »,
+ *       « +1 flux », « ✦ juste », « ✗ casse le flux »… ; « Rends-le » : « ❄ ×2,2 ·
+ *       Gelure » ; Le Froid Rendu : « ❄ prêt » ou « ❄ 60/100 ». L'aide le dit en clair ;
+ *   K3  au choix de la cible : « ❄ Engourdi · ×1,5 », ou qui l'est, et sa chance de rater ;
+ *   K4  la jauge suffit au Froid Rendu : « ❄ Le Froid Rendu est prêt », une fois.
+ *
+ * Pour un banc : window.FroidConfie.jauge() / .poser(n) / .reglages() /
+ * .signes(korrah, skill) / .ligneKorrah().
  */
 
 (function () {
@@ -721,4 +763,297 @@
         this.addChild(this._fenetreSeiryu);
     };
     window.FroidConfie.ligneSeiryu = ligneSeiryu;  // pour un banc
+
+    //=========================================================================
+    // v1.3 — CE QUE KORRAH FAIT SE VOIT (K1-K4)
+    // JOKO, le 2026-12-06 : « le truc que t'as fait pour Vesper, fais-le pour Cora »,
+    // puis, sur les pistes : K1 sa ligne, K2 les signes dans sa liste, K3 + K4
+    // l'engourdi et le froid annoncés. Rien ne change au combat : on montre.
+    //=========================================================================
+    function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
+    var LIGNE_K = oui('ligneKorrah'), SIGNES_K = oui('signesKorrah');
+    var ENGOURDI_VOIT = oui('engourdiSeVoit'), FROID_ANNONCE = oui('froidAnnonce');
+    function virgule(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+    function mvt() { return window.LeMouvement || null; }
+    /** La tête en l'air de LeMouvement : { de(b), rate, bonus, etat, visee(b, it) }, ou null. */
+    function tete() { var m = mvt(); return m && m.tete ? m.tete : null; }
+    function engourdis() {
+        return $gameTroop ? $gameTroop.aliveMembers().filter(function (e) { return e.isStateAffected(ETAT_ENGOURDI); }) : [];
+    }
+    /** Il part vraiment : la jauge, et le reste de son prix (Le Froid Rendu demande aussi 100 PT), sa recharge… */
+    function pretAPartir(k, sk) { return !!(k && sk && k.meetsSkillConditions(sk)); }
+    /** La plus petite compétence <FroidConfie: N> qu'elle connaît (Le Froid Rendu), ou null. */
+    function froidRendu(k) {
+        var l = k ? k.skills().filter(function (sk) { return coutFroid(sk) > 0; }) : [];
+        l.sort(function (x, y) { return coutFroid(x) - coutFroid(y); });
+        return l[0] || null;
+    }
+
+    // ── K4 : la jauge pleine se dit une fois ─────────────────────────────────
+    function veilleFroid(n) {
+        var s = lui(), k = elle();
+        if (!FROID_ANNONCE || !s || !enCombat()) { return; }
+        var fr = froidRendu(k), pret = !!(fr && k.isAlive() && n >= coutFroid(fr) && pretAPartir(k, fr));
+        if (pret && !s._froidPretDit) {
+            annonce(k, '❄ ' + fr.name + ' est prêt', '#80e0ff');
+            journal('\\C[23]❄ ' + fr.name + ' est prêt.\\C[0]');
+        }
+        s._froidPretDit = pret;
+    }
+    var _poserVeille = poser;
+    poser = function (n) { var r = _poserVeille(n); veilleFroid(r); return r; };
+    window.FroidConfie.poser = poser;
+    var _setupVeille = BattleManager.setup;
+    BattleManager.setup = function () {
+        _setupVeille.apply(this, arguments);
+        var s = lui(); if (s) { s._froidPretDit = false; }
+    };
+
+    // ── K1 : la ligne de Korrah ──────────────────────────────────────────────
+    function morceauxKorrah(k) {
+        var m = [], s = lui(), M = mvt(), T = tete();
+        if (s && $gameParty.battleMembers().indexOf(s) >= 0) {
+            if (s.isDead()) {
+                var a = $gameParty._seiryuAbsence, n = a && !a.fini ? Math.max(1, a.retour - tour()) : 0;
+                m.push({ t: '❄ ' + s.name() + (n ? ' se reforme · ' + n + ' t.' : ' · à terre'), c: '#b0b0b0' });
+            } else {
+                var j = jauge(), fr = froidRendu(k);
+                m.push({ t: '❄ ' + s.name() + ' ' + j, c: j >= CHARGE ? '#9ad0ff' : '#ffffff', barre: j });
+                if (j >= CHARGE) { m.push({ t: 'suit', c: '#9ad0ff' }); }
+                if (fr && j >= coutFroid(fr) && pretAPartir(k, fr)) { m.push({ t: fr.name + ' prêt', c: '#80e0ff' }); }
+            }
+        }
+        if (T && T.de(k)) {
+            if (k.isStateAffected(T.etat)) { m.push({ t: '🎯 Concentrée', c: '#ffd84a' }); }
+            else { m.push({ t: '💭 tête en l\'air ' + Math.round(T.rate * 100) + ' %', c: '#c8b8f0' }); }
+        }
+        var v = M ? M.posture(k) : '';
+        if (v) {
+            var g = M.geste || 3, f = Math.min(g, M.flux(k)), p = '';
+            for (var i = 0; i < g; i++) { p += i < f ? '●' : '○'; }
+            m.push({ t: '◆ ' + (M.nomVoie(v) || v) + ' ' + p, c: M.couleurVoie(v) });
+        }
+        return m;
+    }
+    var BARRE = 56;                                  // la jauge dessinée après « ❄ seiryu 60 »
+    function Window_Korrah() { this.initialize.apply(this, arguments); }
+    Window_Korrah.prototype = Object.create(Window_Base.prototype);
+    Window_Korrah.prototype.constructor = Window_Korrah;
+    Window_Korrah.prototype.initialize = function (x, y, largeur) {
+        Window_Base.prototype.initialize.call(this, x, y, largeur, this.fittingHeight(1));
+        this.opacity = 0; this._cle = null;
+    };
+    Window_Korrah.prototype.texte = function () {
+        var k = elle();
+        if (!LIGNE_K || !k || $gameParty.battleMembers().indexOf(k) < 0) { return ''; }
+        return morceauxKorrah(k).map(function (x) { return x.t; }).join(' · ');
+    };
+    Window_Korrah.prototype.refresh = function () {
+        this.contents.clear();
+        var k = elle();
+        if (!this._cle || !k) { return; }
+        var m = morceauxKorrah(k), self = this, sep = ' · ', la = this.contentsWidth(), taille = 16;
+        this.contents.outlineColor = 'rgba(0,0,0,0.9)';
+        this.contents.fontSize = taille;
+        var largeur = function () {
+            return m.reduce(function (w, x, i) { return w + self.textWidth(x.t) + (x.barre !== undefined ? BARRE + 6 : 0) + (i ? self.textWidth(sep) : 0); }, 0);
+        };
+        while (taille > 12 && largeur() > la - 8) { taille--; self.contents.fontSize = taille; }
+        var x = Math.max(4, la - 4 - largeur());       // à droite, sous les héros
+        m.forEach(function (it, i) {
+            if (i > 0) { self.changeTextColor('#c0c0c0'); self.drawText(sep, x, 0, la - x, 'left'); x += self.textWidth(sep); }
+            self.changeTextColor(it.c);
+            self.drawText(it.t, x, 0, Math.max(0, la - x), 'left');
+            x += self.textWidth(it.t);
+            if (it.barre !== undefined) {
+                // la jauge en crans de `charge` : un cran plein, c'est une action chargée de seiryu
+                var crans = Math.max(1, Math.round(PLAFOND / CHARGE)), lc = Math.floor((BARRE - (crans - 1) * 2) / crans);
+                for (var c = 0; c < crans; c++) {
+                    var cx = x + 6 + c * (lc + 2), rempli = Math.max(0, Math.min(1, (it.barre - c * CHARGE) / CHARGE));
+                    self.contents.fillRect(cx, 13, lc, 10, 'rgba(0,0,0,0.6)');
+                    if (rempli > 0) { self.contents.gradientFillRect(cx, 13, Math.round(lc * rempli), 10, '#2a6aa0', rempli >= 1 ? '#bfe8ff' : '#6aa8d8', false); }
+                }
+                x += BARRE + 6;
+            }
+        });
+        this.resetTextColor();
+    };
+    Window_Korrah.prototype.update = function () {
+        Window_Base.prototype.update.call(this);
+        // effacée sous la liste des capacités ou des objets, et sur l'écran de victoire (comme les autres lignes)
+        var sc = SceneManager._scene, haut = Infinity, self = this;
+        if (sc) { [sc._skillWindow, sc._itemWindow].forEach(function (f) { if (f && f.visible && f.openness > 0) { haut = Math.min(haut, f.y); } }); }
+        this.visible = !(sc && sc._victoryTitleWindow) && this.y + this.padding + 36 <= haut;
+        var k = elle(), t = this.texte();
+        if (t) { veilleFroid(jauge()); }               // le prix d'à côté (les PT) peut arriver après la jauge
+        var cle = t ? t + '/' + jauge() + '/' + (k ? k.isStateAffected(ETAT_ENGOURDI) : '') : '';
+        if (cle === this._cle) { return; }
+        this._cle = cle;
+        self.refresh();
+    };
+    var _fenetresK = Scene_Battle.prototype.createAllWindows;
+    Scene_Battle.prototype.createAllWindows = function () {
+        _fenetresK.call(this);
+        // une ligne au-dessus de celle de Vesper (Style, Colère) et de la phrase, à droite : sous les héros
+        var co = this._fenetreColere, sw = this._statusWindow;
+        var y = co ? co.y - 34 : (sw ? sw.y - 124 : Graphics.boxHeight - 304), x = Graphics.boxWidth - 600;
+        this._fenetreKorrah = new Window_Korrah(x, y, 600);
+        this.addChild(this._fenetreKorrah);
+    };
+
+    // ── K2 : dans sa liste, ce que chaque technique fait au froid, à seiryu, à sa tête ──
+    var ETIQ_FLUX = { posture: '◆ posture', pas: '+1 flux', pense: '+1 flux', geste: '✦ juste', repete: '✗ casse le flux',
+                      rompt: '✗ rompt la posture', final: '⚑ tout le flux', reprise: '↻ reprise' };
+    function phraseFlux(p, M) {
+        var v = M.nomVoie(p.voie) || p.voie;
+        switch (p.genre) {
+            case 'posture': return '◆ Posture : ' + v + (p.apres ? ' · avec élan' : '');
+            case 'pas': return '◆ ' + v + ' · flux ' + p.flux + ' → ' + p.apres + ' · ×' + virgule(p.mult);
+            case 'pense': return '✎ Penser juste · flux ' + p.flux + ' → ' + p.apres + ' · ×' + virgule(p.mult);
+            case 'geste': return (p.voie ? '✦ GESTE JUSTE' : '✦ PENSER JUSTE') + ' ×' + virgule(p.mult);
+            case 'repete': return '↺ Déjà faite : le flux retombe · ×' + virgule(p.mult);
+            case 'rompt': return '✗ Hors du corps : la posture se rompt';
+            case 'final': return '⚑ Final : tout le flux · ×' + virgule(p.mult);
+            case 'reprise': return '↻ Reprise · ×' + virgule(p.mult);
+        }
+        return '';
+    }
+    /** Ce que la technique fera si elle part maintenant : [{ t (la liste), c (couleur), aide, ton }]. */
+    function signesKorrah(k, it) {
+        if (!SIGNES_K || !enCombat() || !estActeur(k, PORTEUSE) || !it || !DataManager.isSkill(it)) { return []; }
+        var r = [], s = lui(), j = jauge(), la = laPourElle(), T = tete(), M = mvt();
+        // « Rends-le » : ce que vaut la jauge, là
+        if (it.id === ORDRE_RENDS_LE) {
+            if (la && j > 0) {
+                var x = 1 + j / DIVISEUR, gel = j >= SEUIL_GELURE;
+                r.push({ t: '❄ ×' + virgule(x) + (gel ? ' · Gelure' : ''), c: '#80e0ff', ton: 23,
+                         aide: '❄ Rends-le : tout le froid (' + j + ') · ×' + virgule(x) + (gel ? ' · Gelure' : ' · Gelure dès ' + SEUIL_GELURE)
+                             + (j >= PLAFOND ? ' · tous engourdis' : '') });
+            } else { r.push({ t: '❄ rien à rendre', c: '#a0a0a0', ton: 8, aide: '❄ ' + (s ? s.name() : 'seiryu') + ' n\'a pas de froid à rendre.' }); }
+        }
+        // Le Froid Rendu : la jauge qu'il demande
+        var exige = coutFroid(it);
+        if (exige > 0) {
+            if (la && j >= exige && pretAPartir(k, it)) { r.push({ t: '❄ prêt', c: '#80e0ff', ton: 23, aide: '❄ Toute la jauge (' + exige + ') : il te la rend.' }); }
+            else if (la && j >= exige) {
+                var tp = k.skillTpCost(it), mp = k.skillMpCost(it);
+                var manque = k.tp < tp ? tp + ' PT (' + Math.floor(k.tp) + ')' : (k.mp < mp ? mp + ' PM (' + k.mp + ')' : '');
+                r.push({ t: '❄ plein' + (k.tp < tp ? ' · PT' : ''), c: '#9ad0ff', ton: 23,
+                         aide: '❄ La jauge suffit' + (manque ? ' ; il faut encore ' + manque : ', pas le reste') + '.' });
+            }
+            else { r.push({ t: '❄ ' + j + '/' + exige, c: '#a0a0a0', ton: 8, aide: '❄ Il faut ' + exige + ' de froid à ' + (s ? s.name() : 'seiryu') + ' (' + j + ').' }); }
+        }
+        // l'Hiver et <ConfieFroid> : le froid confié
+        if (it.stypeId === TYPE_HIVER || balise(it, 'ConfieFroid')) {
+            var gain = Math.floor(k.skillMpCost(it) * PAR_PM), vrai = la ? Math.max(0, Math.min(gain, PLAFOND - j)) : 0;
+            if (gain > 0 && la) {
+                r.push({ t: vrai > 0 ? '❄ +' + vrai : '❄ plein', c: vrai > 0 ? '#9ad0ff' : '#a0a0a0', ton: vrai > 0 ? 23 : 8,
+                         aide: vrai > 0 ? '❄ Confié +' + vrai + ' · ' + j + ' → ' + (j + vrai) + '/' + PLAFOND : '❄ La jauge de ' + s.name() + ' est pleine.' });
+            }
+        }
+        // <SeiryuSuit> : seiryu, chargé, suit le coup
+        if (balise(it, 'SeiryuSuit') && la && s.canMove() && j >= CHARGE) {
+            r.push({ t: '✦ ' + s.name() + ' suit', c: '#9ad0ff', ton: 23, aide: '✦ ' + s.name() + ' suit le coup · glace ×' + virgule(BONUS_COUP) + ' · −' + CHARGE + ' ❄' });
+        }
+        // <SurEngourdi> : sur un engourdi
+        if (balise(it, 'SurEngourdi')) {
+            var e = engourdis();
+            if (e.length) {
+                r.push({ t: '❄ ×' + virgule(1 + BONUS_ENGOURDI / 100), c: '#9ad0ff', ton: 23,
+                         aide: '❄ Sur l\'engourdi ×' + virgule(1 + BONUS_ENGOURDI / 100) + ' : ' + e.map(function (b) { return b.name(); }).join(', ') });
+            }
+        }
+        // la tête en l'air : une attaque visée rate parfois, sauf concentrée
+        if (T && T.de(k) && T.visee(k, it) && !balise(it, 'Sur')) {
+            if (k.isStateAffected(T.etat)) { r.push({ t: '🎯 sûr', c: '#ffd84a', ton: 14, aide: '◎ Concentrée : ne rate pas · ×' + virgule(T.bonus) }); }
+            else { r.push({ t: '💭 ' + Math.round(T.rate * 100) + ' %', c: '#c8b8f0', ton: 8, aide: '◌ La tête ailleurs : ' + Math.round(T.rate * 100) + ' % de rater' }); }
+        }
+        // le flux (LeMouvement.prevoir) : ses mouvements, et ses Paroles qui pensent juste
+        if (M && M.prevoir) {
+            var p = M.prevoir(k, it);
+            if (p && ETIQ_FLUX[p.genre]) {
+                var fort = p.genre === 'geste' || p.genre === 'final', faux = p.genre === 'repete' || p.genre === 'rompt';
+                r.push({ t: ETIQ_FLUX[p.genre], c: fort ? '#ffd84a' : (faux ? '#ff8080' : (p.voie ? M.couleurVoie(p.voie) : '#9ad0ff')),
+                         ton: fort ? 14 : (faux ? 18 : 6), aide: phraseFlux(p, M) });
+            }
+        }
+        return r;
+    }
+    window.FroidConfie.signes = signesKorrah;      // pour un banc
+    window.FroidConfie.ligneKorrah = function () { var k = elle(); return k ? morceauxKorrah(k).map(function (x) { return x.t; }).join(' · ') : ''; };
+
+    if (typeof Window_SkillList !== 'undefined') {
+        var _ligneKorrah = Window_SkillList.prototype.drawItem;
+        Window_SkillList.prototype.drawItem = function (index) {
+            _ligneKorrah.call(this, index);
+            var it = this._data && this._data[index], sg = signesKorrah(this._actor, it);
+            if (!sg.length) { return; }
+            // comme Vesper : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
+            var r = this.itemRect(index), fs = this.contents.fontSize, self = this, sep = '  ';
+            var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
+            var fin = r.x + r.width - place - 100, max = 280, taille = 16;
+            this.contents.fontSize = taille;
+            var largeur = function () { return self.textWidth(sg.map(function (x) { return x.t; }).join(sep)); };
+            while (taille > 12 && largeur() > max) { taille--; self.contents.fontSize = taille; }
+            var x = fin - Math.min(max, largeur());
+            sg.forEach(function (g, i) {
+                if (i > 0) { x += self.textWidth(sep); }
+                self.changeTextColor(g.c);
+                self.drawText(g.t, x, r.y, Math.max(0, fin - x), 'left');
+                x += self.textWidth(g.t);
+            });
+            this.contents.fontSize = fs;
+            this.resetTextColor();
+        };
+        // L'aide : posée quand tous les plugins sont chargés (ceux d'après réécrivent l'aide), comme pour Vesper.
+        var _bootKorrah = Scene_Boot.prototype.start;
+        Scene_Boot.prototype.start = function () {
+            _bootKorrah.apply(this, arguments);
+            if (Window_SkillList.prototype._aideDeKorrah) { return; }
+            var _aide = Window_SkillList.prototype.updateHelp;
+            Window_SkillList.prototype.updateHelp = function () {
+                _aide.call(this);
+                var sg = signesKorrah(this._actor, this.item()), h = this._helpWindow;
+                if (!sg.length || !h) { return; }
+                var l = String(h._text || '').split('\n');
+                // l'aide passe par drawTextEx, qui lit un caractère à la fois : ni 💭 ni 🎯 (deux moitiés), ◌ et ◎ à la place
+                var ligne = sg.map(function (g) { return '\\C[' + g.ton + ']' + g.aide + '\\C[0]'; }).join('  ');
+                var brut = sg.map(function (g) { return g.aide; }).join('  ');
+                // trop longue pour la ligne : plus petite (YEP_MessageCore lit \FS[n]), puis la taille d'avant
+                if (brut.length > 44) { ligne = '\\FS[' + Math.max(16, Math.floor(28 * 44 / brut.length)) + ']' + ligne + '\\FS[' + h.standardFontSize() + ']'; }
+                h.setText(l[0] + '\n' + ligne + (l.length > 1 ? '  ' + l.slice(1).join(' ') : ''));
+            };
+            Window_SkillList.prototype._aideDeKorrah = true;
+        };
+    }
+
+    // ── K3 : au choix de la cible, qui est engourdi (et sa tête) ─────────────
+    var _dessineCible = Window_Help.prototype.drawBattler;
+    Window_Help.prototype.drawBattler = function (battler) {
+        _dessineCible.call(this, battler);
+        if (!ENGOURDI_VOIT || !battler || !enCombat() || !battler.isEnemy || !battler.isEnemy()) { return; }
+        var action = BattleManager.inputtingAction && BattleManager.inputtingAction();
+        var k = action && action.subject(), it = action && action.item();
+        if (!estActeur(k, PORTEUSE) || !it) { return; }
+        var morceaux = [], sur = balise(it, 'SurEngourdi'), T = tete();
+        if (battler.isStateAffected(ETAT_ENGOURDI)) {
+            morceaux.push({ t: '❄ Engourdi' + (sur ? ' · ×' + virgule(1 + BONUS_ENGOURDI / 100) : ''), c: '#9ad0ff' });
+        } else if (sur) {
+            var e = engourdis();
+            if (e.length) { morceaux.push({ t: '❄ Engourdi : ' + e.map(function (b) { return b.name(); }).join(', '), c: '#a0b8c8' }); }
+        }
+        if (T && T.de(k) && T.visee(k, it) && !balise(it, 'Sur')) {
+            morceaux.push(k.isStateAffected(T.etat) ? { t: '🎯 ne rate pas', c: '#ffd84a' } : { t: '💭 ' + Math.round(T.rate * 100) + ' % de rater', c: '#c8b8f0' });
+        }
+        if (!morceaux.length) { return; }
+        var self = this, x = 4, y = this.contents.height - this.lineHeight();
+        this.contents.fontSize = 18;
+        morceaux.forEach(function (m, i) {
+            if (i > 0) { self.changeTextColor('#c0c0c0'); self.drawText(' · ', x, y, 200); x += self.textWidth(' · '); }
+            self.changeTextColor(m.c);
+            self.drawText(m.t, x, y, self.contents.width / 2 - x);
+            x += self.textWidth(m.t);
+        });
+        this.resetFontSettings();
+    };
 })();

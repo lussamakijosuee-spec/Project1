@@ -379,6 +379,23 @@ Lecture du Geste, Sceller la Voix, Trois Temps ; `<SurEngourdi>` Instant Foudroy
 fois par action, et ce que le coup touche s'engourdit à coup sûr, sans dégâts en plus. 20 fiches en
 tout. Banc : `navigateur/les_capacites_de_korrah.js`.
 
+**Ce que Korrah fait se voit** (`LeFroidConfie.js` v1.3, 2026-12-06 ; JOKO : *« le truc que t'as fait pour Vesper, fais-le pour Cora »*,
+puis, sur les pistes : *« K1 La ligne de Korrah, K2 Les signes dans sa liste, K3 + K4 L'engourdi et le froid annoncés »* — pas pris : K5).
+Rien ne change au combat, aucune fiche : on montre, avec les chiffres des réglages. **K1, sa ligne** (au-dessus de celle de Vesper, à droite,
+600 px, police 16 → 12 ; effacée sous la liste et sur l'écran de victoire) : « ❄ seiryu 60 » et sa jauge en crans de `charge` (un cran plein =
+une action chargée), « suit » dès 25, « Le Froid Rendu prêt » quand il part vraiment (la jauge **et** ses 100 PT, `meetsSkillConditions`),
+« 🎯 Concentrée » ou « 💭 tête en l'air 15 % », « ◆ Onde ●●○ ». **K2, dans sa liste** (en combat), à droite du nom : « ❄ +12 » (le froid
+vraiment confié, au plafond près ; « ❄ plein »), « ✦ seiryu suit » (`<SeiryuSuit>`, 25 de froid et debout), « ❄ ×1,5 » (`<SurEngourdi>`, un
+engourdi est là), « 🎯 sûr » / « 💭 15 % » (une attaque visée, pas `<Sur>`), le flux comme Vesper (« +1 flux », « ✦ juste », « ✗ casse le
+flux »… — ses Paroles qui pensent juste comprises), « Rends-le » : « ❄ ×2,2 · Gelure » (×(1 + froid ÷ 50), Gelure dès 50 ; « ❄ rien à
+rendre »), Le Froid Rendu : « ❄ prêt », « ❄ plein · PT » ou « ❄ 60/100 » ; l'aide le dit en clair (◌ et ◎ à la place de 💭 et 🎯 :
+`drawTextEx` coupe ces caractères en deux). **K3** : au choix de la cible, « ❄ Engourdi · ×1,5 » (ou qui l'est) et sa chance de rater ; au
+coup, « ❄ Sur l'engourdi ×1,5 » flottait déjà. **K4** : quand Le Froid Rendu peut partir, « ❄ Le Froid Rendu est prêt » flotte une fois au-dessus
+d'elle (de nouveau après être retombé ; vu aussi quand les PT arrivent après la jauge). `LeMouvement.tete` donne la tête en l'air (qui, 15 %,
+×1,25, l'état, `visee`). Réglages `ligneKorrah`, `signesKorrah`, `engourdiSeVoit`, `froidAnnonce` ; `FroidConfie.signes(k, skill)`,
+`FroidConfie.ligneKorrah()`. Banc : `navigateur/la_ligne_de_korrah.js` (42 contrôles : chaque signe contre ce qui arrive vraiment, et leurs
+contre-épreuves — seiryu absent, 10 de froid, pas d'engourdi, une zone, sans posture, sans les PT, Vesper, hors combat).
+
 **Le Registre** (`LeRegistre.js`, 2026-10-19, le rework de ludwing) : JOKO a choisi *« Piste 1, le
 Registre : les âmes deviennent sa monnaie, il les gagne en prenant (morts, drains) et les dépense
 pour tout (invocations, copies choisies, mises, Royaume), un seul Domaine où tout est gratuit »*, et
