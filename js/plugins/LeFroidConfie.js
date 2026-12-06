@@ -130,19 +130,19 @@
  * @param ligneKorrah
  * @text Sa ligne au combat
  * @type boolean
- * @desc Au-dessus de la ligne de Vesper, à droite : le froid de seiryu en crans, « suit », sa tête, sa posture.
+ * @desc Au-dessus de la ligne de Vesper, à droite : le froid de seiryu en crans, Concentrée, sa posture.
  * @default true
  *
  * @param signesKorrah
  * @text Les signes de sa liste
  * @type boolean
- * @desc Dans sa liste (en combat) et l'aide : ❄ +12, ✦ seiryu suit, ❄ ×1,5, 🎯 sûr / 💭 15 %, +1 flux, Rends-le ×2,2.
+ * @desc Un signe au plus par ligne de sa liste (❄ +12, ✦ seiryu suit, ❄ ×1,5, Rends-le ×2,2) ; l'aide dit aussi le flux.
  * @default true
  *
  * @param engourdiSeVoit
  * @text L'engourdi au choix de la cible
  * @type boolean
- * @desc Quand Korrah vise un ennemi, l'aide dit s'il est ❄ engourdi (et le bonus), et sa chance de rater.
+ * @desc Quand Korrah vise un engourdi avec une technique qui en profite, l'aide dit « ❄ Engourdi · ×1,5 ».
  * @default true
  *
  * @param froidAnnonce
@@ -255,13 +255,15 @@
  * Vesper, fais-le pour Cora », puis, sur les pistes : « K1 La ligne de Korrah,
  * K2 Les signes dans sa liste, K3 + K4 L'engourdi et le froid annoncés ». Rien
  * ne change au combat : chaque chiffre vient des réglages d'ici et de LeMouvement.
- *   K1  sa ligne : « ❄ seiryu 60 ▮▮▯▯ · suit » (un cran = une action chargée),
- *       « 🎯 Concentrée » ou « 💭 tête en l'air 15 % », « ◆ Onde ●●○ » ;
- *   K2  à droite du nom, dans sa liste (en combat) : « ❄ +12 » (le froid confié),
- *       « ✦ seiryu suit », « ❄ ×1,5 » (un engourdi est là), « 🎯 sûr » / « 💭 15 % »,
- *       « +1 flux », « ✦ juste », « ✗ casse le flux »… ; « Rends-le » : « ❄ ×2,2 ·
- *       Gelure » ; Le Froid Rendu : « ❄ prêt » ou « ❄ 60/100 ». L'aide le dit en clair ;
- *   K3  au choix de la cible : « ❄ Engourdi · ×1,5 », ou qui l'est, et sa chance de rater ;
+ * Puis : « pas utiliser trop d'indications sur l'écran parce que ça peut être
+ * confusant » — seulement ce qui change une décision.
+ *   K1  sa ligne : « ❄ 60 ▮▮▯▯ » (un cran plein = une action chargée de seiryu),
+ *       « Le Froid Rendu prêt » et « 🎯 Concentrée » quand c'est vrai, « ◆ Onde ●●○ » ;
+ *   K2  un signe au plus par ligne de sa liste (en combat), le plus important :
+ *       « Rends-le » « ❄ ×2,2 · Gelure », Le Froid Rendu « ❄ prêt » / « ❄ 60/100 »,
+ *       l'Hiver « ❄ +12 », « ✦ seiryu suit », « ❄ ×1,5 » (un engourdi est là).
+ *       L'aide de la technique sous le curseur le dit en clair, avec le flux ;
+ *   K3  au choix de la cible : « ❄ Engourdi · ×1,5 », si la technique en profite ;
  *   K4  la jauge suffit au Froid Rendu : « ❄ Le Froid Rendu est prêt », une fois.
  *
  * Pour un banc : window.FroidConfie.jauge() / .poser(n) / .reglages() /
@@ -818,15 +820,13 @@
                 m.push({ t: '❄ ' + s.name() + (n ? ' se reforme · ' + n + ' t.' : ' · à terre'), c: '#b0b0b0' });
             } else {
                 var j = jauge(), fr = froidRendu(k);
-                m.push({ t: '❄ ' + s.name() + ' ' + j, c: j >= CHARGE ? '#9ad0ff' : '#ffffff', barre: j });
-                if (j >= CHARGE) { m.push({ t: 'suit', c: '#9ad0ff' }); }
+                // JOKO, le 2026-12-06 : « pas utiliser trop d'indications sur l'écran » — le chiffre et ses crans
+                m.push({ t: '❄ ' + j, c: j >= CHARGE ? '#9ad0ff' : '#ffffff', barre: j });
                 if (fr && j >= coutFroid(fr) && pretAPartir(k, fr)) { m.push({ t: fr.name + ' prêt', c: '#80e0ff' }); }
             }
         }
-        if (T && T.de(k)) {
-            if (k.isStateAffected(T.etat)) { m.push({ t: '🎯 Concentrée', c: '#ffd84a' }); }
-            else { m.push({ t: '💭 tête en l\'air ' + Math.round(T.rate * 100) + ' %', c: '#c8b8f0' }); }
-        }
+        // la tête en l'air est là tout le combat : on ne dit que quand elle est concentrée
+        if (T && T.de(k) && k.isStateAffected(T.etat)) { m.push({ t: '🎯 Concentrée', c: '#ffd84a' }); }
         var v = M ? M.posture(k) : '';
         if (v) {
             var g = M.geste || 3, f = Math.min(g, M.flux(k)), p = '';
@@ -965,15 +965,14 @@
         }
         // la tête en l'air : une attaque visée rate parfois, sauf concentrée
         if (T && T.de(k) && T.visee(k, it) && !balise(it, 'Sur')) {
-            if (k.isStateAffected(T.etat)) { r.push({ t: '🎯 sûr', c: '#ffd84a', ton: 14, aide: '◎ Concentrée : ne rate pas · ×' + virgule(T.bonus) }); }
-            else { r.push({ t: '💭 ' + Math.round(T.rate * 100) + ' %', c: '#c8b8f0', ton: 8, aide: '◌ La tête ailleurs : ' + Math.round(T.rate * 100) + ' % de rater' }); }
+            if (k.isStateAffected(T.etat)) { r.push({ t: '🎯 sûr', c: '#ffd84a', ton: 14, aide: '◎ Concentrée : ne rate pas · ×' + virgule(T.bonus), liste: false }); }
         }
         // le flux (LeMouvement.prevoir) : ses mouvements, et ses Paroles qui pensent juste
         if (M && M.prevoir) {
             var p = M.prevoir(k, it);
             if (p && ETIQ_FLUX[p.genre]) {
                 var fort = p.genre === 'geste' || p.genre === 'final', faux = p.genre === 'repete' || p.genre === 'rompt';
-                r.push({ t: ETIQ_FLUX[p.genre], c: fort ? '#ffd84a' : (faux ? '#ff8080' : (p.voie ? M.couleurVoie(p.voie) : '#9ad0ff')),
+                r.push({ liste: false, t: ETIQ_FLUX[p.genre], c: fort ? '#ffd84a' : (faux ? '#ff8080' : (p.voie ? M.couleurVoie(p.voie) : '#9ad0ff')),
                          ton: fort ? 14 : (faux ? 18 : 6), aide: phraseFlux(p, M) });
             }
         }
@@ -986,7 +985,8 @@
         var _ligneKorrah = Window_SkillList.prototype.drawItem;
         Window_SkillList.prototype.drawItem = function (index) {
             _ligneKorrah.call(this, index);
-            var it = this._data && this._data[index], sg = signesKorrah(this._actor, it);
+            // un seul signe par ligne, le plus important (l'ordre de signesKorrah) ; le flux et la tête : dans l'aide
+            var it = this._data && this._data[index], sg = signesKorrah(this._actor, it).filter(function (g) { return g.liste !== false; }).slice(0, 1);
             if (!sg.length) { return; }
             // comme Vesper : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
             var r = this.itemRect(index), fs = this.contents.fontSize, self = this, sep = '  ';
@@ -1035,15 +1035,10 @@
         var action = BattleManager.inputtingAction && BattleManager.inputtingAction();
         var k = action && action.subject(), it = action && action.item();
         if (!estActeur(k, PORTEUSE) || !it) { return; }
-        var morceaux = [], sur = balise(it, 'SurEngourdi'), T = tete();
-        if (battler.isStateAffected(ETAT_ENGOURDI)) {
-            morceaux.push({ t: '❄ Engourdi' + (sur ? ' · ×' + virgule(1 + BONUS_ENGOURDI / 100) : ''), c: '#9ad0ff' });
-        } else if (sur) {
-            var e = engourdis();
-            if (e.length) { morceaux.push({ t: '❄ Engourdi : ' + e.map(function (b) { return b.name(); }).join(', '), c: '#a0b8c8' }); }
-        }
-        if (T && T.de(k) && T.visee(k, it) && !balise(it, 'Sur')) {
-            morceaux.push(k.isStateAffected(T.etat) ? { t: '🎯 ne rate pas', c: '#ffd84a' } : { t: '💭 ' + Math.round(T.rate * 100) + ' % de rater', c: '#c8b8f0' });
+        var morceaux = [], sur = balise(it, 'SurEngourdi');
+        // seulement quand ça compte : la technique en profite, et la cible l'est
+        if (sur && battler.isStateAffected(ETAT_ENGOURDI)) {
+            morceaux.push({ t: '❄ Engourdi · ×' + virgule(1 + BONUS_ENGOURDI / 100), c: '#9ad0ff' });
         }
         if (!morceaux.length) { return; }
         var self = this, x = 4, y = this.contents.height - this.lineHeight();

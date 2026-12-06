@@ -148,11 +148,17 @@ var serveur = http.createServer(function (req, res) {
             // ③ dans la vraie liste, et dans l'aide
             F.poser(30);
             var lst = sc._skillWindow, ecrit = [], dt = lst.drawText;
-            lst.setActor(k); lst._data = [$dataSkills[1108], $dataSkills[90]];
+            lst.setActor(k); lst._data = [$dataSkills[1108], $dataSkills[90], $dataSkills[1107], $dataSkills[73]];
             lst.drawText = function (txt) { ecrit.push(String(txt)); return dt.apply(this, arguments); };
             lst.contents.clear(); lst.drawItem(0); lst.drawItem(1);
+            o.ecrit = ecrit.slice();
+            // une ligne qui aurait trois signes (engourdi, concentrée, un pas du flux) n'en écrit qu'un ; une Parole sans signe à elle, aucun
+            etat(e, 211); etat(k, 258); k._mvtVoie = 'miroir'; k._mvtFlux = 1;
+            o.troisSignes = F.signes(k, $dataSkills[1107]).length;
+            ecrit.length = 0; lst.drawItem(2); o.ecritUn = ecrit.slice();
+            k._mvtVoie = 'onde'; ecrit.length = 0; lst.drawItem(3); o.ecritParole = ecrit.slice(); o.paroleSignes = F.signes(k, $dataSkills[73]).map(function (g) { return g.t; });
+            k.removeState(258); k._mvtVoie = ''; k._mvtFlux = 0; e.removeState(211);
             lst.drawText = dt;
-            o.ecrit = ecrit;
             lst.setHelpWindow(sc._helpWindow);
             lst._index = 0; lst.updateHelp();
             o.aide = String(sc._helpWindow._text || '');
@@ -167,6 +173,9 @@ var serveur = http.createServer(function (req, res) {
             etat(e, 211); e2.removeState(211);
             vu = []; h.contents.clear(); h.drawBattler(e); o.cibleEng = vu.slice();
             vu = []; h.contents.clear(); h.drawBattler(e2); o.cibleAutre = vu.slice();
+            var as = new Game_Action(k); as.setSkill(1108);
+            BattleManager.inputtingAction = function () { return as; };
+            vu = []; h.contents.clear(); h.drawBattler(e); o.cibleSansBonus = vu.slice();
             var av = new Game_Action(ves); av.setSkill(1107);
             BattleManager.inputtingAction = function () { return av; };
             vu = []; h.contents.clear(); h.drawBattler(e); o.cibleVesper = vu.slice();
@@ -189,12 +198,12 @@ var serveur = http.createServer(function (req, res) {
 
         var a = function (x) { return JSON.stringify(x); };
         console.log('\n① sa ligne');
-        v('jauge vide : « ❄ seiryu 0 », sans « suit »', /❄ seiryu 0/.test(r.l0) && !/suit/.test(r.l0), r.l0);
+        v('jauge vide : « ❄ 0 », rien d\'autre', /^❄ 0$/.test(r.l0), r.l0);
         v('contre-épreuve : sans ses 100 PT, pas « prêt »', !/prêt/.test(r.l100SansPT), r.l100SansPT);
-        v('une action chargée (30) : « suit »', /❄ seiryu 30 · suit/.test(r.l30), r.l30);
+        v('30 de froid : « ❄ 30 » (un cran plein dessiné), sans mot de plus', /^❄ 30$/.test(r.l30), r.l30);
         v('la jauge pleine : « Le Froid Rendu prêt »', /Le Froid Rendu prêt/.test(r.l100), r.l100);
-        v('la tête en l\'air : « 💭 tête en l\'air 15 % »', /💭 tête en l'air 15 %/.test(r.lTete), r.lTete);
-        v('concentrée : « 🎯 Concentrée », plus la tête en l\'air', /🎯 Concentrée/.test(r.lConc) && !/tête en l'air/.test(r.lConc), r.lConc);
+        v('la tête en l\'air, là tout le combat, n\'encombre pas la ligne', !/tête|💭/.test(r.lTete), r.lTete);
+        v('concentrée : « 🎯 Concentrée »', /🎯 Concentrée/.test(r.lConc), r.lConc);
         v('sa posture et son flux : « ◆ Onde ●●○ »', /◆ Onde ●●○/.test(r.lPost), r.lPost);
         var f = r.fen;
         v('dans l\'écran, à droite', f.x >= 0 && f.x + f.l <= 816, f.x + '..' + (f.x + f.l));
@@ -212,8 +221,8 @@ var serveur = http.createServer(function (req, res) {
         v('contre-épreuve : 10 de froid, ni signe ni coup', r.pasSuitSigne.indexOf('✦ seiryu suit') < 0 && r.pasSuitApres === 10, a(r.pasSuitSigne) + ' · après ' + r.pasSuitApres);
         v('un engourdi : « ❄ ×1,5 », le vrai bonus', r.engSigne.indexOf('❄ ×1,5') >= 0 && Math.abs(r.engVrai - 1.5) < 0.01, a(r.engSigne) + ' · ×' + r.engVrai.toFixed(3));
         v('contre-épreuve : aucun engourdi, pas de signe', r.sansEngSigne.indexOf('❄ ×1,5') < 0, a(r.sansEngSigne));
-        v('« 💭 15 % » : au hasard bas, elle rate vraiment', r.teteSigne.indexOf('💭 15 %') >= 0 && r.teteVrai === 0, a(r.teteSigne) + ' · toucher ' + r.teteVrai);
-        v('« 🎯 sûr » : concentrée, elle touche', r.concSigne.indexOf('🎯 sûr') >= 0 && r.concVrai === 1, a(r.concSigne) + ' · toucher ' + r.concVrai);
+        v('pas de « 💭 15 % » par technique (elle rate toujours au hasard bas)', !r.teteSigne.some(function (x) { return /💭/.test(x); }) && r.teteVrai === 0, a(r.teteSigne) + ' · toucher ' + r.teteVrai);
+        v('concentrée, l\'aide le dit (◎), et elle touche', r.concSigne.indexOf('🎯 sûr') >= 0 && r.concVrai === 1, a(r.concSigne) + ' · toucher ' + r.concVrai);
         v('contre-épreuve : une technique de zone ne rate pas', !r.zoneSigne.some(function (x) { return /💭|🎯/.test(x); }), a(r.zoneSigne));
         v('une Parole dans sa posture : « +1 flux » (penser juste)', r.penseSigne.indexOf('+1 flux') >= 0 && r.penseGenre === 'pense', a(r.penseSigne));
         v('contre-épreuve : sans posture, rien au flux', r.sansPostureSigne.indexOf('+1 flux') < 0, a(r.sansPostureSigne));
@@ -225,14 +234,18 @@ var serveur = http.createServer(function (req, res) {
         v('contre-épreuves : Vesper, hors combat — rien', r.vesper === 0 && hors === 0, r.vesper + ' / ' + hors);
 
         console.log('\n③ dans la liste et dans l\'aide');
-        v('écrit dans la vraie liste', r.ecrit.indexOf('✦ seiryu suit') >= 0 && r.ecrit.indexOf('❄ +' + r.hiverVrai) >= 0, a(r.ecrit.filter(function (x) { return /❄|✦|💭/.test(x); })));
+        var signes = function (l) { return l.filter(function (x) { return /^(❄|✦|💭|🎯|\+1|◆ posture|✗|⚑|↻)/.test(x); }); };
+        v('écrit dans la vraie liste, un signe par ligne', a(signes(r.ecrit)) === a(['✦ seiryu suit', '❄ +' + r.hiverVrai]), a(signes(r.ecrit)));
+        v('trois signes possibles, un seul écrit : le plus important', r.troisSignes >= 3 && a(signes(r.ecritUn)) === a(['❄ ×1,5']), r.troisSignes + ' → ' + a(signes(r.ecritUn)));
+        v('contre-épreuve : une Parole dont le seul signe est le flux (Mots de Réconfort), rien dans la liste', r.paroleSignes.length > 0 && signes(r.ecritParole).length === 0, a(r.paroleSignes) + ' → ' + a(signes(r.ecritParole)));
         var l1 = r.aide.split('\n')[1] || '';
-        v('l\'aide le dit en clair', /seiryu suit le coup/.test(l1) && /La tête ailleurs/.test(l1), l1.replace(/\\[A-Z]+\[\d+\]/g, ''));
+        v('l\'aide le dit en clair, avec le flux, sans la tête en l\'air', /seiryu suit le coup/.test(l1) && /Posture/.test(l1) && !/tête ailleurs/.test(l1), l1.replace(/\\[A-Z]+\[\d+\]/g, ''));
         v('rien de coupé en deux dans l\'aide (pas de 💭 ni de 🎯)', !/[\uD800-\uDFFF]/.test(l1) && !/[\uD800-\uDFFF]/.test(r.aide2.split('\n')[1] || ''), '');
 
         console.log('\n④ au choix de la cible');
         v('l\'engourdi : « ❄ Engourdi · ×1,5 »', r.cibleEng.indexOf('❄ Engourdi · ×1,5') >= 0, a(r.cibleEng.slice(1)));
-        v('un autre : qui l\'est', r.cibleAutre.some(function (x) { return /^❄ Engourdi : /.test(x); }), a(r.cibleAutre.slice(1)));
+        v('contre-épreuve : une cible pas engourdie, rien', !r.cibleAutre.some(function (x) { return /Engourdi|rater/.test(x); }), a(r.cibleAutre.slice(1)));
+        v('contre-épreuve : engourdie, mais la technique n\'en profite pas, rien', !r.cibleSansBonus.some(function (x) { return /Engourdi|rater/.test(x); }), a(r.cibleSansBonus.slice(1)));
         v('contre-épreuve : Vesper vise, rien', !r.cibleVesper.some(function (x) { return /Engourdi|rater/.test(x); }), a(r.cibleVesper));
 
         console.log('\n⑤ le Froid Rendu annoncé');
