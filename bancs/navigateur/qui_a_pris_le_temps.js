@@ -85,6 +85,7 @@ var erreurs = [];
         V('la fenêtre d\'état aussi', cles.some(function (k) { return /Window_BattleStatus/.test(k); }), cles.filter(function (k) { return /Window/.test(k); }).slice(0, 4).join(', '));
 
         console.log(' ③ un gel planté dans le coup');
+        await page.waitForFunction(function () { return Mouchard.profileurEcoute(); }, null, { timeout: 30000 });
         await page.evaluate(function () {
             var u = Game_Action.prototype.executeDamage, fait = false;
             Game_Action.prototype.executeDamage = function () { if (!fait) { fait = true; __boucleDuBanc(1800); } return u.apply(this, arguments); };
@@ -106,6 +107,7 @@ var erreurs = [];
         V('le profileur repart après le gel', demarrages >= 3, demarrages + ' démarrages');
 
         console.log(' ④ contre-épreuve : un gel hors des morceaux');
+        await page.waitForFunction(function () { return Mouchard.profileurEcoute(); }, null, { timeout: 30000 });
         await page.evaluate(function () {
             Mouchard.vider();
             var u = Scene_Battle.prototype.update;

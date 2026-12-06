@@ -88,7 +88,8 @@
  *  Pour un banc : Mouchard.gels() (la liste), Mouchard.vider(), Mouchard.ipsMin,
  *                 Mouchard._eteint = true coupe tout ; Mouchard.chronos() (le
  *                 temps de la dernière image, par morceau) ; Mouchard._profileur
- *                 ({ demarrer(), arreter(rappel(profil)) }) remplace celui de V8 ;
+ *                 ({ demarrer(), arreter(rappel(profil)) }) remplace celui de V8,
+ *                 Mouchard.profileurEcoute() ;
  *                 Mouchard.lireProfil(profil, ms) (ce qui a pris le temps).
  */
 var Mouchard = window.Mouchard || {};
@@ -376,6 +377,7 @@ window.Mouchard = Mouchard;
             });
         } catch (e) { prof.etat = 'eteint'; }
     }
+    Mouchard.profileurEcoute = function () { return prof.etat === 'marche'; };
     var _startInput = BattleManager.startInput;
     BattleManager.startInput = function () { _startInput.apply(this, arguments); if (enCombat()) relancer(); };
     var _sbStart = Scene_Battle.prototype.start;
