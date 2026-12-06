@@ -717,9 +717,9 @@
     // c'est la Dette qui paie, il rend toujours à côté. Réglage « volUnSeul » (non : elles s'additionnent).
     function volUn() { return String(P['volUnSeul'] || 'true') !== 'false'; }   // lu à chaque coup : un banc peut le couper
     /** Une part de vol de vie pendant un coup : gardée pour la fin du coup (vrai) ou à rendre tout de suite (faux). */
-    function volDeVie(u, v, source, accorde) {
+    function volDeVie(u, v, source, accorde, dire) {
         if (!volUn() || !u || !u._potVol || !estVesper(u)) { return false; }
-        if (v > 0) { u._potVol.push({ v: v, source: source, accorde: !!accorde }); }
+        if (v > 0) { u._potVol.push({ v: v, source: source, accorde: !!accorde, dire: dire }); }
         return true;
     }
     /** Un soin sans accord (la Voie du Sang, le drain de la fiche) passerait-il ? Le même chemin que gainHp, plus bas. */
@@ -727,7 +727,8 @@
         if (pacteEnSuspens(u)) { return true; }
         var sonAction = BattleManager._subject === u && BattleManager._action
             && BattleManager._action.isSkill && BattleManager._action.isSkill();
-        return !!sonAction && style(u) === 'saignee';
+        if (sonAction) { return style(u) === 'saignee'; }
+        return pacte(u) <= 0 && !BLOQUE;   // hors de son action : la Dette boit d'abord le soin, s'il y a un Pacte
     }
     function rendreLePlusFort(u, pot) {
         if (!pot || !pot.length || !u.isAlive()) { return; }
@@ -737,8 +738,9 @@
             else if (!aBoire || x.v > aBoire.v) { aBoire = x; }
         });
         u._dernierVol = meilleur ? { source: meilleur.source, v: meilleur.v, parts: pot.length } : null;
-        if (meilleur && meilleur.accorde) { soigner(u, meilleur.v); return; }
         var x = meilleur || aBoire;   // rien ne passe : la Dette boit le plus fort, comme avant
+        if (typeof x.dire === 'function') { try { x.dire(); } catch (e) {} }   // sa ligne de journal, comme avant
+        if (x.accorde) { soigner(u, x.v); return; }
         var avant = u.hp;
         u.gainHp(x.v);
         if (u.hp > avant && u.startDamagePopup) { u.startDamagePopup(); }
@@ -911,7 +913,7 @@
         soignable: function (b) { return !(estVesper(b) && enCombat() && !pacteEnSuspens(b) && (BLOQUE || pacte(b) > 0)); },
         dette: DETTE,
         plafond: CAP, seuil: SEUIL, uneLigne: uneLigne,
-        /** F2 : une part de vol de vie pendant un coup de Vesper (vrai = gardée, la plus forte rendra à la fin du coup). */
+        /** F2 : une part de vol de vie pendant un coup de Vesper (vrai = gardée, la plus forte rendra à la fin du coup ; « dire » : sa ligne, si elle rend). */
         vol: volDeVie,
         volUnSeul: volUn,
         dernierVol: function () { var a = $gameActors.actor(VESPER); return a ? (a._dernierVol || null) : null; }

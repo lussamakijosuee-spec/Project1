@@ -67,19 +67,27 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         var out = { reglages: $plugins.filter(function (p) { return p.name === 'MaitriseVoies'; })[0].parameters };
 
         // n lancers de « id » par le héros « aid » : combien prennent sa Voie, combien en montrent l'effet
+        var offert = {}, vraiVol = PacteDeSang.vol;
+        PacteDeSang.vol = function (u, v, source) { if (v > 0) { offert[source] = true; } return vraiVol.apply(this, arguments); };
         function lancer(aid, id, n, objet) {
             var h = $gameActors.actor(aid), voie = VOIE[aid], o = { maitrise: 0, effet: 0, n: n };
             for (var i = 0; i < n; i++) {
                 h.recoverAll(); h.setHp(Math.floor(h.mhp / 2)); h.setMp(h.mmp); h.setTp(100);
-                h._voieRenvoi = null; h._voieReflux = null;
+                h._voieRenvoi = null; h._voieReflux = null; offert = {};
                 e.recoverAll(); journal.length = 0; $gameSystem._voieMastery = {};
                 var a = new Game_Action(h);
                 if (objet) { a.setItem(id); a.setTarget($gameParty.members().indexOf(h)); }
                 else { a.setSkill(id); a.setTarget(0); }
                 var cible = objet ? h : e;
+                // c'est lui qui agit, comme en jeu (F2, 2026-12-06 : chez Vesper, le vol de vie qui rend est le plus fort de ceux
+                // qui passent — hors de son action, la Dette boit la Voie du Sang et seul le Style rend)
+                BattleManager._subject = h; BattleManager._action = a;
                 cible.clearResult(); a.apply(cible);
+                BattleManager._subject = null; BattleManager._action = null;
                 if (Voies.mastery(aid, voie) > 0) { o.maitrise++; }
-                if (journal.some(function (t) { return SIGNE[voie].test(t); })) { o.effet++; }
+                // F2 : chez Vesper, la Voie du Sang offre sa part de vol de vie ; un drain plus fort (Ouvrir, « drainer les PV »)
+                // la couvre — l'effet de la Voie est d'offrir sa part, rendue ou non
+                if (journal.some(function (t) { return SIGNE[voie].test(t); }) || offert.voie) { o.effet++; }
             }
             return o;
         }

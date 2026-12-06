@@ -420,7 +420,9 @@ par niveau, 28-89, Vesper en Sang) : dans le bruit. **La riposte la plus forte r
 Posture de Parade, un art de l'Onde, remettait à ×1 le Reflux ×2 qu'elle venait d'armer ; les gardes du Miroir gardent leurs deux ripostes (Reflux ×1
 et Renvoi : le Renvoi part au 1er coup, le Reflux au suivant). **Korrah** : Change et `<APlace>` sont déjà une règle (l'état 245, le même
 `applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (18 contrôles, avec les
-contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
+contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). La ligne « boit le sang de la blessure » ne s'écrit
+que pour la part qui rend ; `la_regle_pour_tous` compte la part offerte par la Voie (Ouvrir, un drain de fiche, la couvre) et joue Vesper dans son action ;
+`les_verbes` accepte un Reflux ×2 sur Contre-Éclat (ses deux échecs d'avant restent : les balises 1145, 1117, 1179 ; Cloison). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
 `21_le_retrait_des_dons` (27 : seiryu et sa place, allumés dans `Korrah.js`).
 
 **Le Registre** (`LeRegistre.js`, 2026-10-19, le rework de ludwing) : JOKO a choisi *« Piste 1, le
