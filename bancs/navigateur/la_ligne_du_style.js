@@ -100,15 +100,25 @@ var serveur = http.createServer(function (req, res) {
             ves.addState(SV.etats.brisee); o.brisee = ligne(); ves.removeState(SV.etats.brisee);
             ves._gardeTours = 0;
 
+            // F1 (une seule ligne) : le Pacte et le Masque sont dans sa ligne, la ligne du Pacte se tait
+            var fpa = sc._fenetrePacte, PV = PluginManager.parameters('Vesper');
+            function ecritPacte() { var n = 0, d = fpa.drawText; fpa.drawText = function () { n++; return d.apply(this, arguments); }; fpa.refresh(); fpa.drawText = d; return n; }
+            PacteDeSang.changerStyle('saignee'); remettre(); PacteDeSang.poser(0.1); o.pacte10 = ligne();
+            PacteDeSang.poser(0.4); o.pacte40 = ligne(); o.pacteEcrit = ecritPacte();
+            PV.uneLigne = 'false'; o.deuxLignes = ligne(); o.pacteEcritAvant = ecritPacte(); PV.uneLigne = 'true';
+            PacteDeSang.changerStyle('lame'); remettre(); o.pacteLame = ligne();
+
             // ② elle tient sur sa ligne
             var largeurs = [];
             ['lame', 'saignee', 'garde'].forEach(function (s) {
-                PacteDeSang.changerStyle(s); remettre(); ves._colere = 70;
+                PacteDeSang.changerStyle(s); remettre(); ves._colere = 70; PacteDeSang.poser(0.4);   // le Pacte et le MASQUE dedans
                 if (s === 'garde') { ves._adapt = { 1: 0.3, 2: 0.15 }; ves._sangEncaisse = 1234; }
                 w.refresh();
                 var b = w.contents, fs = b.fontSize, t = w.texte(ves);
                 largeurs.push({ s: s, texte: t, police: fs, mesure: Math.ceil(w.textWidth(t)), place: w.contentsWidth() - 8 });
             });
+            o.adaptCourte = w.texte(ves);
+            PacteDeSang.poser(0); o.adaptEntiere = w.texte(ves);
             ves._colere = 0; ves._adapt = {}; ves._sangEncaisse = 0;
             o.largeurs = largeurs;
             var fp = sc._fenetrePhrase;
@@ -204,6 +214,11 @@ var serveur = http.createServer(function (req, res) {
         v('en Garde, ce qu\'elle boit : 5 %, au 3ᵉ tour 20 %', /🛡 Garde · boit 5 %/.test(r.garde) && /boit 20 %/.test(r.garde2), r.garde + '  /  ' + r.garde2);
         v('l\'armure brisée se dit', /armure brisée/.test(r.brisee), r.brisee);
         v('la Colère est toujours là', [r.lameEpee, r.sang, r.garde].every(function (t) { return /💢 \d+/.test(t); }));
+        v('une seule ligne : le Pacte dans la sienne, « 🩸 10 % », puis « 🩸 40 % · MASQUE »', /🩸 10 %( |$)/.test(r.pacte10) && !/MASQUE/.test(r.pacte10) && /🩸 40 % · MASQUE/.test(r.pacte40), r.pacte10 + '  /  ' + r.pacte40);
+        v('…la ligne du Pacte se tait ; en Lame, pas de Pacte (« sans Masque » n\'était qu\'un doublon)', r.pacteEcrit === 0 && !/🩸 \d+ %/.test(r.pacteLame), r.pacteEcrit + ' / ' + r.pacteLame);
+        v('contre-épreuve : « uneLigne » coupé, la ligne du Pacte reparle et la sienne ne le dit plus', r.pacteEcritAvant > 0 && !/🩸 \d+ %/.test(r.deuxLignes), r.pacteEcritAvant + ' / ' + r.deuxLignes);
+        v('en Garde, Pacte à 0 : rien de lui, et les deux adaptations s\'écrivent entières', !/🩸 \d+ %/.test(r.adaptEntiere) && /⚙ Physique −30%, .+ −15%/.test(r.adaptEntiere), r.adaptEntiere);
+        v('…avec le Pacte et le MASQUE, la ligne ne tient plus : le nom de la plus forte, « +1 »', /⚙ Physique \+1/.test(r.adaptCourte), r.adaptCourte);
         console.log('\n② Sur sa ligne');
         r.largeurs.forEach(function (l) { v('en ' + l.s + ', tout tient (' + l.mesure + ' / ' + l.place + ' px, police ' + l.police + ')', l.mesure <= l.place, l.texte); });
         v('la phrase de LaParole reste à sa droite, dans l\'écran', r.phrase.x >= r.phrase.colereDroite && r.phrase.droite <= r.phrase.ecran, JSON.stringify(r.phrase));

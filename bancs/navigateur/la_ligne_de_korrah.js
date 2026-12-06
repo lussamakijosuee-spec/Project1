@@ -98,6 +98,11 @@ var serveur = http.createServer(function (req, res) {
             sk.visible = false; sk.openness = 0; w.update(); o.sansListe = w.visible;
             var avant = $gameParty._actors.slice();
             $gameParty._actors = [1, 3, 4, 6]; o.sansKorrah = w.texte(); $gameParty._actors = avant;
+            // F1 (une seule ligne) : la vie de seiryu est dans sa ligne, la sienne se tait ; réglage coupé, comme avant
+            var fs = sc._fenetreSeiryu, PK = PluginManager.parameters('Korrah');
+            fs._cle = null; fs.update(); o.seiryuTait = String(fs._cle).split('/')[0];
+            PK.uneLigne = 'false'; fs._cle = null; fs.update(); o.seiryuParle = String(fs._cle).split('/')[0]; o.lDeux = ligne();
+            PK.uneLigne = 'true'; fs._cle = null; fs.update();
 
             // ② la liste dit ce qui arrive
             function gain(id, depart) {
@@ -198,9 +203,9 @@ var serveur = http.createServer(function (req, res) {
 
         var a = function (x) { return JSON.stringify(x); };
         console.log('\n① sa ligne');
-        v('jauge vide : « ❄ 0 », rien d\'autre', /^❄ 0$/.test(r.l0), r.l0);
+        v('jauge vide : « seiryu n PV · ❄ 0 », rien d\'autre (sa rangée de statut est hors de l\'écran)', /^seiryu \d+ PV · ❄ 0$/.test(r.l0), r.l0);
         v('contre-épreuve : sans ses 100 PT, pas « prêt »', !/prêt/.test(r.l100SansPT), r.l100SansPT);
-        v('30 de froid : « ❄ 30 » (un cran plein dessiné), sans mot de plus', /^❄ 30$/.test(r.l30), r.l30);
+        v('30 de froid : « ❄ 30 » (un cran plein dessiné), sans mot de plus', /^seiryu \d+ PV · ❄ 30$/.test(r.l30), r.l30);
         v('la jauge pleine : « Le Froid Rendu prêt »', /Le Froid Rendu prêt/.test(r.l100), r.l100);
         v('la tête en l\'air, là tout le combat, n\'encombre pas la ligne', !/tête|💭/.test(r.lTete), r.lTete);
         v('concentrée : « 🎯 Concentrée »', /🎯 Concentrée/.test(r.lConc), r.lConc);
@@ -211,6 +216,8 @@ var serveur = http.createServer(function (req, res) {
         v('elle tient sur sa ligne (police ≥ 12)', f.taille >= 12 && f.mesure <= f.place + 8, 'police ' + f.taille + ', ' + f.mesure + ' / ' + f.place + ' px · « ' + f.texte + ' »');
         v('effacée sous la liste, revenue après', r.sousListe === false && r.sansListe === true, r.sousListe + ' / ' + r.sansListe);
         v('contre-épreuve : sans Korrah au combat, rien', r.sansKorrah === '', a(r.sansKorrah));
+        v('une seule ligne : la ligne de seiryu se tait (sa vie est dans celle de Korrah)', r.seiryuTait === '', a(r.seiryuTait));
+        v('contre-épreuve : « uneLigne » coupé, la ligne de seiryu reparle et celle de Korrah n\'a plus ses PV', /^seiryu · \d+ PV · ❄ \d+$/.test(r.seiryuParle) && !/PV/.test(r.lDeux), r.seiryuParle + ' | ' + r.lDeux);
 
         console.log('\n② ce que la liste dit arrive');
         v('l\'Hiver : « ❄ +n », n = le froid vraiment confié', r.hiverSigne.indexOf('❄ +' + r.hiverVrai) >= 0 && r.hiverVrai > 0, a(r.hiverSigne) + ' · confié ' + r.hiverVrai);

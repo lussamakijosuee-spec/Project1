@@ -162,7 +162,7 @@ Une pièce qui n'a plus sa place dans un système est **renommée et redécrite*
 
 | | |
 |---|---|
-| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
+| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
 | **Les ennemis** | JOKO a dit de les laisser hors des passes d'équilibrage joueur. |
 | **Les sprites, les images et les sons** | je n'ajoute **jamais** d'asset externe de moi-même. Le 2026-10-04, JOKO a installé lui-même ~5 600 ressources d'internet (préfixe `Z_Net_`, dans `img/` et `audio/`) : elles sont à lui, et leurs licences sont dans `ressources_internet/INSTALLES.md` et `INSTALLES_SONS.md` — les CC-BY demandent l'auteur dans les crédits. |
 | **Les formules « à caractère »** | pourcentage de PV max, aléatoire, dépendant d'une variable : c'est l'identité d'une compétence, pas son équilibre. |
@@ -217,8 +217,8 @@ cinquième combattant.
 
 | Héros | Sa branche | Ce qui la porte |
 |---|---|---|
-| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `LePacteDeSang.js`, `LesStylesDeVesper.js` |
-| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `SeiryuLeFamilier.js`, `LeFroidConfie.js` |
+| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
+| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
 | ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js` |
 | Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) | `LaBibliothequeDAel.js`, `CielDAel.js` |
 
@@ -397,6 +397,21 @@ l'air (qui, 15 %, ×1,25, l'état, `visee`). Réglages `ligneKorrah`, `signesKor
 skill)` (tous ses signes ; `liste: false` = l'aide seulement), `FroidConfie.ligneKorrah()`. Banc : `navigateur/la_ligne_de_korrah.js` (45 contrôles :
 chaque signe contre ce qui arrive vraiment, un seul signe écrit par ligne, et les contre-épreuves — seiryu absent, 10 de froid, pas d'engourdi, une
 zone, sans posture, sans les PT, une cible pas engourdie, une technique qui n'en profite pas, Vesper, hors combat).
+
+**Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
+c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
+une règle »*). **F1, fait** : `Vesper.js` réunit LePacteDeSang et LesStylesDeVesper, à la place du Pacte dans la liste (ils s'y suivaient) ;
+`Korrah.js` réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele, **à la place de LeFroidConfie** (seiryu passe de la 166ᵉ à la
+203ᵉ, le Monde Gelé de la 229ᵉ à la 203ᵉ : vérifié, aucun plugin entre les deux ne dépend de leur ordre au chargement). Le code de chacun est gardé
+tel quel, section par section, dans son ordre ; un seul écran de réglages par héros (`PluginManager.parameters('Vesper' | 'Korrah')`) ; les six
+anciens fichiers restent sur le disque, **éteints** (leur description le dit). Partout dans ce fichier, « `LeFroidConfie.js` », « `SeiryuLeFamilier`
+», « `LesStylesDeVesper` »… désignent désormais leur section dans `Korrah.js` ou `Vesper.js` (leurs API — `FroidConfie`, `Seiryu`, `StylesVesper`,
+`PacteDeSang`, `MondeGele` — ne changent pas). **Une ligne par héros** (réglage `uneLigne` de chacun) : le Pacte et le Masque (« 🩸 40 % ·
+MASQUE », les mots de l'ancienne ligne, sa jauge et le trait du seuil) entrent dans la ligne du Style de Vesper, la ligne du Pacte se tait (en Lame, elle ne disait que « ⚔ sans
+Masque · ⚔ Lame ») ; les PV de seiryu entrent dans la ligne de Korrah (« seiryu 840 PV · ❄ 60 », quand sa rangée de statut est hors de l'écran), la
+ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs les nomment). **F2** (les trois vols de vie de Vesper, les cinq ripostes,
+les trois « à sa place » de Korrah) : chaque fusion se montre mesurée, JOKO décide. Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
+`21_le_retrait_des_dons` (27 : seiryu et sa place, allumés dans `Korrah.js`).
 
 **Le Registre** (`LeRegistre.js`, 2026-10-19, le rework de ludwing) : JOKO a choisi *« Piste 1, le
 Registre : les âmes deviennent sa monnaie, il les gagne en prenant (morts, drains) et les dépense
