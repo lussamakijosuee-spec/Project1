@@ -1,8 +1,8 @@
 //=============================================================================
-// LeMouchard.js — v1.0
+// LeMouchard.js — v1.1
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ Le mouchard des gels : le jeu note tout seul chaque moment où l'écran reste figé, et ce qu'il faisait. Maj+F7 les montre.
+ * @plugindesc v1.1 ■ Le mouchard des gels : le jeu note tout seul chaque moment où l'écran reste figé, ce qu'il faisait et qui a pris le temps. Maj+F7 les montre.
  * @author JOKO (Claude)
  *
  * @param seuil
@@ -30,6 +30,12 @@
  * @text Fichier (sur PC)
  * @desc Dans le dossier du jeu. Vide : pas de fichier (le navigateur seulement).
  * @default mouchard.txt
+ *
+ * @param profileur
+ * @text Le profileur (sur PC)
+ * @desc En combat, le profileur de V8 écoute (une mesure toutes les 2 ms) : une image figée dit la fonction et le plugin qui ont pris le temps.
+ * @type boolean
+ * @default true
  *
  * @help
  * ============================================================================
@@ -65,8 +71,25 @@
  *     d'une partie à l'autre.
  *   Quand ça a gelé : Maj+F7, une capture d'écran, et tu me l'envoies.
  *
+ *  QUI A PRIS LE TEMPS (v1.1, 2026-12-06)
+ *   Une image figée de JOKO disait « logique 1459 ms » pendant l'Attaque de
+ *   ludwing contre ordo, sans dire quoi : pas reproduit ici (ni la réflexion
+ *   d'ordo, ni sa page à 50 %). Maintenant la ligne le dit :
+ *   ■ « le temps : BattleManager.updateAction 1320 ms, Game_Action.apply… »
+ *     — un chrono sur chaque grand morceau du jeu (chaque fonction de
+ *     BattleManager, le coup, l'IA des ennemis, chaque commande d'événement,
+ *     chaque fenêtre et chaque calque de la scène) ; le temps de chacun sans
+ *     ses morceaux, les trois plus gros. Toujours là, presque sans coût.
+ *   ■ « le profileur : noter (LaSagesse.js:147) 1180 ms · mémoire 40 ms » —
+ *     sur PC, pendant un combat, le profileur de V8 écoute (relancé à chaque
+ *     saisie) ; une image figée dit la fonction des plugins qui calculait, et
+ *     le temps du ramasse-miettes (« mémoire »). En ligne, pas de profileur.
+ *
  *  Pour un banc : Mouchard.gels() (la liste), Mouchard.vider(), Mouchard.ipsMin,
- *                 Mouchard._eteint = true coupe tout.
+ *                 Mouchard._eteint = true coupe tout ; Mouchard.chronos() (le
+ *                 temps de la dernière image, par morceau) ; Mouchard._profileur
+ *                 ({ demarrer(), arreter(rappel(profil)) }) remplace celui de V8 ;
+ *                 Mouchard.lireProfil(profil, ms) (ce qui a pris le temps).
  */
 var Mouchard = window.Mouchard || {};
 window.Mouchard = Mouchard;
@@ -78,6 +101,7 @@ window.Mouchard = Mouchard;
     Mouchard.ipsMin = P.ipsMin === undefined || P.ipsMin === '' ? 25 : Math.max(0, Number(P.ipsMin) || 0);   // lu à chaque image (un banc le change)
     var IMAGES_MIN = Math.round(SEUIL * 60 / 1000);   // « rien ne bouge » : aussi long à pleine vitesse
     var FICHIER = String(P.fichier === undefined ? 'mouchard.txt' : P.fichier).trim();
+    var PROFILEUR = String(P.profileur === undefined ? 'true' : P.profileur) !== 'false';
     var CLE = 'Project1-mouchard';
     Mouchard._eteint = false;
 
@@ -116,6 +140,19 @@ window.Mouchard = Mouchard;
         if (l.length > GARDER) l.splice(0, l.length - GARDER);
         try { if (window.localStorage) localStorage.setItem(CLE, JSON.stringify(l)); } catch (e) { }
         ecrireFichier(g);
+        if (fenetre) fenetre._cle = '';
+        return g;
+    }
+    /** Une ligne déjà notée qui reçoit la suite (le profileur répond après coup). */
+    function completer(g, ajout) {
+        g.calcul = (g.calcul ? g.calcul + ' · ' : '') + ajout;
+        try { if (window.localStorage) localStorage.setItem(CLE, JSON.stringify(lire())); } catch (e) { }
+        if (FICHIER && Utils.isNwjs()) {
+            try {
+                var fs = require('fs'), path = require('path');
+                fs.appendFileSync(path.join(path.dirname(process.mainModule.filename), FICHIER), '    ↳ ' + ajout + '\n');
+            } catch (e) { }
+        }
         if (fenetre) fenetre._cle = '';
     }
     Mouchard.gels = function () { return lire().slice(); };
@@ -188,6 +225,164 @@ window.Mouchard = Mouchard;
         return r.join(' ; ');
     }
 
+    // ── qui a pris le temps : un chrono par grand morceau (v1.1) ──────────────
+    // Chaque morceau compte son temps sans celui des morceaux qu'il appelle (une pile).
+    var pile = [], soi = {}, soiDernier = {};
+    function chrono(nom, f, ctx, args) {
+        if (Mouchard._eteint) return f.apply(ctx, args);
+        var t0 = performance.now();
+        pile.push(0);
+        try { return f.apply(ctx, args); }
+        finally {
+            var d = performance.now() - t0, enfants = pile.pop();
+            soi[nom] = (soi[nom] || 0) + d - enfants;
+            if (pile.length) pile[pile.length - 1] += d;
+        }
+    }
+    function envelopper(obj, cle, nom) {
+        var f = obj[cle];
+        if (typeof f !== 'function' || f._mouchard) return;
+        var g = function () { return chrono(nom, f, this, arguments); };
+        g._mouchard = f;
+        obj[cle] = g;
+    }
+    function nomDe(o) { return o && o.constructor && o.constructor.name || '?'; }
+    // les calques de la scène et les fenêtres : par leur nom
+    // (comme les versions de YEP_X_CoreUpdatesOpt, qu'elles remplacent : la longueur prise d'avance)
+    function majEnfants(o) {
+        var c = o.children, n = c.length;
+        for (var i = 0; i < n; ++i) { var child = c[i]; if (child && child.update) chrono(nomDe(child), child.update, child, []); }
+    }
+    Scene_Base.prototype.updateChildren = function () { majEnfants(this); };
+    WindowLayer.prototype.update = function () { majEnfants(this); };
+    // une commande d'événement : laquelle, et de qui
+    var _exec = Game_Interpreter.prototype.executeCommand;
+    Game_Interpreter.prototype.executeCommand = function () {
+        var c = this._list && this._list[this._index];
+        if (!c) return _exec.apply(this, arguments);
+        var qui = this._eventId ? 'év. ' + this._mapId + ':' + this._eventId : $gameParty.inBattle() ? 'troupe' : 'commun';
+        return chrono(qui + ' · commande ' + c.code + (c.code === 355 || c.code === 655 ? ' (script)' : c.code === 117 ? ' (commun ' + c.parameters[0] + ')' : ''), _exec, this, arguments);
+    };
+    // le reste, une fois tous les plugins chargés : BattleManager entier, le coup, l'IA, les événements de la carte
+    var _boot = Scene_Boot.prototype.start;
+    Scene_Boot.prototype.start = function () {
+        _boot.apply(this, arguments);
+        Object.keys(BattleManager).forEach(function (k) { envelopper(BattleManager, k, 'BattleManager.' + k); });
+        envelopper(Game_Action.prototype, 'apply', 'Game_Action.apply');
+        envelopper(Game_Enemy.prototype, 'makeActions', 'Game_Enemy.makeActions');
+        envelopper(Game_Enemy.prototype, 'setAIPattern', 'Game_Enemy.setAIPattern');
+        envelopper(Game_Actor.prototype, 'makeActions', 'Game_Actor.makeActions');
+        envelopper(Game_Map.prototype, 'updateEvents', 'Game_Map.updateEvents');
+        envelopper(Game_Map.prototype, 'updateInterpreter', 'Game_Map.updateInterpreter');
+        envelopper(Game_Troop.prototype, 'updateInterpreter', 'Game_Troop.updateInterpreter');
+        envelopper(Game_Screen.prototype, 'update', 'Game_Screen.update');
+        envelopper(Game_Party.prototype, 'requestMotionRefresh', 'Game_Party.requestMotionRefresh');
+        envelopper(Game_Battler.prototype, 'refresh', 'Game_Battler.refresh');
+        envelopper(Window_BattleStatus.prototype, 'refresh', 'Window_BattleStatus.refresh');
+    };
+    /** Les trois plus gros morceaux d'une image, en mots. */
+    function quiDe(t, total) {
+        var l = Object.keys(t).map(function (k) { return [k, t[k]]; }).filter(function (x) { return x[1] >= 20; })
+            .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+        var compte = 0;
+        for (var k in t) compte += t[k];
+        var r = l.map(function (x) { return x[0] + ' ' + Math.round(x[1]) + ' ms'; });
+        if (total - compte >= 50) r.push('hors des morceaux ' + Math.round(total - compte) + ' ms');
+        return r.length ? 'le temps : ' + r.join(', ') : '';
+    }
+    Mouchard.chronos = function () { var r = {}; for (var k in soiDernier) r[k] = Math.round(soiDernier[k] * 10) / 10; return r; };
+
+    // ── le profileur de V8, en combat, sur PC (v1.1) ──────────────────────────
+    var CORE = /^(rpg_[a-z]+|main|pixi[^/]*|fpsmeter|lz-string|iphone-inline-video[^/]*|casse_web)\.js$/i;
+    function fichierDe(url) { var f = String(url || '').split(/[\\/]/).pop().split('?')[0]; try { return decodeURIComponent(f); } catch (e) { return f; } }
+    // une fonction du navigateur (performance.now, Array.forEach…) : pas de fichier, pas de ligne
+    function natif(f) { return !f.url && (f.lineNumber < 0 || /^\(/.test(f.functionName)); }
+    /** Ce qui a pris le temps dans les `ms` dernières millisecondes d'un profil de V8. */
+    function lireProfil(profil, ms) {
+        if (!profil || !profil.nodes || !profil.samples) return '';
+        var parent = {}, noeud = {};
+        profil.nodes.forEach(function (n) { noeud[n.id] = n; (n.children || []).forEach(function (c) { parent[c] = n.id; }); });
+        var deltas = profil.timeDeltas || [], n = profil.samples.length, fin = 0, temps = [];
+        for (var i = 0; i < n; i++) { fin += deltas[i] || 0; temps.push(fin); }
+        var depuis = fin - ms * 1000, par = {}, memoire = 0, total = 0;
+        for (var j = 0; j < n; j++) {
+            if (temps[j] < depuis) continue;
+            var dt = j + 1 < n ? (deltas[j + 1] || 0) : 0, nd = noeud[profil.samples[j]];
+            total += dt;
+            if (!nd) continue;
+            var nomF = nd.callFrame.functionName;
+            if (nomF === '(garbage collector)') { memoire += dt; continue; }
+            if (nomF === '(idle)' || nomF === '(program)' || nomF === '(root)') continue;
+            // la fonction la plus profonde qui n'est pas du moteur de MV
+            var x = nd;
+            while (x && x.callFrame && (CORE.test(fichierDe(x.callFrame.url)) || natif(x.callFrame))) x = noeud[parent[x.id]];
+            if (!x || !x.callFrame || x.callFrame.functionName === '(root)') x = nd;
+            var f = x.callFrame, fich = fichierDe(f.url);
+            var cle = (f.functionName || '(anonyme)') + (fich ? ' (' + fich + ':' + (f.lineNumber + 1) + ')' : '');
+            par[cle] = (par[cle] || 0) + dt;
+        }
+        var l = Object.keys(par).map(function (k) { return [k, par[k] / 1000]; }).filter(function (x) { return x[1] >= 20; })
+            .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+        var r = l.map(function (x) { return x[0] + ' ' + Math.round(x[1]) + ' ms'; });
+        if (memoire / 1000 >= 20) r.push('mémoire (ramasse-miettes) ' + Math.round(memoire / 1000) + ' ms');
+        return r.length ? 'le profileur : ' + r.join(', ') : '';
+    }
+    Mouchard.lireProfil = lireProfil;
+    function profileurDeV8() {
+        if (!PROFILEUR || !Utils.isNwjs()) return null;
+        try {
+            var inspector = require('inspector'), session = new inspector.Session();
+            session.connect();
+            session.post('Profiler.enable');
+            session.post('Profiler.setSamplingInterval', { interval: 2000 });
+            return {
+                demarrer: function () { session.post('Profiler.start'); },
+                arreter: function (rappel) { session.post('Profiler.stop', function (err, r) { rappel(err ? null : r && r.profile); }); }
+            };
+        } catch (e) { return null; }
+    }
+    var prof = { etat: 'eteint', attente: null };
+    function profileur() {
+        if (Mouchard._profileur === undefined) Mouchard._profileur = profileurDeV8();
+        return Mouchard._profileur;
+    }
+    /** (Re)part de zéro : à chaque saisie, le profil d'avant est jeté (sa taille reste petite). */
+    function relancer() {
+        var p = profileur();
+        if (!p || Mouchard._eteint || prof.etat === 'arret') return;
+        try {
+            if (prof.etat === 'marche') { prof.etat = 'arret'; p.arreter(function () { prof.etat = 'eteint'; relancer(); }); return; }
+            p.demarrer(); prof.etat = 'marche';
+        } catch (e) { prof.etat = 'eteint'; }
+    }
+    function arreterSans() {
+        var p = profileur();
+        if (!p || prof.etat !== 'marche') return;
+        prof.etat = 'arret';
+        try { p.arreter(function () { prof.etat = 'eteint'; }); } catch (e) { prof.etat = 'eteint'; }
+    }
+    /** Une image figée : le profil dit qui, puis il repart. */
+    function interroger(g, ms) {
+        var p = profileur();
+        if (!p || prof.etat !== 'marche') return;
+        prof.etat = 'arret';
+        try {
+            p.arreter(function (profil) {
+                prof.etat = 'eteint';
+                var t = '';
+                try { t = lireProfil(profil, ms + 50); } catch (e) { }
+                if (t) completer(g, t);
+                if (enCombat()) relancer();
+            });
+        } catch (e) { prof.etat = 'eteint'; }
+    }
+    var _startInput = BattleManager.startInput;
+    BattleManager.startInput = function () { _startInput.apply(this, arguments); if (enCombat()) relancer(); };
+    var _sbStart = Scene_Battle.prototype.start;
+    Scene_Battle.prototype.start = function () { _sbStart.apply(this, arguments); relancer(); };
+    var _sbStop = Scene_Battle.prototype.terminate;
+    Scene_Battle.prototype.terminate = function () { arreterSans(); return _sbStop.apply(this, arguments); };
+
     // ── ① l'image figée : le temps entre deux images ─────────────────────────
     var cache = false;                 // l'onglet a été caché depuis la dernière image
     try { document.addEventListener('visibilitychange', function () { cache = true; }); } catch (e) { }
@@ -211,12 +406,16 @@ window.Mouchard = Mouchard;
         var t = performance.now();
         if (!Mouchard._eteint && dernier && !cache && !document.hidden && t - dernier >= SEUIL && SceneManager._scene && SceneManager.isCurrentSceneStarted()) {
             figee = true;
-            noter({ genre: 'image', ms: t - dernier, ou: ou(), action: action(), attend: enCombat() ? attend() : '',
-                    calcul: 'la dernière image : logique ' + Math.round(tLogique) + ' ms, dessin ' + Math.round(tDessin) + ' ms' });
+            var qui = quiDe(soi, tLogique);
+            var g = noter({ genre: 'image', ms: t - dernier, ou: ou(), action: action(), attend: enCombat() ? attend() : '',
+                    calcul: 'la dernière image : logique ' + Math.round(tLogique) + ' ms, dessin ' + Math.round(tDessin) + ' ms' + (qui ? ' · ' + qui : '') });
+            interroger(g, t - dernier);
         }
         cache = false;
         cumulL += tLogique; cumulD += tDessin; cumulN++;
         tLogique = 0; tDessin = 0;
+        var vu = soiDernier; soiDernier = soi; soi = vu;
+        for (var k in soi) delete soi[k];
         dernier = t;
         _main.apply(this, arguments);
     };

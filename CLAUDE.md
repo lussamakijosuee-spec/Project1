@@ -1096,6 +1096,19 @@ une fois par étape du combat** (le tour, la phase, qui agit) : elle se rejoue t
 entre deux. Réglage `momentUneFois` ; `CombatFluide._eteint` rend le comportement de MV. Banc : `navigateur/la_page_moment.js` (6 contrôles : ordo à 48 % et le mage
 à 80 % arrivent à la saisie, la règle coupée ordo reste figé, une page posée en mémoire se rejoue et le combat arrive au tour 2).
 
+**Le mouchard dit qui** (`LeMouchard.js` v1.1, 2026-12-06 ; après F2, JOKO : *« Oui continue »* — le gel de son `mouchard.txt` du 5 au soir :
+« IMAGE FIGÉE 1.5 s · troupe 559 ordo · tour 2 · ludwing · Attaque #1 · logique 1459 ms », sans dire quoi). **Pas reproduit** : la réflexion d'ordo
+(`LaSagesse`) ne prend pas une milliseconde par image (5 tours, niveaux 70 et 89, chaque fonction chronométrée), ni sa page à 50 % (ordo parti de 53 %, passé
+sous la moitié aux coups de ludwing : aucune image au-delà de 90 ms). Une image figée dit maintenant **qui a pris le temps** : « le temps : Game_Action.apply
+1810 ms » — un chrono sur chaque grand morceau (chaque fonction de BattleManager, le coup, l'IA des ennemis, chaque commande d'événement, chaque calque et
+fenêtre de la scène ; le temps de chacun sans ses morceaux, les trois plus gros, « hors des morceaux » pour le reste ; 0 à 0,1 ms par image) ; et **sur PC**,
+pendant un combat, le profileur de V8 (`require('inspector')`, une mesure toutes les 2 ms, relancé à chaque saisie) : « le profileur : noter (LaSagesse.js:147)
+1180 ms · mémoire (ramasse-miettes) 40 ms » — la fonction la plus profonde hors du moteur de MV et des fonctions du navigateur, écrite en suite de la ligne
+(`    ↳` dans `mouchard.txt`). En ligne, pas de profileur. Réglage `profileur` ; `Mouchard.chronos()`, `Mouchard.lireProfil(profil, ms)`, `Mouchard._profileur`.
+⚠ Le profileur de NW.js n'a pas pu être essayé ici (le banc passe par le protocole de Chromium, le même V8) : s'il n'existe pas sur son PC, la ligne n'a que les
+chronos. Banc : `navigateur/qui_a_pris_le_temps.js` (20 contrôles : un gel planté dans le coup nommé par les deux, un gel ailleurs qui ne le nomme pas, sans
+profileur, un profil lu — la fonction de plugin sous rpg_objects, le ramasse-miettes, un vieil échantillon ignoré —, le coût).
+
 **Les favoris et « Refaire »** (`LesFavoris.js` v1.0, 2026-11-10 ; JOKO : *« Si je devais améliorer un truc ? »* — les menus de capacités : Korrah 92
 lignes, Aël 93, ludwing 72, neuf à l'écran — puis, aux Favoris et à « Refaire » : *« Pourquoi pas »*). **★ Favoris** : dans une liste de techniques
 (en combat ou au menu), Maj — ou un appui long — épingle la technique sous le curseur (une étoile sur son icône), la même touche l'enlève ; 8 par
