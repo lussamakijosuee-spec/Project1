@@ -596,7 +596,9 @@ var LeMouvement = LeMouvement || {};
         }
         if (it.meta.Riposte !== undefined && !this._riposteArmee) {   // sur soi ou en frappant : une fois par action
             this._riposteArmee = true;
-            u._voieReflux = RIPOSTE;
+            // F2 (JOKO, 2026-12-06 : « La plus forte reste ») : une riposte armée n'est jamais remplacée par une
+            // plus faible — Posture de Parade remettait à ×1 le Reflux ×2 de l'Onde qu'elle venait d'armer
+            u._voieReflux = Math.max(u._voieReflux || 0, RIPOSTE);
             annonce(u, '⚔ Riposte prête', '#ffb070');
         }
         // <Rythme> : un allié dans sa posture prend un point de flux (le geste juste reste à faire)

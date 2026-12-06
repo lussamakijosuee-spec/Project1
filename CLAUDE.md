@@ -409,8 +409,18 @@ anciens fichiers restent sur le disque, **éteints** (leur description le dit). 
 `PacteDeSang`, `MondeGele` — ne changent pas). **Une ligne par héros** (réglage `uneLigne` de chacun) : le Pacte et le Masque (« 🩸 40 % ·
 MASQUE », les mots de l'ancienne ligne, sa jauge et le trait du seuil) entrent dans la ligne du Style de Vesper, la ligne du Pacte se tait (en Lame, elle ne disait que « ⚔ sans
 Masque · ⚔ Lame ») ; les PV de seiryu entrent dans la ligne de Korrah (« seiryu 840 PV · ❄ 60 », quand sa rangée de statut est hors de l'écran), la
-ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs les nomment). **F2** (les trois vols de vie de Vesper, les cinq ripostes,
-les trois « à sa place » de Korrah) : chaque fusion se montre mesurée, JOKO décide. Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
+ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs les nomment). **F2, fait** (les doublons mesurés, puis JOKO : *« La plus forte »*,
+*« La plus forte reste »*, *« Rien à changer »*). **Un coup, un vol de vie** (`Vesper.js`, réglage `volUnSeul`) : quatre choses lui rendaient des PV à chaque
+coup et s'additionnaient — le Style Sang (20 %), la Voie du Sang (MaitriseVoies, 45 %), le Berserker (25 %), le drain de la fiche (100 %) : un coup en Sang
+rendait 66 %, la Pluie de Flèches 168 %, sous le Berserker et le Masque 193 %. Pendant un coup sur un ennemi, chacune dit ce qu'elle rendrait
+(`PacteDeSang.vol`), et à la fin du coup **seule la plus forte de celles qui passent** rend (en Garde, la Voie et la fiche ne passent pas : le Berserker
+rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). L'Attaque en Sang 66 → 46 %, Première Entaille sous le Berserker 92 → 46 %,
+la Pluie 168 → 100 % ; la ligne dit « 🩸 Sang · rend 25 % » sous le Berserker (« rend 20 % +25 % » avant). Mesuré avant de choisir (simulateur, 16 combats
+par niveau, 28-89, Vesper en Sang) : dans le bruit. **La riposte la plus forte reste** (`LeMouvement`) : `<Riposte>` arme `Math.max` du Reflux déjà armé —
+Posture de Parade, un art de l'Onde, remettait à ×1 le Reflux ×2 qu'elle venait d'armer ; les gardes du Miroir gardent leurs deux ripostes (Reflux ×1
+et Renvoi : le Renvoi part au 1er coup, le Reflux au suivant). **Korrah** : Change et `<APlace>` sont déjà une règle (l'état 245, le même
+`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (18 contrôles, avec les
+contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
 `21_le_retrait_des_dons` (27 : seiryu et sa place, allumés dans `Korrah.js`).
 
 **Le Registre** (`LeRegistre.js`, 2026-10-19, le rework de ludwing) : JOKO a choisi *« Piste 1, le

@@ -2,7 +2,7 @@
 // Vesper.js
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
+ * @plugindesc v1.1 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ LePacteDeSang ════
@@ -76,6 +76,14 @@
  * @text Saignée — vol de vie de base (%)
  * @default 20
  * @desc En Style Saignée, cette part des dégâts qu'elle inflige lui revient en PV, Masque ou pas.
+ *
+ * @param volUnSeul
+ * @text Un coup, un vol de vie
+ * @type boolean
+ * @on Le plus fort seul
+ * @off Ils s'additionnent
+ * @default true
+ * @desc JOKO, 2026-12-06 : « La plus forte ». Par coup, seul le plus fort vol de vie rend : le Style Sang, la Voie du Sang, le Berserker ou le drain de la fiche. Le Pacte brûlé sous le Masque rend à côté.
  *
  * @param animStyleLame
  * @text Effet visuel — Style Lame
@@ -336,6 +344,12 @@
  *  rien à 0) entrent dans la ligne du Style ; la ligne du Pacte, dessous, se tait —
  *  en Lame, elle ne disait que « ⚔ sans Masque · ⚔ Lame », un doublon. Rien ne
  *  change au combat.
+ *
+ *  v1.1 (F2, JOKO : « La plus forte ») : UN COUP, UN VOL DE VIE (« volUnSeul »).
+ *  Le Style Sang (20 %), la Voie du Sang (45 %), le Berserker (25 %) et le drain
+ *  de la fiche (100 %) s'additionnaient ; maintenant, à la fin de chaque coup sur
+ *  un ennemi, seul le plus fort de ceux qui passent rend. Le Pacte brûlé sous le
+ *  Masque rend à côté. Pour un banc : PacteDeSang.vol, PacteDeSang.dernierVol().
  *
  * ═══════════════════════════════════════════════════════════════════════════
  *  LePacteDeSang
@@ -681,7 +695,10 @@
         if (estVesper(u) && enCombat() && value > 0 && target && target.isEnemy && target.isEnemy()) {
             // JOKO, 2026-09-26 : « je ne ressens pas la différence en jeu ». Sans le Masque, seule la
             // Garde se voyait. La Saignée boit maintenant à chaque coup, Masque ou pas (réglable).
-            if (style(u) === 'saignee' && VOL_SAIGNEE > 0) { soigner(u, Math.floor(value * VOL_SAIGNEE)); }
+            if (style(u) === 'saignee' && VOL_SAIGNEE > 0) {
+                var volStyle = Math.floor(value * VOL_SAIGNEE);
+                if (!volDeVie(u, volStyle, 'style', true)) { soigner(u, volStyle); }
+            }
             if (masque(u) && sousMasque(this)) {
                 var part = style(u) === 'saignee' ? 0.10 : CONSO;
                 var brule = Math.floor(pacte(u) * part);
@@ -689,6 +706,61 @@
                 if (style(u) === 'saignee' && brule > 0) { soigner(u, brule); }
             }
         }
+    };
+
+    // ── F2 · un coup, un vol de vie : le plus fort ──────────────────────────
+    // JOKO, 2026-12-06, sur la mesure des doublons : « La plus forte ». Quatre choses lui rendaient des
+    // PV à chaque coup porté, et elles s'additionnaient : le Style Sang (volDeVieSaignee, 20 %), la Voie
+    // du Sang (MaitriseVoies, 45 %), le Berserker (25 %) et le drain de la fiche (MV, 100 %) — un coup en
+    // Sang rendait 67 %, la Pluie de Flèches 193 %. Pendant un coup sur un ennemi, chacune dit ce qu'elle
+    // rendrait ; à la fin du coup, seule la plus forte rend. Le Pacte brûlé sous le Masque n'en est pas :
+    // c'est la Dette qui paie, il rend toujours à côté. Réglage « volUnSeul » (non : elles s'additionnent).
+    function volUn() { return String(P['volUnSeul'] || 'true') !== 'false'; }   // lu à chaque coup : un banc peut le couper
+    /** Une part de vol de vie pendant un coup : gardée pour la fin du coup (vrai) ou à rendre tout de suite (faux). */
+    function volDeVie(u, v, source, accorde) {
+        if (!volUn() || !u || !u._potVol || !estVesper(u)) { return false; }
+        if (v > 0) { u._potVol.push({ v: v, source: source, accorde: !!accorde }); }
+        return true;
+    }
+    /** Un soin sans accord (la Voie du Sang, le drain de la fiche) passerait-il ? Le même chemin que gainHp, plus bas. */
+    function passeSansAccord(u) {
+        if (pacteEnSuspens(u)) { return true; }
+        var sonAction = BattleManager._subject === u && BattleManager._action
+            && BattleManager._action.isSkill && BattleManager._action.isSkill();
+        return !!sonAction && style(u) === 'saignee';
+    }
+    function rendreLePlusFort(u, pot) {
+        if (!pot || !pot.length || !u.isAlive()) { return; }
+        var meilleur = null, aBoire = null;
+        pot.forEach(function (x) {
+            if (x.accorde || passeSansAccord(u)) { if (!meilleur || x.v > meilleur.v) { meilleur = x; } }
+            else if (!aBoire || x.v > aBoire.v) { aBoire = x; }
+        });
+        u._dernierVol = meilleur ? { source: meilleur.source, v: meilleur.v, parts: pot.length } : null;
+        if (meilleur && meilleur.accorde) { soigner(u, meilleur.v); return; }
+        var x = meilleur || aBoire;   // rien ne passe : la Dette boit le plus fort, comme avant
+        var avant = u.hp;
+        u.gainHp(x.v);
+        if (u.hp > avant && u.startDamagePopup) { u.startDamagePopup(); }
+    }
+    var _appliquerVol = Game_Action.prototype.apply;
+    Game_Action.prototype.apply = function (target) {
+        var u = this.subject();
+        if (!volUn() || !enCombat() || !estVesper(u) || u._potVol || !target || !target.isEnemy || !target.isEnemy()) {
+            return _appliquerVol.call(this, target);
+        }
+        u._potVol = [];
+        try { _appliquerVol.call(this, target); } finally {
+            var pot = u._potVol; u._potVol = null;
+            rendreLePlusFort(u, pot);
+        }
+    };
+    // le drain de la fiche (type « drainer les PV ») : une part comme les autres
+    var _draine = Game_Action.prototype.gainDrainedHp;
+    Game_Action.prototype.gainDrainedHp = function (value) {
+        var u = this.subject();
+        if (this.isDrain() && this._reflectionTarget === undefined && value > 0 && volDeVie(u, value, 'fiche', false)) { return; }
+        _draine.call(this, value);
     };
 
     // ── le recul du mana négatif ne porte pas sur la part du Masque ─────────
@@ -838,7 +910,11 @@
         /** Un soin extérieur lui rend-il quelque chose ? Pour les IA alliées. */
         soignable: function (b) { return !(estVesper(b) && enCombat() && !pacteEnSuspens(b) && (BLOQUE || pacte(b) > 0)); },
         dette: DETTE,
-        plafond: CAP, seuil: SEUIL, uneLigne: uneLigne
+        plafond: CAP, seuil: SEUIL, uneLigne: uneLigne,
+        /** F2 : une part de vol de vie pendant un coup de Vesper (vrai = gardée, la plus forte rendra à la fin du coup). */
+        vol: volDeVie,
+        volUnSeul: volUn,
+        dernierVol: function () { var a = $gameActors.actor(VESPER); return a ? (a._dernierVol || null) : null; }
     };
 })();
 
@@ -1099,7 +1175,8 @@
         if (estVesper(target) && value > 0 && u && u.isEnemy && u.isEnemy()) { gagnerColere(target, C_COUP); }
         // 🩸 Berserker : chaque coup la soigne
         if (estVesper(u) && value > 0 && u.isStateAffected(ETAT_BERSERK) && target.isEnemy && target.isEnemy()) {
-            soigner(u, Math.floor(value * VOL_BERSERK));
+            var volB = Math.floor(value * VOL_BERSERK);
+            if (!(window.PacteDeSang && PacteDeSang.vol && PacteDeSang.vol(u, volB, 'berserker', true))) { soigner(u, volB); }
         }
     };
 
@@ -1312,7 +1389,12 @@
             var arme = f ? NOM_ARME[f] || f : (a.weapons()[0] ? String($dataSystem.weaponTypes[a.weapons()[0].wtypeId] || '').trim().toLowerCase() : '');
             return '⚔ Lame' + (arme ? ' · ' + arme : '') + (v ? ' → ' + nomVoie(v) : '');
         }
-        if (s === 'sang') { return '🩸 Sang · rend ' + pourcent(VOL_SANG / 100) + ' %' + (a.isStateAffected(ETAT_BERSERK) ? ' +' + pourcent(VOL_BERSERK) + ' %' : ''); }
+        if (s === 'sang') {
+            var bz = a.isStateAffected(ETAT_BERSERK), PS = window.PacteDeSang;
+            // F2 : le plus fort rend seul — la ligne dit ce que rend un coup ordinaire
+            if (PS && PS.volUnSeul && PS.volUnSeul()) { return '🩸 Sang · rend ' + pourcent(Math.max(VOL_SANG / 100, bz ? VOL_BERSERK : 0)) + ' %'; }
+            return '🩸 Sang · rend ' + pourcent(VOL_SANG / 100) + ' %' + (bz ? ' +' + pourcent(VOL_BERSERK) + ' %' : '');
+        }
         if (a.isStateAffected(ETAT_BRISEE)) { return '🛡 Garde · 💔 armure brisée'; }
         var pct = DRAIN.length ? DRAIN[Math.min(a._gardeTours || 0, DRAIN.length - 1)] : 0;
         return '🛡 Garde · boit ' + pourcent(pct) + ' %';
