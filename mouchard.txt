@@ -1,0 +1,2 @@
+2026-12-05 22:07:00 · IMAGE FIGÉE 1.7 s · combat · troupe 559 « ordo, le gardien des monstres  » · tour 0 · start · attend : la pause du journal (4 images) ; images en chargement : FX_Dome.png, FX_Croix.png, FX_Runes.png, Magic2.png… · la dernière image : logique 671 ms, dessin 229 ms
+2026-12-05 22:07:32 · IMAGE FIGÉE 1.5 s · combat · troupe 559 « ordo, le gardien des monstres  » · tour 2 · actionList · ludwing · Attaque #1 · séquence « wait for movement » · attend : le journal attend « movement » · la dernière image : logique 1459 ms, dessin 14 ms
