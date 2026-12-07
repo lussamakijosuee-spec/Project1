@@ -496,7 +496,7 @@
  *
  * @param brasDeFerDefi
  * @text Le défi (l'interaction)
- * @desc Korrah défie Vesper : la table casse, les deux s'échauffent. Ses répliques se mettent dans LesInteractions.
+ * @desc Korrah défie Vesper : debout, coude contre coude ; le sol craque, les deux s'échauffent. Ses répliques se mettent dans LesInteractions.
  * @type skill
  * @default 1335
  *
@@ -875,7 +875,7 @@
  *       Vesper (le menu Combo) : sur un ennemi qui prend son élan, l'élan est
  *       brisé ; sur la Charge d'un boss (⚡), leurs deux ATQ contre la sienne
  *       (20 à 90 %), et gagné, il perd son élan (la rupture). Et l'interaction
- *       « Défi : Bras de fer » (1335) : Korrah défie Vesper, la table casse,
+ *       « Défi : Bras de fer » (1335) : Korrah défie Vesper, debout (pas de table) : le sol craque,
  *       les deux s'échauffent (ATQ +25 %, 3 tours), la gagnante prend 20 PT ;
  *       une ligne de LesInteractions (Korrah → 1335 → Vesper) — ses répliques
  *       (« imagine un dialogue », JOKO) : dans le gestionnaire, à réécrire.
@@ -3238,9 +3238,9 @@
         g.gainTp(20);
         $gameScreen.startShake(6, 7, 18);
         son('Break', 90, 100);
-        annonce(k, '💥 La table casse !', OR);
+        annonce(k, '💥 Le sol craque !', OR);
         annonce(g, '💪 ' + g.name() + ' gagne · +20 PT', OR);
-        journal('\\C[17]💪 Korrah défie Vesper au bras de fer : la table casse, ' + g.name() + ' gagne.\\C[0]');
+        journal('\\C[17]💪 Korrah défie Vesper au bras de fer, debout : le sol craque, ' + g.name() + ' gagne.\\C[0]');
     }
     // au choix de la cible : ce que le bras de fer fera
     var _dessineCible = Window_Help.prototype.drawBattler;

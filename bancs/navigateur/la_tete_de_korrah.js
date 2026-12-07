@@ -21,7 +21,7 @@
  *      bonus ; sans plan, rien) ; un plan pas servi est perdu ;
  *   ⑥ K-D le bras de fer : un vrai tour où Vesper et Korrah le lancent, l'élan
  *      brisé ; la Charge d'un boss rompue (et pas, au mauvais tirage) ; le défi :
- *      la table casse, les deux s'échauffent, la colère de Vesper ; sur Aël, rien ;
+ *      le sol craque, les deux s'échauffent, la colère de Vesper ; sur Aël, rien ;
  *   ⑦ sa ligne ; ⑧ aucune erreur dans la page.
  *
  *   Lance son propre petit serveur (ETT_URL pour en prendre un autre).
@@ -110,12 +110,13 @@ var serveur = http.createServer(function (req, res) {
             return { b: b && [b.name, b.stypeId, b.scope, !!b.meta.BrasDeFer, String(b.meta['unison item actors'] || '').trim()],
                      f: f && [f.name, f.stypeId, f.scope, !!f.meta.BrasDeFerDefi],
                      aV: appris(1, 1334), aK: appris(2, 1334), aKd: appris(2, 1335),
-                     ligne: ligne && [ligne.lanceur, ligne.cible, ligne.colere, ligne.dit.length, ligne.repond.length] };
+                     ligne: ligne && [ligne.lanceur, ligne.cible, ligne.colere, ligne.dit.length, ligne.repond.length],
+                     table: ligne && ligne.dit.concat(ligne.repond).some(function (x) { return /table casse/i.test(x); }) };
         });
         v('Bras de fer (1334) : Combo (25), un ennemi, Korrah + Vesper', d.b && d.b[0] === 'Bras de fer' && d.b[1] === 25 && d.b[2] === 1 && d.b[3] && d.b[4] === '1, 2', JSON.stringify(d.b));
         v('Défi : Bras de fer (1335) : Combo, un allié', d.f && d.f[0] === 'Défi : Bras de fer' && d.f[1] === 25 && d.f[2] === 7 && d.f[3], JSON.stringify(d.f));
         v('apprises au niveau 1 : le duo par les deux, le défi par Korrah', d.aV[0] === 1 && d.aK[0] === 1 && d.aKd[0] === 1);
-        v('LesInteractions : Korrah → Défi → Vesper, colère +20, répliques vides (à JOKO)', d.ligne && d.ligne[0] === 2 && d.ligne[1] === 1 && d.ligne[2] === 20 && !d.ligne[3] && !d.ligne[4], JSON.stringify(d.ligne));
+        v('LesInteractions : Korrah → Défi → Vesper, colère +20, cinq répliques de chaque côté (JOKO : « imagine un dialogue »), aucune « table casse »', d.ligne && d.ligne[0] === 2 && d.ligne[1] === 1 && d.ligne[2] === 20 && d.ligne[3] === 5 && d.ligne[4] === 5 && !d.table, JSON.stringify(d.ligne));
 
         console.log('\n② K-A · Sa jauge');
         var hors = await page.evaluate(function () {
