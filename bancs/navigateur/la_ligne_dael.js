@@ -76,7 +76,9 @@ var serveur = http.createServer(function (req, res) {
             var et = BattleManager.endTurn;
             BattleManager.endTurn = function () {
                 et.apply(this, arguments);
-                if (window.__plan) { window.__finsDeTour.push({ tour: $gameTroop.turnCount(), ciel: $gameSystem.ciel() }); }
+                // YEP rappelle endTurn à chaque image tant que la fin du tour attend : une entrée par tour et par ciel
+                var f = window.__finsDeTour, x = { tour: $gameTroop.turnCount(), ciel: $gameSystem.ciel() };
+                if (window.__plan && !f.some(function (y) { return y.tour === x.tour && y.ciel === x.ciel; })) { f.push(x); }
             };
             var ea = BattleManager.endAction;
             BattleManager.endAction = function () {
@@ -93,7 +95,7 @@ var serveur = http.createServer(function (req, res) {
                 return push.apply(this, arguments);
             };
         });
-        async function combat(plan, suivre, jusqua, auDebut) {
+        async function combat(plan, suivre, jusqua, auDebut, assez) {
             await page.evaluate(function (o) {
                 window.__plan = o.plan; window.__suivre = o.suivre; window.__saisies = []; window.__finsDeTour = []; window.__actions = []; window.__journal = [];
                 window.__auDebut = o.auDebut ? new Function(o.auDebut) : null;
@@ -106,7 +108,7 @@ var serveur = http.createServer(function (req, res) {
             });
             try {
                 // en combat automatique, la saisie passe trop vite pour être vue en sondant : on attend qu'elle soit notée
-                await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n; }) || !$gameParty.inBattle(); }, jusqua, { timeout: 420000, polling: 300 });
+                await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n.t; }) || (n.assez && eval(n.assez)) || !$gameParty.inBattle(); }, { t: jusqua, assez: assez || '' }, { timeout: 420000, polling: 300 });
             } catch (e) { }
             var r = await page.evaluate(function () { return { saisies: window.__saisies, actions: window.__actions, journal: window.__journal, fins: window.__finsDeTour }; });
             await page.evaluate(function () {
@@ -123,7 +125,7 @@ var serveur = http.createServer(function (req, res) {
 
         console.log('\n① sa ligne, et l\'orage qu\'elle appelle');
         // tour 1 : « Que le ciel s'ouvre. » (5 tours) ; tour 2 : Le Ciel Ouvert, sous l'orage
-        var A = await combat({ 1: 475, 2: 477 }, [477], 6);
+        var A = await combat({ 1: 475, 2: 477 }, [477], 6, '', "window.__finsDeTour.some(function (f) { return f.tour >= 5 && f.ciel === 'none'; })");
         // ⚠ ici le compte des tours monte avant la saisie : la saisie « 2 » est celle du tour 2, juste après l'Appel
         var s0 = saisie(A, 1), s1 = saisie(A, 2);
         v('ciel clair au début : la ligne n\'en dit rien', s0.ciel === 'none' && !/Orage|Pluie|Neige|clair/.test(s0.ligne || ''), s0.ligne);
@@ -131,8 +133,8 @@ var serveur = http.createServer(function (req, res) {
         var compte = [2, 3, 4, 5].map(function (t) { var m = /Orage (\d+) t\./.exec(saisie(A, t).ligne || ''); return m ? +m[1] : 0; });
         v('la ligne compte 4, 3, 2, 1', compte.join(',') === '4,3,2,1', compte.join(','));
         // la fin de chaque tour : l'orage tient jusqu'à la fin du tour 5 (le dernier annoncé « 1 t. »), et s'en va là
-        var f4 = A.fins.filter(function (x) { return x.tour === 4; })[0] || {}, f5 = A.fins.filter(function (x) { return x.tour === 5; })[0] || {};
-        v('…et le ciel se referme à la fin du dernier tour annoncé', f4.ciel === 'storm' && f5.ciel === 'none', 'fin du tour 4 : ' + f4.ciel + ' · du tour 5 : ' + f5.ciel);
+        var cielsDe = function (t) { return A.fins.filter(function (x) { return x.tour === t; }).map(function (x) { return x.ciel; }).join('→'); };
+        v('…et le ciel se referme à la fin du dernier tour annoncé', cielsDe(4) === 'storm' && /none$/.test(cielsDe(5)), 'fin du tour 4 : ' + cielsDe(4) + ' · du tour 5 : ' + cielsDe(5));
 
         console.log('\n② ce que la liste dit arrive');
         v('à ciel clair, Le Ciel Ouvert dit « 🌀 2 t. »', s0.signes && s0.signes[0] === '🌀 2 t.', s0.signes && s0.signes[0]);
