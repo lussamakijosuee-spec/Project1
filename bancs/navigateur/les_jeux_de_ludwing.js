@@ -217,6 +217,8 @@ var serveur = http.createServer(function (req, res) {
         var p1 = await page.evaluate(function () {
             var S = SceneManager._scene, o = {}, l = $gameActors.actor(3), c = S._actorCommandWindow;
             $gameVariables.setValue(15, 10);
+            o.pv = $gameParty.battleMembers().map(function (m) { return m.name() + ' ' + Math.round(m.hpRate() * 100) + '%' + (m.isAlive() ? '' : ' ✝'); });
+            $gameParty.battleMembers().forEach(function (m) { m.recoverAll(); });
             BattleManager._actorIndex = 0; c.setup($gameActors.actor(1)); o.vesper = c.findSymbol('pariLudwing');
             BattleManager._actorIndex = 2; c.setup(l);
             var i = c.findSymbol('pariLudwing'), ig = c.findSymbol('guard');
@@ -238,7 +240,7 @@ var serveur = http.createServer(function (req, res) {
         v('« 🎲 Parier » dans les ordres de ludwing, juste avant la Garde', p1.ordre && p1.avantGarde && p1.nom === '🎲 Parier', p1.nom);
         v('contre-épreuve : pas chez Vesper', p1.vesper < 0);
         v('la fenêtre s\'ouvre, seule active', p1.ouverte);
-        v('sans danger, deux paris : me viser, le plus entier tombe', JSON.stringify(p1.paris) === '["vise","tombe"]', JSON.stringify(p1.paris));
+        v('sans danger, deux paris : me viser, le plus entier tombe', JSON.stringify(p1.paris) === '["vise","tombe"]', JSON.stringify(p1.paris) + ' · avant : ' + p1.pv.join(', '));
         v('la mise : 3, → 5 (le maximum), ← 4', p1.miseDebut === 3 && p1.mise === 5 && p1.miseMoins === 4, [p1.miseDebut, p1.mise, p1.miseMoins].join(' / '));
         v('l\'aide dit la mise, le gain et que son tour est gardé', /◂ 4 ▸/.test(p1.aide) && /gagné \+8/.test(p1.aide) && /ne prend pas son tour/.test(p1.aide), p1.aide.replace(/\n/g, ' ⏎ '));
         v('OK : 4 âmes payées, le pari posé', p1.ames === 6 && p1.pari && p1.pari.k === 'vise' && p1.pari.mise === 4, JSON.stringify(p1.pari));
