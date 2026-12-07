@@ -413,6 +413,8 @@ var LeMouvement = LeMouvement || {};
         action._mvtMult = mult; action._fluxMult = mult;
         annonce(b, texte, couleur);
         concentrer(b, action);                              // penser juste la concentre (la tête en l'air)
+        signal('pense', b, action);
+        if (mult === BONUS_GESTE) { signal('geste', b, action); }
     }
 
     function decider(b, action) {
@@ -454,6 +456,7 @@ var LeMouvement = LeMouvement || {};
                 mult = BONUS_GESTE; b._mvtFlux = 0;
                 texte = '✦ GESTE JUSTE ×' + chiffre(BONUS_GESTE); couleur = '#ffd84a';
                 if ($gameScreen) { $gameScreen.startFlash([255, 230, 140, 140], 18); }
+                signal('geste', b, action);
             } else {
                 mult = BONUS;
                 // court : les héros sont au bord droit de l'écran, une annonce longue y est coupée
@@ -528,6 +531,7 @@ var LeMouvement = LeMouvement || {};
         if (b._mvtFlux >= GESTE) {
             b._mvtFlux = 0; k = BONUS_GESTE;
             annonce(b, '✦ GESTE JUSTE · contre-temps', '#ffd84a');
+            signal('geste', b, null);
             if ($gameScreen) { $gameScreen.startFlash([255, 230, 140, 140], 18); }
         } else {
             annonce(b, '⚔ Contre-temps · flux ' + b._mvtFlux, '#ffb070');
@@ -541,6 +545,12 @@ var LeMouvement = LeMouvement || {};
     // concentrée : alors elle ne rate pas, et frappe plus fort
     //=========================================================================
     function teteEnLair(b) { return heros(b) && TETE.indexOf(b.actorId()) >= 0; }
+    /** Ce qu'elle rate : RATE_TETE, sauf si un autre système la mesure (Korrah.js, sa jauge de concentration). */
+    function rateDe(b) { var f = LeMouvement.tete && LeMouvement.tete.rateDe; return f ? f(b, RATE_TETE) : RATE_TETE; }
+    /** Ce qui se passe dans sa tête, dit à qui écoute (Korrah.js) : 'pense', 'focalise', 'geste'. */
+    function signal(quoi, b, action) {
+        (LeMouvement.ecoute || []).forEach(function (f) { try { f(quoi, b, action); } catch (e) { console.error(e); } });
+    }
     function visee(action) {
         var it = action.item();
         return !!(it && enCombat() && teteEnLair(action.subject()) && action.isForOpponent() && it.scope === 1 &&
@@ -563,7 +573,7 @@ var LeMouvement = LeMouvement || {};
             action._tete = 'concentree';
             b.removeState(ETAT_CONC);
             annonce(b, '🎯 Concentrée ×' + chiffre(BONUS_CONC), '#ffd84a');
-        } else if (!balise(action.item(), 'Sur') && Math.random() < RATE_TETE) {
+        } else if (!balise(action.item(), 'Sur') && Math.random() < rateDe(b)) {
             action._tete = 'ailleurs';
         }
         return action._tete;
@@ -629,7 +639,7 @@ var LeMouvement = LeMouvement || {};
         }
         if (heros(b) && a && a.item()) {
             decider(b, a);
-            if (a.isSkill() && FOCALISE.indexOf(a.item().id) >= 0) { concentrer(b, a); }
+            if (a.isSkill() && FOCALISE.indexOf(a.item().id) >= 0) { concentrer(b, a); signal('focalise', b, a); }
         }
         _debut.call(this);
     };
@@ -724,7 +734,7 @@ var LeMouvement = LeMouvement || {};
     LeMouvement.couleurVoie = function (v) { return COULEURS[v] || '#ffffff'; };
     /** Korrah, la tête en l'air (LeFroidConfie l'écrit dans sa ligne et sa liste) : qui, combien, et quelles techniques. */
     LeMouvement.tete = {
-        de: teteEnLair, rate: RATE_TETE, bonus: BONUS_CONC, etat: ETAT_CONC,
+        de: teteEnLair, rate: RATE_TETE, bonus: BONUS_CONC, etat: ETAT_CONC, rateDe: null,
         visee: function (b, item) {
             if (!b || !item || !DataManager.isSkill(item)) { return false; }
             var action = new Game_Action(b); action.setSkill(item.id);

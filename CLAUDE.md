@@ -218,7 +218,7 @@ cinquième combattant.
 | Héros | Sa branche | Ce qui la porte |
 |---|---|---|
 | Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
-| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
+| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié ; **sa tête** (v1.4) : la jauge de concentration vit en combat, elle tient à 1 PV une fois, « 🧠 Prévoir » un coup d'avance, le **bras de fer** avec Vesper | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
 | ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js`, `LesJeuxDeLudwing.js` (le jeu d'ombres, le Pari) |
 | Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) ; chaque page a son **mot**, l'ultime lue les porte, pour eux ou pour elle (v3.0) | `LaBibliothequeDAel.js`, `CielDAel.js` |
 
@@ -397,6 +397,31 @@ l'air (qui, 15 %, ×1,25, l'état, `visee`). Réglages `ligneKorrah`, `signesKor
 skill)` (tous ses signes ; `liste: false` = l'aide seulement), `FroidConfie.ligneKorrah()`. Banc : `navigateur/la_ligne_de_korrah.js` (45 contrôles :
 chaque signe contre ce qui arrive vraiment, un seul signe écrit par ligne, et les contre-épreuves — seiryu absent, 10 de froid, pas d'engourdi, une
 zone, sans posture, sans les PT, une cible pas engourdie, une technique qui n'en profite pas, Vesper, hors combat).
+
+**La tête de Korrah** (`Korrah.js` v1.4, 2026-12-07 ; JOKO : *« Pour finir avec korrah 🥹 »*, puis, sur les pistes K-A à K-D : *« Oui a tout mais
+bras de fer avec vesper juste »* et *« Oui duo et une interactions aussi »*). Son profil : *« la plus RÉSISTANTE du groupe, physiquement et mentalement — la
+deuxième plus forte (un bras de fer […] a déjà cassé une table) et un GÉNIE incompris en stratégie »*, *« la tête en l'air poussée à l'extrême »*. **Trouvé en
+le faisant** : sa jauge (variable 12, 1-10) et ses cinq états (25 Méditation Profonde, 24 Maladresse, 23 Distraite, 62 Normal · Korrah, 22 Éveil du Génie)
+**dormaient** — aucun n'était posé sur elle, rien ne bougeait la jauge en combat (pas « Distraite en permanence » : rien du tout) ; et la note de Maladresse
+(24) plantait en silence (`action` n'existe pas dans un effet de YEP, et son effet « à l'établissement » ne joue jamais sur un coup raté). **K-A, sa jauge
+vit** : 5 au début de chaque combat (`concDepart`) ; Penser juste +1, Focalisation +3, le geste juste +1 ; un coup raté −1, un gros coup encaissé (15 % de ses
+PV) −2 ; en fin de tour un cran vers 5 ; ses états posés **en combat** par leur propre condition (`<Custom Passive Condition>`, telle que JOKO l'a écrite :
+Méditation, une action sur trois échoue ; Distraite, −15 % de précision ; l'Éveil, un coup physique sur deux dévié) ; ce que la note de Maladresse ne
+pouvait pas faire, le plugin le fait (un objet tombe une fois sur deux, `objetTombe` ; un coup physique raté fait trembler la terre, ATQ × `ondeDeChoc` %
+sur les ennemis) — le reste de sa note n'est pas exécuté. La jauge **remplace les 15 % de K1** (`LeMouvement.tete.rateDe`) ; 🎯 Concentrée reste son coup
+sûr. Sa ligne : « 🎯 7 », « 🎯 3 · Maladresse ». **K-C, elle tient** : un coup qui la mettrait à terre la laisse à 1 PV, une fois par combat (« 💪 Elle
+tient ») ; une gêne de l'esprit (`etatsMentaux` : confusion, sommeil, charme, terreur, Effroi…) ne la tient qu'**un tour** (`toursMentaux`). **K-B, le coup
+d'avance** : « 🧠 Prévoir » dans ses ordres avant la Garde — ne prend pas son tour, une fois par tour, à 6 de concentration (`prevoirSeuil`), coûte 2
+(`prevoirCout`) ; un plan pour le tour qui vient : **devant** (si on frappe le plus blessé, seiryu s'interpose ; sans seiryu debout, elle), **brise** (un
+ennemi qui se garde ou soigne les siens : elle le frappe ×1,5 et lui ôte ses bonus, sans perdre son tour — `Interactions.forcer`), **relève** (quelqu'un sous
+30 % : 25 % de ses PV) ; pas servi à la fin du tour, il est perdu ; l'aide dit « 🎯 7 → 5 · pour le tour qui vient ». **K-D, le bras de fer** : **1334
+« Bras de fer »** (Combo, type 25, `<unison item actors: 1, 2>`, 20 PT chacune, appris au niveau 1 — le premier des deux dans l'équipe le lance) : sur un
+ennemi qui prend son élan (261), l'élan est brisé ; sur la ⚡ Charge d'un boss, leurs deux ATQ contre la sienne (20 à 90 %, la chance dite au choix de la
+cible), gagné, la rupture (`MecaBoss.rompre`) ; **1335 « Défi : Bras de fer »** (Korrah, 10 PT, sur Vesper seulement) : la table casse, les deux ATQ +25 %
+3 tours, la gagnante prend 20 PT — une ligne de LesInteractions (Korrah → 1335 → Vesper), **ses répliques vides : à JOKO**. Noms provisoires, à JOKO. Une
+partie commencée les apprend au premier combat. `KorrahTete._eteint = true` rend la v1.3 ; `la_tete_en_lair` l'éteint pour tester K1 seule. ⚠ YEP appelle
+`endTurn` plusieurs fois par tour : le retour vers 5 est gardé par tour (`$gameTroop._concTour`). Banc : `navigateur/la_tete_de_korrah.js` (43 contrôles, avec
+les contre-épreuves).
 
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en

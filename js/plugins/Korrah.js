@@ -2,7 +2,7 @@
 // Korrah.js
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé. Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
+ * @plugindesc v1.4 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé ; sa tête (la jauge de concentration, elle tient, le coup d'avance, le bras de fer avec Vesper). Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ SeiryuLeFamilier ════
@@ -361,6 +361,165 @@
  * @text Son du dégel
  * @default Ice4
  *
+ * @param ════ Sa tête (v1.4) ════
+ * @text ════ Sa tête (v1.4) ════
+ * @default
+ *
+ * @param concentration
+ * @text Sa jauge de concentration vit en combat
+ * @desc La variable 12 de JOKO (1 à 10) et ses états : 1 Méditation Profonde (25), 2-3 Maladresse (24), 4-5 Distraite (23), 6-8 Normal (62), 9-10 Éveil du Génie (22). Non : comme avant (la jauge dort, la tête en l'air rate 15 %).
+ * @type boolean
+ * @default true
+ *
+ * @param concVariable
+ * @text La variable de la jauge
+ * @type variable
+ * @default 12
+ *
+ * @param concDepart
+ * @text Au début de chaque combat
+ * @desc La jauge part de là. -1 : elle garde celle d'avant.
+ * @default 5
+ *
+ * @param concEtats
+ * @text Ses états, du plus bas au plus haut
+ * @desc Posés sur elle en combat ; chacun décide par sa propre condition (sa note). Normal (62) est déjà à elle.
+ * @default 25, 24, 23, 22
+ *
+ * @param concPense
+ * @text Penser juste : +
+ * @type number
+ * @default 1
+ *
+ * @param concFocalise
+ * @text Focalisation : +
+ * @type number
+ * @default 3
+ *
+ * @param concGeste
+ * @text Le geste juste : +
+ * @type number
+ * @default 1
+ *
+ * @param concRate
+ * @text Un coup raté : −
+ * @type number
+ * @default 1
+ *
+ * @param concCoup
+ * @text Un gros coup encaissé : −
+ * @type number
+ * @default 2
+ *
+ * @param concCoupSeuil
+ * @text Un gros coup, c'est (% de ses PV max)
+ * @type number
+ * @default 15
+ *
+ * @param concVers
+ * @text En fin de tour, elle revient vers
+ * @desc D'un cran par tour (concRetour) : la tête en l'air revient d'elle-même.
+ * @type number
+ * @default 5
+ *
+ * @param concRetour
+ * @text De combien par tour
+ * @type number
+ * @default 1
+ *
+ * @param objetTombe
+ * @text Maladresse : un objet tombe (%)
+ * @desc Son état 24 le voulait (sa note ne pouvait pas le faire : « action » n'y existe pas). L'objet tombe et ne fait rien.
+ * @type number
+ * @default 50
+ *
+ * @param ondeDeChoc
+ * @text Maladresse : un coup raté fait trembler la terre (% de son ATQ)
+ * @desc Son état 24 le voulait (sa note ne le voyait jamais : elle ne tourne que sur un coup qui touche). Sur tous les ennemis. 0 : rien.
+ * @type number
+ * @default 10
+ *
+ * @param tient
+ * @text Elle tient
+ * @desc Un coup qui devrait la mettre à terre la laisse à 1 PV, une fois par combat ; une gêne de l'esprit ne la tient qu'un tour.
+ * @type boolean
+ * @default true
+ *
+ * @param etatsMentaux
+ * @text Les gênes de l'esprit (un tour sur elle)
+ * @default 7, 8, 9, 19, 60, 76, 135, 138, 139, 148, 279
+ *
+ * @param toursMentaux
+ * @text Combien de tours
+ * @type number
+ * @default 1
+ *
+ * @param prevoir
+ * @text Le coup d'avance
+ * @desc « 🧠 Prévoir » dans ses ordres : un plan pour le tour qui vient, qui part tout seul quand ce qu'elle a prévu arrive. Ne prend pas son tour.
+ * @type boolean
+ * @default true
+ *
+ * @param nomPrevoir
+ * @text Le nom de l'ordre
+ * @default 🧠 Prévoir
+ *
+ * @param prevoirSeuil
+ * @text Il faut une concentration d'au moins
+ * @type number
+ * @default 6
+ *
+ * @param prevoirCout
+ * @text Ce qu'un plan coûte (concentration)
+ * @type number
+ * @default 2
+ *
+ * @param prevoirForce
+ * @text « Elle le brise » : son coup ×
+ * @default 1.5
+ *
+ * @param prevoirSoin
+ * @text « Elle le relève » : PV rendus (% de ses PV max)
+ * @type number
+ * @default 25
+ *
+ * @param prevoirSeuilSoin
+ * @text « Elle le relève » : sous (% de PV)
+ * @type number
+ * @default 30
+ *
+ * @param brasDeFer
+ * @text Le bras de fer (le duo)
+ * @desc La compétence du duo Korrah + Vesper contre un élan. 0 : pas de bras de fer.
+ * @type skill
+ * @default 1334
+ *
+ * @param brasDeFerDefi
+ * @text Le défi (l'interaction)
+ * @desc Korrah défie Vesper : la table casse, les deux s'échauffent. Ses répliques se mettent dans LesInteractions.
+ * @type skill
+ * @default 1335
+ *
+ * @param brasDeFerPartenaire
+ * @text Avec qui
+ * @type actor
+ * @default 1
+ *
+ * @param brasDeFerChanceMin
+ * @text Contre un boss : chance au moins (%)
+ * @type number
+ * @default 20
+ *
+ * @param brasDeFerChanceMax
+ * @text Contre un boss : chance au plus (%)
+ * @type number
+ * @default 90
+ *
+ * @param defiTours
+ * @text Le défi : tours échauffées (ATQ +25 %)
+ * @type number
+ * @default 3
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  KORRAH — tout ce qui est à elle, au même endroit
@@ -672,6 +831,56 @@
  *  Aucune fiche n'est modifiée ; l'événement commun 6 reste tel quel.
  *  Pour un banc : MondeGele.actif(), MondeGele.retenu(b), MondeGele.estBoss(b),
  *  MondeGele._eteint = true coupe tout.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  Sa tête (v1.4)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  JOKO, le 2026-12-07 : « Pour finir avec korrah 🥹 », puis, sur les pistes
+ *  K-A, K-B, K-C, K-D : « Oui a tout mais bras de fer avec vesper juste », et
+ *  « Oui duo et une interactions aussi ». Son profil : « grande philosophe
+ *  (frapper juste ET penser juste). La plus RÉSISTANTE du groupe, physiquement
+ *  et mentalement — la deuxième plus forte (un bras de fer […] a déjà cassé une
+ *  table) et un GÉNIE incompris en stratégie. […] la tête en l'air poussée à
+ *  l'extrême […] Elle doit apprendre à se CONCENTRER. »
+ *
+ *  K-A  SA JAUGE VIT. La jauge de JOKO (variable 12, 1 à 10) et ses états
+ *       dormaient : aucun n'était posé sur elle, rien ne la bougeait en
+ *       combat. Elle repart de 5 à chaque combat ; Penser juste +1,
+ *       Focalisation +3, le geste juste +1 ; un coup raté −1, un gros coup
+ *       encaissé (15 % de ses PV) −2 ; en fin de tour, un cran vers 5. Ses
+ *       états, posés en combat, décident par leur propre condition :
+ *       1 Méditation Profonde (une action sur trois échoue), 2-3 Maladresse
+ *       (un objet tombe une fois sur deux, un coup raté fait trembler la
+ *       terre), 4-5 Distraite (−15 % de précision), 6-8 Normal, 9-10 Éveil du
+ *       Génie (un coup physique sur deux dévié). Ce que sa note de Maladresse
+ *       ne pouvait pas faire, ce plugin le fait ; le reste est sa note, telle
+ *       quelle. La jauge remplace les 15 % de la tête en l'air (K1) ; 🎯
+ *       Concentrée reste son coup sûr. Sa ligne : « 🎯 7 », et le nom de
+ *       l'état quand il n'est pas Normal.
+ *  K-C  ELLE TIENT. Un coup qui devrait la mettre à terre la laisse à 1 PV,
+ *       une fois par combat (« 💪 Elle tient ») ; une gêne de l'esprit
+ *       (confusion, sommeil, charme, terreur…) ne la tient qu'un tour.
+ *  K-B  LE COUP D'AVANCE. « 🧠 Prévoir », dans ses ordres avant la Garde : il
+ *       ne prend pas son tour, une fois par tour, à 6 de concentration ou plus,
+ *       et coûte 2. Un plan, pour le tour qui vient :
+ *         · « Si on frappe X, seiryu s'interpose » (le plus blessé ; sans
+ *           seiryu debout, c'est elle) ;
+ *         · « Si un ennemi se protège, elle le brise » (une Garde, un soin ou
+ *           un soutien sur lui ou les siens : elle le frappe ×1,5 et lui ôte
+ *           ses bonus — sans perdre son tour) ;
+ *         · « Si quelqu'un passe sous 30 %, elle le relève » (25 % de ses PV).
+ *       Ce qui n'est pas arrivé à la fin du tour est perdu.
+ *  K-D  LE BRAS DE FER. « Bras de fer » (1334), une attaque à deux de Korrah et
+ *       Vesper (le menu Combo) : sur un ennemi qui prend son élan, l'élan est
+ *       brisé ; sur la Charge d'un boss (⚡), leurs deux ATQ contre la sienne
+ *       (20 à 90 %), et gagné, il perd son élan (la rupture). Et l'interaction
+ *       « Défi : Bras de fer » (1335) : Korrah défie Vesper, la table casse,
+ *       les deux s'échauffent (ATQ +25 %, 3 tours), la gagnante prend 20 PT ;
+ *       une ligne de LesInteractions (Korrah → 1335 → Vesper) — ses répliques
+ *       sont vides : à JOKO.
+ *
+ *  Pour un banc : window.KorrahTete (conc, poser, plan, prevoir, plans,
+ *  peutPrevoir, chanceBrasDeFer, reglages, _eteint).
  */
 
 //#############################################################################
@@ -2011,7 +2220,10 @@
             }
         }
         // la tête en l'air est là tout le combat : on ne dit que quand elle est concentrée
-        if (T && T.de(k) && k.isStateAffected(T.etat)) { m.push({ t: '🎯 Concentrée', c: '#ffd84a' }); }
+        // v1.4 : sa jauge de concentration (« 🎯 7 · Distraite »), et son plan (« 🧠 brise ») — la section « Sa tête »
+        var tete4 = window.KorrahTete && KorrahTete.morceaux ? KorrahTete.morceaux(k) : null;
+        if (tete4) { tete4.forEach(function (x) { m.push(x); }); }
+        else if (T && T.de(k) && k.isStateAffected(T.etat)) { m.push({ t: '🎯 Concentrée', c: '#ffd84a' }); }
         var v = M ? M.posture(k) : '';
         if (v) {
             var g = M.geste || 3, f = Math.min(g, M.flux(k)), p = '';
@@ -2536,5 +2748,558 @@
         var reste = false;
         c.sprites.forEach(function (s) { s.opacity = Math.max(0, s.opacity - 255 / FONDU); if (s.opacity > 0) reste = true; });
         if (!reste) this.mondeGeleRetirer();
+    };
+})();
+
+//#############################################################################
+// Sa tête (v1.4) — sa jauge de concentration, elle tient, le coup d'avance, le bras de fer
+// JOKO, le 2026-12-07 : « Pour finir avec korrah 🥹 », « Oui a tout mais bras de fer avec vesper juste »,
+// « Oui duo et une interactions aussi ».
+//#############################################################################
+(function () {
+    'use strict';
+    var P = PluginManager.parameters('Korrah');
+    function nb(k, d) { var v = parseFloat(P[k]); return isNaN(v) ? d : v; }
+    function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
+    function liste(k, d) {
+        return String(P[k] === undefined || P[k] === '' ? d : P[k]).split(',')
+            .map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
+    }
+    var PORTEUSE = parseInt(P.acteurPorteuse || 2, 10), FAMILIER = parseInt(P.acteurFamilier || 6, 10);
+    var CONC = oui('concentration'), VAR = nb('concVariable', 12), DEPART = nb('concDepart', 5);
+    var ETATS = liste('concEtats', '25, 24, 23, 22');
+    var PENSE = nb('concPense', 1), FOCALISE = nb('concFocalise', 3), GESTE = nb('concGeste', 1);
+    var RATE = nb('concRate', 1), COUP = nb('concCoup', 2), COUP_SEUIL = nb('concCoupSeuil', 15) / 100;
+    var VERS = nb('concVers', 5), RETOUR = nb('concRetour', 1), MIN = 1, MAX = 10;
+    var MALADRESSE = 24;                                   // son état 24 : l'objet qui tombe, la terre qui tremble
+    var TOMBE = nb('objetTombe', 50) / 100, ONDE = nb('ondeDeChoc', 10) / 100;
+    var TIENT = oui('tient'), MENTAUX = liste('etatsMentaux', '7, 8, 9, 19, 60, 76, 135, 138, 139, 148, 279');
+    var TOURS_MENTAUX = Math.max(1, nb('toursMentaux', 1));
+    var PREVOIR = oui('prevoir'), NOM_PREVOIR = String(P.nomPrevoir || '🧠 Prévoir');
+    var SEUIL_PREVOIR = nb('prevoirSeuil', 6), COUT_PREVOIR = nb('prevoirCout', 2), FORCE_PREVOIR = nb('prevoirForce', 1.5);
+    var SOIN_PREVOIR = nb('prevoirSoin', 25) / 100, SEUIL_SOIN = nb('prevoirSeuilSoin', 30) / 100;
+    var BRAS = nb('brasDeFer', 1334), DEFI = nb('brasDeFerDefi', 1335), PARTENAIRE = nb('brasDeFerPartenaire', 1);
+    var CH_MIN = nb('brasDeFerChanceMin', 20) / 100, CH_MAX = nb('brasDeFerChanceMax', 90) / 100, DEFI_TOURS = nb('defiTours', 3);
+    var ETAT_ELAN = parseInt((PluginManager.parameters('LesInstincts') || {}).etatElan, 10) || 261;
+    var ETAT_CHARGE = parseInt((PluginManager.parameters('ScenesDeBoss') || {}).etatCharge, 10) || 207;
+    var SIGNE = { 25: '🌀', 24: '💥', 23: '💭', 62: '🎯', 22: '✦' };
+    var COULEUR = { 25: '#b090e0', 24: '#ffb070', 23: '#c0c0c0', 62: '#ffffff', 22: '#ffd84a' };
+    var OR = '#ffd84a', GRIS = '#a0a0a0', BLEU = '#9ad0ff';
+
+    window.KorrahTete = { _eteint: false };
+    var KT = window.KorrahTete;
+
+    //=========================================================================
+    // OUTILS
+    //=========================================================================
+    function on() { return !KT._eteint; }
+    function enCombat() { return !!($gameParty && $gameParty.inBattle()); }
+    function tour() { return $gameTroop ? $gameTroop.turnCount() : 0; }
+    function estActeur(b, id) { return !!(b && b.isActor && b.isActor() && b.actorId() === id); }
+    function estElle(b) { return estActeur(b, PORTEUSE); }
+    function elle() { return $gameActors ? $gameActors.actor(PORTEUSE) : null; }
+    function auCombat(a) { return !!(a && $gameParty && $gameParty.battleMembers().indexOf(a) >= 0); }
+    function seiryu() { var s = $gameActors ? $gameActors.actor(FAMILIER) : null; return s && auCombat(s) && s.isAlive() && s.canMove() ? s : null; }
+    function ennemi(b) { return !!(b && b.isEnemy && b.isEnemy()); }
+    function journal(txt) {
+        var w = SceneManager._scene && SceneManager._scene._logWindow;
+        if (w) { w.push('addText', txt); w.push('wait'); }
+    }
+    function annonce(b, texte, couleur) {
+        if (b && window.CombatTactique && CombatTactique.annoncer) { CombatTactique.annoncer(b, texte, couleur || BLEU); }
+    }
+    function son(nom, vol, ton) { if (nom) { AudioManager.playSe({ name: nom, volume: vol || 90, pitch: ton || 100, pan: 0 }); } }
+    function pct(x) { return Math.round(x * 100) + ' %'; }
+
+    //=========================================================================
+    // K-A · SA JAUGE VIT
+    //=========================================================================
+    function jaugeOn() { return CONC && on(); }
+    function conc() { return $gameVariables ? $gameVariables.value(VAR) : 0; }
+    /** L'état de sa jauge (25, 24, 23, 62, 22), d'après leurs propres conditions. */
+    function bande(k) {
+        k = k || elle();
+        if (!k) { return 0; }
+        var ids = [25, 24, 23, 62, 22];
+        for (var i = 0; i < ids.length; i++) {
+            if ($dataStates[ids[i]] && k.meetPassiveStateCondition && k.meetPassiveStateCondition(ids[i])) { return ids[i]; }
+        }
+        return 0;
+    }
+    function nomBande(id) { var s = $dataStates[id]; return s ? String(s.name) : ''; }
+    function poser(n, pourquoi, sansAnnonce) {
+        if (!$gameVariables) { return 0; }
+        var k = elle(), avant = bande(k), v = Math.max(MIN, Math.min(MAX, Math.round(n)));
+        $gameVariables.setValue(VAR, v);
+        if (k) { k._passiveStatesRaw = undefined; }
+        var apres = bande(k);
+        if (!sansAnnonce && k && enCombat() && auCombat(k) && apres && apres !== avant) {
+            annonce(k, (SIGNE[apres] || '🎯') + ' ' + nomBande(apres), COULEUR[apres]);
+            journal('\\C[14]' + (SIGNE[apres] || '🎯') + ' Korrah : ' + nomBande(apres) + (pourquoi ? ' (' + pourquoi + ')' : '') + '.\\C[0]');
+        }
+        return v;
+    }
+    function bouger(d, pourquoi) {
+        var k = elle();
+        if (!jaugeOn() || !d || !enCombat() || !auCombat(k)) { return conc(); }
+        return poser(conc() + d, pourquoi);
+    }
+    KT.conc = conc;
+    KT.poser = poser;
+    KT.bouger = bouger;
+    KT.bande = function () { return bande(); };
+
+    // ses états : posés sur elle en combat, chacun décide par sa propre condition (sa note)
+    var _passifs = Game_Actor.prototype.passiveStatesRaw;
+    Game_Actor.prototype.passiveStatesRaw = function () {
+        var r = _passifs.call(this);
+        if (!jaugeOn() || !estElle(this) || !enCombat() || r._tete) { return r; }
+        var moi = this;
+        var plus = ETATS.filter(function (id) { return $dataStates[id] && r.indexOf(id) < 0 && moi.meetPassiveStateCondition(id); });
+        r = r.concat(plus); r._tete = true;
+        this._passiveStatesRaw = r;
+        return r;
+    };
+
+    // La tête en l'air (LeMouvement) : la jauge remplace ses 15 % ; ce qui la concentre la fait monter.
+    var _boot = Scene_Boot.prototype.start;
+    Scene_Boot.prototype.start = function () {
+        _boot.apply(this, arguments);
+        var M = window.LeMouvement;
+        if (!M || KT._branche) { return; }
+        KT._branche = true;
+        if (M.tete) { M.tete.rateDe = function (b, r) { return jaugeOn() ? 0 : r; }; }
+        (M.ecoute = M.ecoute || []).push(function (quoi, b) {
+            if (!estElle(b)) { return; }
+            if (quoi === 'pense') { bouger(PENSE, 'penser juste'); }
+            else if (quoi === 'focalise') { bouger(FOCALISE, 'Focalisation'); }
+            else if (quoi === 'geste') { bouger(GESTE, 'le geste juste'); }
+        });
+    };
+
+    // Le début de chaque combat : elle repart de 5 ; ses états sont relus.
+    var _setup = BattleManager.setup;
+    BattleManager.setup = function () {
+        _setup.apply(this, arguments);
+        var k = elle();
+        if (k) { k._passiveStatesRaw = undefined; k._aTenu = false; k._planBrise = null; }
+        if ($gameTroop) { $gameTroop._planKorrah = null; }
+        if (jaugeOn() && DEPART >= MIN) { poser(DEPART, '', true); }
+    };
+    var _finCombat = BattleManager.endBattle;
+    BattleManager.endBattle = function (result) {
+        _finCombat.apply(this, arguments);
+        var k = elle(); if (k) { k._passiveStatesRaw = undefined; }
+    };
+
+    // Un coup raté : −1 (une fois par action). En Maladresse, la terre tremble (sa note le voulait).
+    var _applique = Game_Action.prototype.apply;
+    Game_Action.prototype.apply = function (target) {
+        _applique.call(this, target);
+        var u = this.subject(), it = this.item(), r = target && target.result();
+        if (!on() || !enCombat() || !it) { return; }
+        if (jaugeOn() && estElle(u) && ennemi(target) && r && r.used && (r.missed || r.evaded) && !this._tombe && !this._concRateVu) {
+            this._concRateVu = true;
+            if (ONDE > 0 && u.isStateAffected(MALADRESSE) && this.isPhysical()) { u._ondeAFaire = true; }
+            bouger(-RATE, 'un coup raté');
+        }
+        // K-B : le plan « elle le brise » — son coup ôte ses bonus
+        if (estElle(u) && u._planBrise === target && this._forcing && r && r.isHit()) {
+            for (var i = 0; i < 8; i++) { if (target._buffs && target._buffs[i] > 0) { target.removeBuff(i); } }
+            if (target.isStateAffected(2)) { target.removeState(2); }
+            annonce(target, '🧠 Brisé', OR);
+        }
+        // K-D : le bras de fer, et le défi
+        if (it.id === BRAS && DataManager.isSkill(it) && ennemi(target) && r && r.isHit()) { brasDeFer(target); }
+        if (it.id === DEFI && DataManager.isSkill(it) && estElle(u)) { defi(u, target); }
+    };
+    function onde(k) {
+        var deg = Math.max(1, Math.floor(k.atk * ONDE)), touches = 0;
+        $gameTroop.aliveMembers().forEach(function (e) {
+            e.clearResult(); e.gainHp(-deg); touches++;
+            try { e.startDamagePopup(); } catch (x) { }
+            if (e.isDead()) { e.performCollapse(); }
+            e.clearResult();
+        });
+        if (touches) {
+            $gameScreen.startShake(5, 5, 20);
+            annonce(k, '💥 La terre tremble · ' + deg, '#ffb070');
+            journal('\\C[2]💥 Korrah rate, et la terre tremble : ' + deg + ' à chaque ennemi.\\C[0]');
+        }
+    }
+    // Un gros coup encaissé : −2. Et K-C : elle tient.
+    var _degatsPV = Game_Action.prototype.executeHpDamage;
+    Game_Action.prototype.executeHpDamage = function (target, value) {
+        var tient = false, s = this.subject();
+        if (on() && TIENT && enCombat() && estElle(target) && s && s !== target && value > 0 && target.hp > 1
+            && value >= target.hp && !target._aTenu) {
+            value = target.hp - 1; target._aTenu = true; tient = true;
+        }
+        _degatsPV.call(this, target, value);
+        if (tient) {
+            annonce(target, '💪 Elle tient', OR);
+            journal('\\C[17]💪 Korrah tient debout.\\C[0]');
+            $gameScreen.startShake(3, 6, 12);
+        }
+        if (jaugeOn() && enCombat() && estElle(target) && ennemi(s) && value >= target.mhp * COUP_SEUIL && !this._concCoupVu) {
+            this._concCoupVu = true;
+            bouger(-COUP, 'un gros coup');
+        }
+    };
+    // Sa note de Maladresse ne pouvait pas marcher (« action » n'existe pas au début d'une action, et son
+    // tremblement ne tournait que sur un coup qui touche) : ce plugin le fait, sa note se tait là.
+    var _evalBattler = Game_Battler.prototype.customEffectEval;
+    if (_evalBattler) {
+        Game_Battler.prototype.customEffectEval = function (stateId, type) {
+            if (jaugeOn() && stateId === MALADRESSE && type === 'actionStartState') { return; }
+            return _evalBattler.apply(this, arguments);
+        };
+    }
+    var _evalAction = Game_Action.prototype.customEffectEval;
+    if (_evalAction) {
+        Game_Action.prototype.customEffectEval = function (target, stateId, type, side, value) {
+            if (jaugeOn() && stateId === MALADRESSE && type === 'establishState') { return value; }
+            return _evalAction.apply(this, arguments);
+        };
+    }
+    // L'objet qui tombe : une fois sur deux en Maladresse, il ne fait rien (il est perdu).
+    var _debutAction = BattleManager.startAction;
+    BattleManager.startAction = function () {
+        var s = this._subject, a = s && s.currentAction && s.currentAction();
+        if (jaugeOn() && enCombat() && estElle(s) && a && a.isItem() && s.isStateAffected(MALADRESSE) && Math.random() < TOMBE) {
+            a._tombe = true;
+            annonce(s, '💥 L\'objet lui glisse des mains', '#ffb070');
+            journal('\\C[2]💥 L\'objet glisse des mains de Korrah.\\C[0]');
+            son('Break', 80);
+        }
+        if (s && ennemi(s)) { s._seProtege = !!(a && a.item() && (a.isGuard() || a.isForFriend())); }
+        _debutAction.apply(this, arguments);
+    };
+    var _touche = Game_Action.prototype.itemHit;
+    Game_Action.prototype.itemHit = function (target) {
+        if (this._tombe) { return 0; }
+        return _touche.call(this, target);
+    };
+    var _forceDegats = Game_Action.prototype.makeDamageValue;
+    Game_Action.prototype.makeDamageValue = function (target, critical) {
+        var v = _forceDegats.call(this, target, critical), u = this.subject();
+        if (v > 0 && this._forcing && estElle(u) && u._planBrise === target) { v = Math.round(v * FORCE_PREVOIR); }
+        return v;
+    };
+
+    // Ses messages (sa note les écrit dans le journal, muet en vue de côté) flottent au-dessus d'elle.
+    var _ligneJournal = Window_BattleLog.prototype.addText;
+    Window_BattleLog.prototype.addText = function (text) {
+        _ligneJournal.apply(this, arguments);
+        if (!on() || !enCombat()) { return; }
+        var t = String(text || ''), k = elle();
+        if (/Korrah/.test(t) && /dévie le coup/.test(t)) { annonce(k, '✦ Elle dévie le coup', OR); }
+        else if (/Korrah/.test(t) && /tête ailleurs/.test(t)) { annonce(k, '🌀 La tête ailleurs… rien', '#b090e0'); }
+    };
+
+    //=========================================================================
+    // K-C · ELLE TIENT — une gêne de l'esprit ne la tient qu'un tour
+    //=========================================================================
+    var _ajoute = Game_Battler.prototype.addState;
+    Game_Battler.prototype.addState = function (stateId) {
+        var avant = this.isStateAffected(stateId);
+        _ajoute.apply(this, arguments);
+        if (!on() || !TIENT || avant || !enCombat() || !estElle(this) || MENTAUX.indexOf(stateId) < 0) { return; }
+        if (!this.isStateAffected(stateId) || !this._stateTurns || this._stateTurns[stateId] === undefined) { return; }
+        if (this._stateTurns[stateId] > TOURS_MENTAUX) {
+            this._stateTurns[stateId] = TOURS_MENTAUX;
+            annonce(this, '💪 ' + TOURS_MENTAUX + ' tour, pas plus', OR);
+        }
+    };
+
+    //=========================================================================
+    // K-B · LE COUP D'AVANCE
+    //=========================================================================
+    function montrerPrevoir(a) { return PREVOIR && jaugeOn() && enCombat() && estElle(a); }
+    function planDuTour() { var p = $gameTroop && $gameTroop._planKorrah; return p && p.tour === tour() + 1 && !p.fini ? p : null; }
+    function planActif(genre) {
+        var p = $gameTroop && $gameTroop._planKorrah;
+        return p && !p.fini && p.k === genre && p.tour === tour() ? p : null;
+    }
+    function peutPrevoir(a) { return montrerPrevoir(a) && !planDuTour() && a.canMove() && conc() >= SEUIL_PREVOIR; }
+    function plans() {
+        var k = elle(), s = seiryu(), prot = s || k, r = [];
+        if (!k) { return r; }
+        var pr = $gameParty.battleMembers().filter(function (a) { return a.isAlive() && a !== prot && a.actorId() !== FAMILIER; })
+            .sort(function (x, y) { return x.hpRate() - y.hpRate(); })[0];
+        if (pr) {
+            r.push({ k: 'devant', protege: pr, protecteur: prot, court: 'devant ' + pr.name(),
+                     nom: 'Si on frappe ' + pr.name() + ', ' + (s ? s.name() + ' s\'interpose' : 'elle s\'interpose'),
+                     aide: 'Le premier coup ennemi sur ' + pr.name() + ' ce tour-ci, c\'est ' + prot.name() + ' qui le prend.' });
+        }
+        r.push({ k: 'brise', court: 'brise', nom: 'Si un ennemi se protège, elle le brise',
+                 aide: 'Une Garde, un soin, un soutien ennemi : elle le frappe aussitôt (×' + String(FORCE_PREVOIR).replace('.', ',') + ') et lui ôte ses bonus, sans perdre son tour.' });
+        r.push({ k: 'soin', court: 'relève', nom: 'Si quelqu\'un passe sous ' + pct(SEUIL_SOIN) + ', elle le relève',
+                 aide: 'Le premier allié qui passe sous ' + pct(SEUIL_SOIN) + ' de ses PV reprend ' + pct(SOIN_PREVOIR) + ' de ses PV max.' });
+        return r;
+    }
+    function prevoir(genre) {
+        var k = elle(), b = plans().filter(function (x) { return x.k === genre; })[0];
+        if (!k || !b || !peutPrevoir(k)) { return false; }
+        poser(conc() - COUT_PREVOIR, 'un plan');
+        $gameTroop._planKorrah = { tour: tour() + 1, k: genre, nom: b.nom, court: b.court, protege: b.protege || null,
+                                   protecteur: b.protecteur || null, fini: false, fait: false };
+        annonce(k, '🧠 ' + b.court, OR);
+        journal('\\C[17]🧠 Korrah prévoit : « ' + b.nom + ' ».\\C[0]');
+        son('Book1', 60, 120);
+        return true;
+    }
+    function tenir(p, qui, texte) {
+        p.fini = true; p.fait = true;
+        annonce(elle() || qui, '🧠 Comme prévu', OR);
+        if (texte) { journal('\\C[17]🧠 ' + texte + '\\C[0]'); }
+        son('Skill2', 70, 120);
+    }
+    // « devant » : le premier coup sur lui est pris par seiryu (ou elle)
+    var _substitut = BattleManager.applySubstitute;
+    BattleManager.applySubstitute = function (target) {
+        var p = planActif('devant'), act = this._action;
+        if (on() && p && target === p.protege && p.protecteur && p.protecteur !== target && p.protecteur.isAlive() && p.protecteur.canMove()
+            && act && act.subject() && ennemi(act.subject()) && act.isForOne()) {
+            tenir(p, p.protecteur, p.protecteur.name() + ' s\'interpose devant ' + target.name() + '.');
+            if (this._logWindow) { this._logWindow.displaySubstitute(p.protecteur, target); }
+            annonce(p.protecteur, '🛡 Devant ' + target.name(), BLEU);
+            return p.protecteur;
+        }
+        return _substitut.call(this, target);
+    };
+    // « brise » : quand l'ennemi a fini de se protéger, elle le frappe
+    var _tousFinis = Game_Battler.prototype.onAllActionsEnd;
+    Game_Battler.prototype.onAllActionsEnd = function () {
+        _tousFinis.apply(this, arguments);
+        if (!on() || !enCombat() || !ennemi(this) || !this._seProtege) { return; }
+        this._seProtege = false;
+        var p = planActif('brise'), k = elle();
+        if (!p || !k || !auCombat(k) || !k.isAlive() || !k.canMove() || !this.isAlive() || !window.Interactions) { return; }
+        tenir(p, k, 'Korrah l\'avait vu venir : elle brise ' + this.name() + '.');
+        k._planBrise = this;
+        Interactions.forcer(k, k.attackSkillId(), this.index());
+    };
+    // « relève » : après chaque action, le premier allié sous le seuil
+    var _finAction = BattleManager.endAction;
+    BattleManager.endAction = function () {
+        var s = this._subject;
+        _finAction.apply(this, arguments);
+        if (!on() || !enCombat()) { return; }
+        var k = elle();
+        if (k && k._ondeAFaire) { k._ondeAFaire = false; onde(k); }
+        var p = planActif('soin');
+        if (!p || !k || !auCombat(k) || !k.isAlive() || !k.canMove()) { return; }
+        var x = $gameParty.battleMembers().filter(function (a) { return a.isAlive() && a.hpRate() < SEUIL_SOIN; })
+            .sort(function (a, b) { return a.hpRate() - b.hpRate(); })[0];
+        if (!x) { return; }
+        var n = Math.max(1, Math.floor(x.mhp * SOIN_PREVOIR));
+        x.clearResult(); x.gainHp(n);
+        try { x.startDamagePopup(); } catch (e) { }
+        x.clearResult();
+        tenir(p, k, 'Korrah relève ' + x.name() + ' (+' + n + ' PV).');
+        annonce(x, '✚ +' + n, '#a0ffa0');
+    };
+    // La fin du tour : un plan qui n'a pas servi est perdu ; sa tête revient vers 5.
+    var _finTour = BattleManager.endTurn;
+    BattleManager.endTurn = function () {
+        _finTour.apply(this, arguments);
+        if (!on() || !enCombat()) { return; }
+        var p = $gameTroop._planKorrah, k = elle();
+        if (p && !p.fini && tour() >= p.tour) {
+            p.fini = true;
+            if (k && auCombat(k) && k.isAlive()) { annonce(k, '🧠 Le plan n\'a pas servi', GRIS); }
+        }
+        if (k) { k._planBrise = null; }
+        // YEP rappelle endTurn plusieurs fois pour un même tour : un cran par tour, pas plus
+        if ($gameTroop._concTour === tour()) { return; }
+        $gameTroop._concTour = tour();
+        if (jaugeOn() && k && auCombat(k) && k.isAlive() && RETOUR > 0) {
+            var c = conc();
+            if (c < VERS) { poser(Math.min(VERS, c + RETOUR), 'elle revient'); }
+            else if (c > VERS) { poser(Math.max(VERS, c - RETOUR), 'elle revient'); }
+        }
+    };
+
+    // L'ordre, avant la Garde (comme le Pari de ludwing)
+    function nomOrdre() {
+        var p = planDuTour();
+        if (p) { return '🧠 ' + p.court; }
+        return conc() < SEUIL_PREVOIR ? NOM_PREVOIR + ' · 🎯' + SEUIL_PREVOIR : NOM_PREVOIR;
+    }
+    var _ordreGarde = Window_ActorCommand.prototype.addGuardCommand;
+    Window_ActorCommand.prototype.addGuardCommand = function () {
+        var a = this._actor;
+        if (a && montrerPrevoir(a)) { this.addCommand(nomOrdre(), 'prevoirKorrah', peutPrevoir(a)); }
+        _ordreGarde.call(this);
+    };
+    var _ordres = Scene_Battle.prototype.createActorCommandWindow;
+    Scene_Battle.prototype.createActorCommandWindow = function () {
+        _ordres.call(this);
+        this._actorCommandWindow.setHandler('prevoirKorrah', this.commandePrevoir.bind(this));
+    };
+    function Window_Prevoir() { this.initialize.apply(this, arguments); }
+    Window_Prevoir.prototype = Object.create(Window_Command.prototype);
+    Window_Prevoir.prototype.constructor = Window_Prevoir;
+    Window_Prevoir.prototype.windowWidth = function () { return 560; };
+    Window_Prevoir.prototype.numVisibleRows = function () { return Math.max(1, Math.min(3, this.maxItems())); };
+    Window_Prevoir.prototype.standardBackOpacity = function () { return 255; };
+    Window_Prevoir.prototype.makeCommandList = function () {
+        var moi = this;
+        plans().forEach(function (b) { moi.addCommand(b.nom, 'plan', true, b); });
+    };
+    Window_Prevoir.prototype.drawItem = function (index) {
+        var r = this.itemRectForText(index);
+        this.resetTextColor();
+        this.drawText('🧠 ' + this.commandName(index), r.x, r.y, r.width);
+    };
+    Window_Prevoir.prototype.ouvrir = function () {
+        this.refresh();
+        this.height = this.fittingHeight(this.numVisibleRows());
+        this.createContents(); this.refresh();
+        var h = this._helpWindow;
+        this.x = (Graphics.boxWidth - this.width) / 2;
+        this.y = h ? h.y + h.height + 8 : (Graphics.boxHeight - this.height) / 2;
+        this.select(0); this.show(); this.open(); this.activate();
+    };
+    Window_Prevoir.prototype.updateHelp = function () {
+        var h = this._helpWindow, b = this.currentExt();
+        if (!h || !b) { return; }
+        h.setText(b.aide + '\n🎯 ' + conc() + ' → ' + Math.max(MIN, conc() - COUT_PREVOIR) +
+            ' · pour le tour qui vient · ne prend pas son tour');
+    };
+    Scene_Battle.prototype.commandePrevoir = function () {
+        var a = BattleManager.actor(), w = this._fenetrePrevoir;
+        if (!a || !w || !peutPrevoir(a)) { this._actorCommandWindow.activate(); return; }
+        this._actorCommandWindow.deactivate();
+        w.ouvrir();
+        this._helpWindow.show(); w.updateHelp();
+    };
+    Scene_Battle.prototype.prevoirOk = function () {
+        var w = this._fenetrePrevoir, b = w.currentExt();
+        if (b) { prevoir(b.k); }
+        this.prevoirFin();
+    };
+    Scene_Battle.prototype.prevoirFin = function () {
+        var w = this._fenetrePrevoir, c = this._actorCommandWindow, i = c.index();
+        w.deactivate(); w.hide(); w.close(); this._helpWindow.hide();
+        c.refresh(); c.select(Math.max(0, Math.min(i, c.maxItems() - 1))); c.activate();
+        if (!BattleManager.actor()) { c.deactivate(); }
+    };
+    var _fenetres = Scene_Battle.prototype.createAllWindows;
+    Scene_Battle.prototype.createAllWindows = function () {
+        _fenetres.call(this);
+        var w = this._fenetrePrevoir = new Window_Prevoir(0, 0);
+        w.setHandler('plan', this.prevoirOk.bind(this));
+        w.setHandler('cancel', this.prevoirFin.bind(this));
+        w.setHelpWindow(this._helpWindow);
+        w.deactivate(); w.hide();
+        this.addWindow(w);
+    };
+    // Tant qu'elle prévoit, c'est la fenêtre de saisie (sinon MV rouvre les ordres derrière : CLAUDE.md §7).
+    var _saisieActive = Scene_Battle.prototype.isAnyInputWindowActive;
+    Scene_Battle.prototype.isAnyInputWindowActive = function () {
+        return !!(this._fenetrePrevoir && this._fenetrePrevoir.active) || _saisieActive.call(this);
+    };
+
+    //=========================================================================
+    // K-D · LE BRAS DE FER — avec Vesper
+    //=========================================================================
+    function partenaire() { var v = $gameActors ? $gameActors.actor(PARTENAIRE) : null; return v && auCombat(v) && v.isAlive() ? v : null; }
+    function chanceBras(e) {
+        var k = elle(), v = $gameActors ? $gameActors.actor(PARTENAIRE) : null;
+        var deux = (k ? k.atk : 0) + (v ? v.atk : 0);
+        if (!e || deux <= 0) { return CH_MIN; }
+        return Math.max(CH_MIN, Math.min(CH_MAX, deux / (deux + e.atk)));
+    }
+    function brasDeFer(e) {
+        if (!on() || !e || !e.isAlive()) { return; }
+        if (e.isStateAffected(ETAT_ELAN)) {
+            e.removeState(ETAT_ELAN);
+            annonce(e, '💪 Bras de fer · élan brisé', OR);
+            journal('\\C[17]💪 Korrah et Vesper lui tiennent tête : ' + e.name() + ' perd son élan.\\C[0]');
+            son('Break', 80, 90);
+            return;
+        }
+        var MB = window.MecaBoss;
+        if (e.isStateAffected(ETAT_CHARGE) && MB && MB.rompre) {
+            if (MB.secable && !MB.secable(e)) { annonce(e, '💪 Il ne plie pas', GRIS); return; }
+            var c = chanceBras(e);
+            if (Math.random() < c) { MB.rompre(e, 'le bras de fer de Korrah et Vesper'); annonce(e, '💪 Bras de fer gagné', OR); }
+            else { annonce(e, '💪 Il tient · ' + pct(c), GRIS); }
+        }
+    }
+    function defi(k, v) {
+        if (!estActeur(v, PARTENAIRE)) { annonce(k, '💪 Seule Vesper relève le défi', GRIS); return; }
+        var fk = k.atk * (0.75 + Math.random() * 0.5), fv = v.atk * (0.75 + Math.random() * 0.5), g = fk >= fv ? k : v;
+        [k, v].forEach(function (x) { x.addBuff(2, DEFI_TOURS); });
+        g.gainTp(20);
+        $gameScreen.startShake(6, 7, 18);
+        son('Break', 90, 100);
+        annonce(k, '💥 La table casse !', OR);
+        annonce(g, '💪 ' + g.name() + ' gagne · +20 PT', OR);
+        journal('\\C[17]💪 Korrah défie Vesper au bras de fer : la table casse, ' + g.name() + ' gagne.\\C[0]');
+    }
+    // au choix de la cible : ce que le bras de fer fera
+    var _dessineCible = Window_Help.prototype.drawBattler;
+    Window_Help.prototype.drawBattler = function (battler) {
+        _dessineCible.call(this, battler);
+        if (!on() || !battler || !enCombat() || !ennemi(battler)) { return; }
+        var action = BattleManager.inputtingAction && BattleManager.inputtingAction(), it = action && action.item();
+        if (!it || it.id !== BRAS || !DataManager.isSkill(it)) { return; }
+        var t = '';
+        if (battler.isStateAffected(ETAT_ELAN)) { t = '💪 Élan · brisé à coup sûr'; }
+        else if (battler.isStateAffected(ETAT_CHARGE)) {
+            t = window.MecaBoss && MecaBoss.secable && !MecaBoss.secable(battler) ? '💪 Son élan ne se brise pas' : '💪 Bras de fer · ' + pct(chanceBras(battler));
+        }
+        if (!t) { return; }
+        this.contents.fontSize = 18;
+        this.changeTextColor(OR);
+        this.drawText(t, 4, this.contents.height - this.lineHeight(), this.contents.width / 2);
+        this.resetFontSettings();
+    };
+    // Une partie déjà commencée : les deux techniques arrivent au premier combat.
+    var _debutCombat = BattleManager.startBattle;
+    BattleManager.startBattle = function () {
+        var k = elle(), v = $gameActors ? $gameActors.actor(PARTENAIRE) : null;
+        if (on() && k && auCombat(k)) {
+            if ($dataSkills[BRAS]) {
+                [k, v].forEach(function (x) { if (x && !x.isLearnedSkill(BRAS)) { x.learnSkill(BRAS); } });
+            }
+            if ($dataSkills[DEFI] && !k.isLearnedSkill(DEFI)) { k.learnSkill(DEFI); }
+        }
+        _debutCombat.apply(this, arguments);
+    };
+
+    //=========================================================================
+    // À L'ÉCRAN — sa ligne (Window_Korrah, plus haut, les lit)
+    //=========================================================================
+    KT.morceaux = function (k) {
+        if (!on() || !k) { return null; }
+        var r = [], T = window.LeMouvement && LeMouvement.tete;
+        var sur = !!(T && T.de(k) && k.isStateAffected(T.etat));
+        if (jaugeOn()) {
+            var b = bande(k), t = '🎯 ' + conc();
+            if (b && b !== 62) { t += ' · ' + nomBande(b); }
+            if (sur) { t += ' · sûr'; }
+            r.push({ t: t, c: sur ? OR : (COULEUR[b] || '#ffffff') });
+        } else if (sur) { r.push({ t: '🎯 Concentrée', c: OR }); }
+        var p = planDuTour() || ($gameTroop && $gameTroop._planKorrah && !$gameTroop._planKorrah.fini && $gameTroop._planKorrah.tour === tour() ? $gameTroop._planKorrah : null);
+        if (p) { r.push({ t: '🧠 ' + p.court, c: OR }); }
+        return r;
+    };
+
+    // Pour les bancs
+    KT.plans = function () { return plans().map(function (b) { return { k: b.k, nom: b.nom, court: b.court }; }); };
+    KT.prevoir = prevoir;
+    KT.plan = function () { return $gameTroop ? $gameTroop._planKorrah || null : null; };
+    KT.peutPrevoir = function () { var k = elle(); return k ? peutPrevoir(k) : false; };
+    KT.chanceBrasDeFer = chanceBras;
+    KT.Window_Prevoir = Window_Prevoir;
+    KT.reglages = function () {
+        return { variable: VAR, depart: DEPART, etats: ETATS, pense: PENSE, focalise: FOCALISE, geste: GESTE, rate: RATE, coup: COUP,
+                 coupSeuil: COUP_SEUIL, vers: VERS, retour: RETOUR, tombe: TOMBE, onde: ONDE, mentaux: MENTAUX, toursMentaux: TOURS_MENTAUX,
+                 seuilPrevoir: SEUIL_PREVOIR, coutPrevoir: COUT_PREVOIR, forcePrevoir: FORCE_PREVOIR, soinPrevoir: SOIN_PREVOIR,
+                 seuilSoin: SEUIL_SOIN, bras: BRAS, defi: DEFI, partenaire: PARTENAIRE, defiTours: DEFI_TOURS, elan: ETAT_ELAN, charge: ETAT_CHARGE };
     };
 })();

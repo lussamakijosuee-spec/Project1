@@ -21,6 +21,10 @@
  *      concentration, le mouvement d'après, si ;
  *   5. ni Vesper ni un ennemi ne sont concernés.
  *
+ * Depuis Korrah.js v1.4 (2026-12-07, « Sa tête »), sa jauge de concentration remplace
+ * les 15 % : ce banc vérifie la règle K1 seule (KorrahTete._eteint), la jauge a son
+ * banc (la_tete_de_korrah).
+ *
  *   node <scratchpad>/serveur_bancs.js . 8899   (ou npx http-server -p 8899 -c-1 .)
  *   cmd /c start "" /b /wait /low /affinity 3 node bancs/navigateur/la_tete_en_lair.js
  */
@@ -52,6 +56,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     var r = await page.evaluate(function () {
         SceneManager._scene.update = function () { };
         BattleManager._phase = 'turn';
+        if (window.KorrahTete) { KorrahTete._eteint = true; }   // la règle K1 seule : la jauge a son banc
         var o = {}, CONC = 258, hasard = Math.random;
         var ves = $gameActors.actor(1), kor = $gameActors.actor(2);
         var e = $gameTroop.members()[0];

@@ -24,6 +24,9 @@
  *   ⑥ aucune erreur dans la page.
  *
  *   node bancs/navigateur/la_ligne_de_korrah.js        (lance son propre serveur)
+ * Depuis Korrah.js v1.4 (2026-12-07, « Sa tête »), sa ligne dit aussi sa jauge
+ * (« 🎯 5 · Distraite ») : ce banc vérifie la ligne de la v1.3 (KorrahTete._eteint) ;
+ * la jauge a son banc (la_tete_de_korrah ⑦).
  */
 'use strict';
 var { chromium } = require('playwright');
@@ -58,7 +61,8 @@ var serveur = http.createServer(function (req, res) {
 
         await page.evaluate(function () { SceneManager.goto(Scene_Map); });
         await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Map && SceneManager.isCurrentSceneStarted(); }, null, { timeout: 120000 });
-        await page.evaluate(function () { $gameParty.members().forEach(function (a) { a.recoverAll(); }); BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle); });
+        await page.evaluate(function () { if (window.KorrahTete) { KorrahTete._eteint = true; }   // la ligne de la v1.3 : sa jauge (v1.4) a son banc, la_tete_de_korrah
+            $gameParty.members().forEach(function (a) { a.recoverAll(); }); BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle); });
         await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Battle && SceneManager.isCurrentSceneStarted() && BattleManager._phase === 'input'; }, null, { timeout: 120000 });
 
         var r = await page.evaluate(function () {
