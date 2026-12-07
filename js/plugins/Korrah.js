@@ -878,7 +878,7 @@
  *       « Défi : Bras de fer » (1335) : Korrah défie Vesper, la table casse,
  *       les deux s'échauffent (ATQ +25 %, 3 tours), la gagnante prend 20 PT ;
  *       une ligne de LesInteractions (Korrah → 1335 → Vesper) — ses répliques
- *       sont vides : à JOKO.
+ *       (« imagine un dialogue », JOKO) : dans le gestionnaire, à réécrire.
  *
  *  Pour un banc : window.KorrahTete (conc, poser, plan, prevoir, plans,
  *  peutPrevoir, chanceBrasDeFer, reglages, _eteint).
