@@ -1182,7 +1182,9 @@ un événement de la troupe, une image qui charge), **le jeu rame** (deux second
 en moyenne). Où : `mouchard.txt` dans le dossier du jeu sur PC, et **Maj+F7** partout (en ligne aussi ; gardé dans le navigateur) — F7 seul reste
 l'atelier de test. `Mouchard.gels()`, `vider()`, `ipsMin`, `_eteint`. Mesuré en le faisant, non choisi : le cache d'images (20 Mpx) recharge 56 images en
 deux combats ; redessiner la fenêtre d'état à chaque image d'une jauge qui glisse (VisualOverhaul, VisualMaxEX2) fait la moitié du calcul d'un combat.
-Banc : `navigateur/les_gels.js` (21 contrôles, son propre serveur ; à ~10 images/s, il attend aussi les images, pas seulement les secondes).
+**Une chute n'est pas un gel** (`LeMouchard.js` v1.2, 2026-12-07) : « RIEN NE BOUGE 3.4 s · troupe 21 · tour 21 · Korrah · Valse des Positions · attend « effect » » dans son
+`mouchard.txt`, c'était la chute de Kevératus (MV fait durer celle d'un boss autant d'images que son image est haute : 262, 4,4 s, moins le chiffre du coup) ;
+l'effet d'un combattant (chute, clignotement, apparition) compte maintenant comme ce qui bouge. Banc : `navigateur/les_gels.js` (23 contrôles, son propre serveur ; à ~10 images/s, il attend aussi les images, pas seulement les secondes ; une chute de boss pas notée, et sans compter l'effet, notée).
 **Une page « Moment » ne fige plus** (`CombatFluide.js` v1.2, 2026-12-05 ; JOKO, contre ordo à 47 % : *« C'est figé et d'ailleurs c'est un fait la même que
 ta fais pour les autres sur ludwing »* — lu : le même piège que la troupe 831 d'Ardélia ; « sur ludwing » reste à préciser). Dans MV, une page de troupe en portée « Moment » se relance dès qu'elle finit, tant
 que sa condition tient, et le combat attend tant qu'un événement de troupe tourne : la page 2 d'ordo (troupe 559, « à 50 % », **vide**) figeait le combat dès qu'il
