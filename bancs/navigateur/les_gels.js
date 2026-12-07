@@ -10,6 +10,7 @@
  *   ③ le mouchard note une image figée (le jeu bloqué 1,8 s en plein combat) : où, la troupe, le calcul ;
  *      contre-épreuves : bloqué 0,6 s, rien ; un onglet caché pendant le blocage, rien ;
  *   ④ le mouchard note un combat où rien ne bouge (la pause du journal) et dit ce qu'il attend ;
+ *      une chute de boss n'en est pas un (v1.2 ; contre-épreuve : sans compter l'effet, notée) ;
  *      contre-épreuve : la même pause, le jeu qui rame (trop peu d'images), n'en est pas un ;
  *      contre-épreuve : une animation qui joue vraiment, aussi longtemps, n'est pas un gel ;
  *   ⑤ une animation qui attend son image est nommée dans le gel ;
@@ -165,6 +166,40 @@ var erreurs = [];
             return Mouchard.gels();
         });
         V('④ contre-épreuve : une pause qui ne paraît longue que parce que le jeu rame n\'est pas un « rien ne bouge »', r4c.length === 0, JSON.stringify(r4c).slice(0, 200));
+
+        // ④ v1.2 : une chute (celle d'un boss : autant d'images que son image est haute) n'est pas un gel — Kevératus, chez JOKO
+        await page.evaluate(function () {
+            Mouchard.vider(); BattleManager._phase = 'action'; BattleManager._logWindow._waitCount = 100000;
+            var sp = SceneManager._scene._spriteset._enemySprites[0];
+            window.__chute = sp; sp._effectType = 'bossCollapse'; sp._effectDuration = 100000;
+            sp.updateBossCollapse = function () { };   // elle dure tout le temps du contrôle
+            window.__t0 = performance.now(); window.__f0 = Graphics.frameCount;
+        });
+        await page.waitForFunction(function () { return __assez(__t0, __f0); }, null, { timeout: 60000 });
+        var r4d = await page.evaluate(function () {
+            BattleManager._logWindow._waitCount = 0; BattleManager._phase = 'banc';
+            SceneManager._scene.update();
+            var g = Mouchard.gels();
+            __chute._effectType = null; __chute._effectDuration = 0; delete __chute.updateBossCollapse; __chute.opacity = 255; __chute.blendMode = 0; __chute.setBlendColor([0, 0, 0, 0]);
+            return g;
+        });
+        V('④ une chute de boss qui dure n\'est pas un « rien ne bouge » (v1.2)', r4d.length === 0, JSON.stringify(r4d).slice(0, 200));
+        // contre-épreuve : la même chute, le mouchard v1.1 (l'effet ne compte pas) la noterait
+        await page.evaluate(function () {
+            Mouchard.vider(); BattleManager._phase = 'action'; BattleManager._logWindow._waitCount = 100000;
+            var ss = SceneManager._scene._spriteset; window.__isEff = ss.isEffecting; ss.isEffecting = function () { return false; };
+            var sp = ss._enemySprites[0]; sp._effectType = 'bossCollapse'; sp._effectDuration = 100000; sp.updateBossCollapse = function () { };
+            window.__t0 = performance.now(); window.__f0 = Graphics.frameCount;
+        });
+        await page.waitForFunction(function () { return __assez(__t0, __f0); }, null, { timeout: 60000 });
+        var r4e = await page.evaluate(function () {
+            BattleManager._logWindow._waitCount = 0; BattleManager._phase = 'banc';
+            SceneManager._scene.update();
+            var g = Mouchard.gels(), ss = SceneManager._scene._spriteset, sp = ss._enemySprites[0];
+            ss.isEffecting = __isEff; sp._effectType = null; sp._effectDuration = 0; delete sp.updateBossCollapse; sp.opacity = 255; sp.blendMode = 0; sp.setBlendColor([0, 0, 0, 0]);
+            return g;
+        });
+        V('④ contre-épreuve : sans compter l\'effet, la même chute serait notée', r4e.length === 1 && r4e[0].genre === 'immobile', JSON.stringify(r4e).slice(0, 200));
 
         // ④ contre-épreuve : une animation qui joue vraiment n'est pas un gel
         await page.evaluate(function () {

@@ -138,8 +138,9 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         };
     });
     V('les trois plugins sont chargés (Config, Default, module CTB)', base.plugins.every(Boolean), JSON.stringify(base.plugins));
-    // JOKO, 2026-10-18 : « Oui, crée les 6 duos avec les réglages par défaut » — 1303 à 1308, rien d'autre
-    V('la base a les six duos de JOKO (1303 à 1308), et aucune autre attaque combinée', base.dansLaBase.join(',') === '1303,1304,1305,1306,1307,1308', base.dansLaBase.join(', '));
+    // JOKO, 2026-10-18 : « Oui, crée les 6 duos avec les réglages par défaut » — 1303 à 1308 ;
+    // 2026-12-07 : « bras de fer avec vesper juste », « Oui duo » — 1334, le Bras de fer (Korrah.js v1.4). Rien d'autre.
+    V('la base a les six duos de JOKO (1303 à 1308) et le Bras de fer (1334), aucune autre attaque combinée', base.dansLaBase.join(',') === '1303,1304,1305,1306,1307,1308,1334', base.dansLaBase.join(', '));
     V('le jeu se bat en tour par tour', base.systeme === 'dtb', base.systeme + ' · équipe ' + base.equipe);
 
     // ─────────────────────────────────────────────────────────────────────

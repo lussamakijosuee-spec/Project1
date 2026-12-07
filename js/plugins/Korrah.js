@@ -849,7 +849,8 @@
  *       Focalisation +3, le geste juste +1 ; un coup raté −1, un gros coup
  *       encaissé (15 % de ses PV) −2 ; en fin de tour, un cran vers 5. Ses
  *       états, posés en combat, décident par leur propre condition :
- *       1 Méditation Profonde (une action sur trois échoue), 2-3 Maladresse
+ *       1 Méditation Profonde (son état ne la laisse pas agir — restriction
+ *       4 — alors que sa note dit une action sur trois : à JOKO), 2-3 Maladresse
  *       (un objet tombe une fois sur deux, un coup raté fait trembler la
  *       terre), 4-5 Distraite (−15 % de précision), 6-8 Normal, 9-10 Éveil du
  *       Génie (un coup physique sur deux dévié). Ce que sa note de Maladresse
@@ -2819,7 +2820,7 @@
     /** L'état de sa jauge (25, 24, 23, 62, 22), d'après leurs propres conditions. */
     function bande(k) {
         k = k || elle();
-        if (!k) { return 0; }
+        if (!k || conc() < MIN) { return 0; }
         var ids = [25, 24, 23, 62, 22];
         for (var i = 0; i < ids.length; i++) {
             if ($dataStates[ids[i]] && k.meetPassiveStateCondition && k.meetPassiveStateCondition(ids[i])) { return ids[i]; }
@@ -2854,6 +2855,7 @@
     Game_Actor.prototype.passiveStatesRaw = function () {
         var r = _passifs.call(this);
         if (!jaugeOn() || !estElle(this) || !enCombat() || r._tete) { return r; }
+        if (conc() < MIN) { return r; }   // une jauge qui n'a pas commencé (0) : aucun état (sinon, la Méditation)
         var moi = this;
         var plus = ETATS.filter(function (id) { return $dataStates[id] && r.indexOf(id) < 0 && moi.meetPassiveStateCondition(id); });
         r = r.concat(plus); r._tete = true;

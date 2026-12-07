@@ -1,8 +1,8 @@
 //=============================================================================
-// LeMouchard.js — v1.1
+// LeMouchard.js — v1.2
 //=============================================================================
 /*:
- * @plugindesc v1.1 ■ Le mouchard des gels : le jeu note tout seul chaque moment où l'écran reste figé, ce qu'il faisait et qui a pris le temps. Maj+F7 les montre.
+ * @plugindesc v1.2 ■ Le mouchard des gels : le jeu note tout seul chaque moment où l'écran reste figé, ce qu'il faisait et qui a pris le temps. Maj+F7 les montre.
  * @author JOKO (Claude)
  *
  * @param seuil
@@ -85,6 +85,13 @@
  *     saisie) ; une image figée dit la fonction des plugins qui calculait, et
  *     le temps du ramasse-miettes (« mémoire »). En ligne, pas de profileur.
  *
+ *  UNE CHUTE N'EST PAS UN GEL (v1.2, 2026-12-07)
+ *   « RIEN NE BOUGE 3.4 s · troupe 21 · tour 21 · Korrah · Valse des
+ *   Positions · attend « effect » » : c'était la chute de Kevératus — MV fait
+ *   durer celle d'un boss autant d'images que son image est haute (262, 4,4 s,
+ *   moins le chiffre du coup). Une chute, un clignotement, une apparition
+ *   (l'effet d'un combattant) bougent : ce n'est plus noté.
+
  *  Pour un banc : Mouchard.gels() (la liste), Mouchard.vider(), Mouchard.ipsMin,
  *                 Mouchard._eteint = true coupe tout ; Mouchard.chronos() (le
  *                 temps de la dernière image, par morceau) ; Mouchard._profileur
@@ -434,6 +441,7 @@ window.Mouchard = Mouchard;
         if (sp.isPopupPlaying && sp.isPopupPlaying()) return 'chiffres';
         if (sp.isAnimationPlaying && sp.isAnimationPlaying() && !animationsQuiAttendent(sp).length) return 'animation';
         if ($gameScreen && ($gameScreen._shakeDuration > 0 || $gameScreen._flashDuration > 0)) return 'écran';
+        if (sp.isEffecting && sp.isEffecting()) return 'effet';   // une chute (celle d'un boss : 4 s), un clignotement (v1.2)
         return '';
     }
     function fermer(t) {

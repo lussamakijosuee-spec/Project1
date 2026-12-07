@@ -406,7 +406,7 @@ le faisant** : sa jauge (variable 12, 1-10) et ses cinq états (25 Méditation P
 (24) plantait en silence (`action` n'existe pas dans un effet de YEP, et son effet « à l'établissement » ne joue jamais sur un coup raté). **K-A, sa jauge
 vit** : 5 au début de chaque combat (`concDepart`) ; Penser juste +1, Focalisation +3, le geste juste +1 ; un coup raté −1, un gros coup encaissé (15 % de ses
 PV) −2 ; en fin de tour un cran vers 5 ; ses états posés **en combat** par leur propre condition (`<Custom Passive Condition>`, telle que JOKO l'a écrite :
-Méditation, une action sur trois échoue ; Distraite, −15 % de précision ; l'Éveil, un coup physique sur deux dévié) ; ce que la note de Maladresse ne
+Méditation Profonde porte la **restriction 4** — elle ne peut pas agir, alors que sa note dit qu'une action sur trois échoue : **à JOKO** ; Distraite, −15 % de précision ; l'Éveil, un coup physique sur deux dévié) ; ce que la note de Maladresse ne
 pouvait pas faire, le plugin le fait (un objet tombe une fois sur deux, `objetTombe` ; un coup physique raté fait trembler la terre, ATQ × `ondeDeChoc` %
 sur les ennemis) — le reste de sa note n'est pas exécuté. La jauge **remplace les 15 % de K1** (`LeMouvement.tete.rateDe`) ; 🎯 Concentrée reste son coup
 sûr. Sa ligne : « 🎯 7 », « 🎯 3 · Maladresse ». **K-C, elle tient** : un coup qui la mettrait à terre la laisse à 1 PV, une fois par combat (« 💪 Elle
@@ -419,7 +419,7 @@ ennemi qui se garde ou soigne les siens : elle le frappe ×1,5 et lui ôte ses b
 ennemi qui prend son élan (261), l'élan est brisé ; sur la ⚡ Charge d'un boss, leurs deux ATQ contre la sienne (20 à 90 %, la chance dite au choix de la
 cible), gagné, la rupture (`MecaBoss.rompre`) ; **1335 « Défi : Bras de fer »** (Korrah, 10 PT, sur Vesper seulement) : la table casse, les deux ATQ +25 %
 3 tours, la gagnante prend 20 PT — une ligne de LesInteractions (Korrah → 1335 → Vesper), **ses répliques vides : à JOKO**. Noms provisoires, à JOKO. Une
-partie commencée les apprend au premier combat. `KorrahTete._eteint = true` rend la v1.3 ; `la_tete_en_lair` l'éteint pour tester K1 seule. ⚠ YEP appelle
+partie commencée les apprend au premier combat. Une jauge qui n'a pas commencé (0 : un banc sans `BattleManager.setup`) ne pose aucun état. `KorrahTete._eteint = true` rend la v1.3 ; `la_tete_en_lair` l'éteint pour tester K1 seule. ⚠ YEP appelle
 `endTurn` plusieurs fois par tour : le retour vers 5 est gardé par tour (`$gameTroop._concTour`). Banc : `navigateur/la_tete_de_korrah.js` (43 contrôles, avec
 les contre-épreuves).
 
