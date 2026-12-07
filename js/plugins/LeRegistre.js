@@ -663,9 +663,10 @@
             // comme Vesper et Korrah : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
             var rc = this.itemRect(index), fs = this.contents.fontSize, g = sg[0];
             var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
-            var fin = rc.x + rc.width - place - 100, taille = 16;
+            var fin = rc.x + rc.width - place - 100;
+            var taille = this.tailleDuSigne ? this.tailleDuSigne(g.t, fin) : 16;   // jamais sur un nom long (FamillesDeCapacites)
+            if (!taille) { return; }
             this.contents.fontSize = taille;
-            while (taille > 12 && this.textWidth(g.t) > 280) { taille--; this.contents.fontSize = taille; }
             this.changeTextColor(g.c);
             this.drawText(g.t, fin - this.textWidth(g.t), rc.y, this.textWidth(g.t) + 4, 'left');
             this.contents.fontSize = fs;

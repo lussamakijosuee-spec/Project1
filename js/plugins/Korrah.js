@@ -2177,10 +2177,11 @@
             // comme Vesper : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
             var r = this.itemRect(index), fs = this.contents.fontSize, self = this, sep = '  ';
             var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
-            var fin = r.x + r.width - place - 100, max = 280, taille = 16;
-            this.contents.fontSize = taille;
+            var fin = r.x + r.width - place - 100, max = 280;
             var largeur = function () { return self.textWidth(sg.map(function (x) { return x.t; }).join(sep)); };
-            while (taille > 12 && largeur() > max) { taille--; self.contents.fontSize = taille; }
+            var taille = this.tailleDuSigne ? this.tailleDuSigne(sg.map(function (x) { return x.t; }).join(sep), fin, max) : 16;   // jamais sur un nom long
+            if (!taille) { return; }
+            this.contents.fontSize = taille;
             var x = fin - Math.min(max, largeur());
             sg.forEach(function (g, i) {
                 if (i > 0) { x += self.textWidth(sep); }

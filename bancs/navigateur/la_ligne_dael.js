@@ -16,6 +16,7 @@
  *      seulement), une Parole chère, la même phrase, une paire qui ne fond pas, pas de phrase, Vesper ;
  *   ④ dans la vraie liste (un signe au plus par ligne) et dans l'aide (chiffrée ; la 2ᵉ ligne d'une Parole
  *      longue remplacée) ;
+ *      un signe ne s'écrit jamais sur un nom long ; un emoji de l'aide se dessine d'un morceau (relu le 2026-12-07) ;
  *   ⑤ aucune erreur dans la page.
  *
  *   node bancs/navigateur/la_ligne_dael.js        (lance son propre serveur)
@@ -207,6 +208,16 @@ var serveur = http.createServer(function (req, res) {
             for (var j = 0; j < 3; j++) { ligne = j; w.drawItem(j); trouve[w._data[j].id] = dessines[j] || []; }
             w.drawText = dt;
             o.trouve = trouve;
+            // un nom long : le signe ne s'écrit pas dessus (la liste retient où le nom finit) ; contre-épreuve : un nom court l'a
+            dessines = {}; w.drawText = function (txt) { if (/^📖 dernière page/.test(String(txt))) { (dessines[ligne] = dessines[ligne] || []).push(String(txt)); } return dt.apply(this, arguments); };
+            w._data = [$dataSkills[102], $dataSkills[166]];
+            ligne = 0; w.drawItem(0); o.long = { signes: dessines[0] || [], finDuNom: w._finDuNom, taille: w.tailleDuSigne('📖 dernière page', w.itemRect(0).x + w.itemRect(0).width - (Math.max(w.costWidth(), w.textWidth('0000MP')) + Window_Base._iconWidth + 10) - 100) };
+            ligne = 1; w.drawItem(1); o.court = dessines[1] || [];
+            w.drawText = dt;
+            // un emoji dans l'aide se dessine d'un morceau ; contre-épreuve : le dessin de MV le coupe en deux
+            var h = sc._helpWindow, ts = { text: '📖 x', index: 0, x: 0, y: 0, left: 0, height: 36 }, ts2 = { text: '📖 x', index: 0, x: 0, y: 0, left: 0, height: 36 };
+            h.processNormalCharacter(ts); Window_Base.prototype.processNormalCharacter.call(h, ts2);
+            o.emoji = [ts.index, ts2.index];
             // l'aide
             w.setHelpWindow(sc._helpWindow);
             function aide(id) { w._data = [$dataSkills[id]]; w.select(0); w.updateHelp(); return sc._helpWindow._text; }
@@ -233,6 +244,9 @@ var serveur = http.createServer(function (req, res) {
         console.log('\n④ la vraie liste et l\'aide');
         v('dans la vraie liste : « ✦ → ' + crep + ' » sur l\'Aube, « 📖 dernière page » sur Rayon Stellaire, « 🌀 2 t. » sur Le Ciel Ouvert',
             (r.trouve[1219] || [])[0] === '✦ → ' + crep && (r.trouve[166] || [])[0] === '📖 dernière page' && (r.trouve[477] || [])[0] === '🌀 2 t.', JSON.stringify(r.trouve));
+        v('un nom long (« Pars. » — la Répulsion) : pas de signe dessus ; un nom court (Rayon Stellaire) : « 📖 dernière page »',
+            r.long.signes.length === 0 && r.long.taille === 0 && r.long.finDuNom > 0 && r.court[0] === '📖 dernière page', JSON.stringify([r.long, r.court]));
+        v('un emoji dans l\'aide se dessine d\'un morceau (« 📖 », pas « �� ») ; contre-épreuve : le dessin de MV le coupe', r.emoji[0] === 2 && r.emoji[1] === 1, JSON.stringify(r.emoji));
         v('dans ses vraies listes, un signe au plus par ligne', !r.deux && r.lignesMarquees > 0, r.lignesMarquees + ' lignes marquées' + (r.deux ? ' · ' + r.deux.join(' | ') : ''));
         v('l\'aide du Ciel Ouvert : les tours, l\'Appel qu\'elle connaît, le livre — et plus « Lue dans son livre »',
             /🌀 2 tours à la tenir — sous l'orage, aucun \(« Que le ciel s'ouvre\. »\)\. · 📖 lue à 3 pages \(2\/3\)/.test(r.aide477) && !/Lue dans son livre/.test(r.aide477), r.aide477);

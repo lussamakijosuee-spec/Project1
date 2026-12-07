@@ -481,6 +481,28 @@
         }
         _toucher.call(this, triggered);
     };
+    // Les signes des héros (Vesper, Korrah, ludwing, Aël) s'écrivent entre le nom et le coût : jamais sur le nom.
+    // La liste retient où son nom finit (le nom dessiné : le court d'un groupe) ; un signe se resserre jusqu'à 12,
+    // et s'il ne tient toujours pas, il ne s'écrit pas dans la liste (l'aide le dit).
+    Window_SkillList.prototype.drawItemName = function (item, x, y, width) {
+        this._finDuNom = 0;
+        Window_Base.prototype.drawItemName.apply(this, arguments);
+        if (item) {
+            var iw = Window_Base._iconWidth;
+            this._finDuNom = x + iw + 4 + Math.min(this.textWidth(item.name), (width || 312) - iw - 4);
+        }
+    };
+    /** La taille (16 à 12) où le signe tient avant `fin` sans toucher le nom ; 0 : il ne tient pas. */
+    Window_SkillList.prototype.tailleDuSigne = function (t, fin, max) {
+        var garde = this.contents.fontSize, n = 16, ok = 0;
+        for (; n >= 12 && !ok; n--) {
+            this.contents.fontSize = n;
+            var w = this.textWidth(t);
+            if (w <= (max || 280) && fin - w >= (this._finDuNom || 0) + 8) { ok = n; }
+        }
+        this.contents.fontSize = garde;
+        return ok;
+    };
     var _dessinGroupe = Window_SkillList.prototype.drawItem;
     Window_SkillList.prototype.drawItem = function (index) {
         var g = this.groupeA(index), s = this._data && this._data[index], garde = s ? s._familleTaille : 0;

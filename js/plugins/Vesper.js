@@ -1569,9 +1569,12 @@
             // à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût (FamillesDeCapacites, placeMarque)
             var r = this.itemRect(index), fs = this.contents.fontSize;
             var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
-            this.contents.fontSize = 16;
+            var fin = r.x + r.width - place - 100;
+            var taille = this.tailleDuSigne ? this.tailleDuSigne(ETIQUETTE[p.genre], fin, 150) : 16;   // jamais sur un nom long
+            if (!taille) { return; }
+            this.contents.fontSize = taille;
             this.changeTextColor(couleurSigne(p));
-            this.drawText(ETIQUETTE[p.genre], r.x + r.width - place - 100 - 150, r.y, 150, 'right');
+            this.drawText(ETIQUETTE[p.genre], fin - 150, r.y, 150, 'right');
             this.contents.fontSize = fs;
             this.resetTextColor();
         };

@@ -721,14 +721,31 @@
             // comme Vesper, Korrah et ludwing : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
             var rc = this.itemRect(index), fs = this.contents.fontSize, g = sg[0];
             var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
-            var fin = rc.x + rc.width - place - 100, taille = 16;
+            var fin = rc.x + rc.width - place - 100;
+            var taille = this.tailleDuSigne ? this.tailleDuSigne(g.t, fin) : 16;   // jamais sur un nom long (FamillesDeCapacites)
+            if (!taille) { return; }
             this.contents.fontSize = taille;
-            while (taille > 12 && this.textWidth(g.t) > 280) { taille--; this.contents.fontSize = taille; }
             this.changeTextColor(g.c);
             this.drawText(g.t, fin - this.textWidth(g.t), rc.y, this.textWidth(g.t) + 4, 'left');
             this.contents.fontSize = fs;
             this.resetTextColor();
         };
+        // L'aide passe par drawTextEx, qui lit un caractère à la fois : un emoji (📖, 🌀) y tombait en deux moitiés, « �� ».
+        // La fenêtre d'aide le dessine d'un morceau (le reste passe par MV et Yanfly, comme avant).
+        if (typeof Window_Help !== 'undefined' && !Window_Help.prototype._emojiEntier) {
+            Window_Help.prototype.processNormalCharacter = function (ts) {
+                var t = ts.text, i = ts.index, h = t.charCodeAt(i), l = t.charCodeAt(i + 1);
+                if (h >= 0xD800 && h <= 0xDBFF && l >= 0xDC00 && l <= 0xDFFF) {
+                    var c = t.substr(i, 2), w = this.textWidth(c);
+                    ts.index += 2;
+                    this.contents.drawText(c, ts.x, ts.y, w * 2, ts.height);
+                    ts.x += w;
+                    return;
+                }
+                return Window_Base.prototype.processNormalCharacter.call(this, ts);
+            };
+            Window_Help.prototype._emojiEntier = true;
+        }
         // L'aide : posée quand tous les plugins sont chargés (ceux d'après la réécrivent), après celle du livre plein.
         var _bootA = Scene_Boot.prototype.start;
         Scene_Boot.prototype.start = function () {

@@ -486,8 +486,8 @@ ultime sans livre plein) ; `le_livre_dael` passe (38).
 
 **Ce que la liste d'Aël dit** (`LaBibliothequeDAel.js` v2.2, 2026-12-07 ; JOKO, sur les pistes d'Aël : *« Les signes dans sa liste »* et *« Le ciel dans
 sa ligne »* — pas pris : un plugin Aël.js). Rien ne change au combat, aucune fiche : on montre, seulement ce qui change un choix. **Sa ligne** (celle du livre) :
-« 📖 ■■□ · ⛈ Orage 4 t. » — le ciel que lisent ses Paroles longues (`$gameSystem.ciel()`, celui de CielDAel) et les tours qu'il reste à son Appel (le tour en
-cours compris pendant les actions ; sans chiffre, un ciel jusqu'à la fin ou le temps du jour) ; seulement si elle connaît une Parole à `<Ciel:>` ou `<Appel:>` ;
+« 📖 ■■□ · ⛈ Orage 4 t. » — le ciel que lisent ses Paroles longues (`$gameSystem.ciel()`, celui de CielDAel) et les tours qu'il reste à son Appel (celui qu'on
+choisit ou qu'on joue compris ; sans chiffre, un ciel jusqu'à la fin ou le temps du jour) ; seulement si elle connaît une Parole à `<Ciel:>` ou `<Appel:>` ;
 ciel clair, rien. **Sa liste** (en combat), un signe au plus par ligne, le plus important d'abord : Le Ciel Ouvert / Plein Midi « ☁ tout de suite » (le bon
 ciel) ou « 🌀 2 t. » (pas livre plein : « 📖 » devant le nom le dit ; Celle Qu'on Ne Dit Qu'une Fois, sans `<Ciel:>`, rien) ; une Fusion qui fondrait la phrase
 en suspens « ✦ → Crépuscule » ; une Double « ✦ Double · Feu » ; la petite Parole qui remplirait le livre « 📖 dernière page ». L'aide le dit en clair : « 🌀 2
@@ -499,6 +499,10 @@ ne s'affiche pas (vu sur Rafale avec le Feu en suspens : l'aide est réécrite a
 `navigateur/la_ligne_dael.js` (36 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
 s'incante à ciel clair, Plein Midi qui part, la Fusion qui a lieu et la phrase qui reste, la dernière page qui remplit le livre —, les contre-épreuves, la vraie
 liste et l'aide).
+**Relu le même jour** (JOKO : *« Vérifie si t'as pas fait une erreur »*), deux erreurs vues à l'écran, corrigées : dans l'aide, « 📖 » et « 🌀 » sortaient en
+« �� » (`drawTextEx` lit un caractère à la fois ; la ligne « 📖 Livre plein — lue » de la v2.1 aussi) — la fenêtre d'aide dessine un emoji d'un morceau ; et un
+signe de la liste s'écrivait sur un nom long (« Parole : « Pars. » — la Répulsion ») — chez les quatre héros : `FamillesDeCapacites` retient où le nom finit
+(`tailleDuSigne`), un signe se resserre jusqu'à 12 et, s'il ne tient toujours pas, ne s'écrit que dans l'aide.
 
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana
