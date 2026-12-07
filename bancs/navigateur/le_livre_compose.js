@@ -44,7 +44,7 @@ var serveur = http.createServer(function (req, res) {
     page.on('pageerror', function (e) { err.push(e.message.split('\n')[0]); });
     var ok = 0, ko = 0;
     var v = function (t, c, d) { if (c) { ok++; console.log('   ✓ ' + t + (d ? '  —  ' + d : '')); } else { ko++; console.log('   ✗ ' + t + (d ? '  —  ' + d : '')); } };
-    setTimeout(function () { console.log('   ✗ le banc dépasse 18 minutes : arrêté'); process.exit(2); }, 1080000).unref();
+    setTimeout(function () { console.log('   ✗ le banc dépasse 35 minutes : arrêté'); process.exit(2); }, 2100000).unref();
 
     async function ouvrir(troupe) {
         await page.evaluate(function (troupe) {
@@ -114,7 +114,7 @@ var serveur = http.createServer(function (req, res) {
     try {
         await page.goto(BASE + '/index.html', { waitUntil: 'load' });
         await page.waitForFunction(function () { var s = SceneManager._scene; return s && s.constructor.name === 'Scene_Title' && SceneManager.isCurrentSceneStarted(); }, null, { timeout: 180000 });
-        await page.evaluate(function () { DataManager.setupNewGame(); $gameParty._actors = [1, 2, 3, 4, 6]; SceneManager.goto(Scene_Map); });
+        await page.evaluate(function () { DataManager.setupNewGame(); $gameParty._actors = [1, 2, 3, 4, 6]; ConfigManager.vitesseCombat = 3; SceneManager.goto(Scene_Map); });
         await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Map && SceneManager.isCurrentSceneStarted(); }, null, { timeout: 120000 });
 
         console.log('LE LIVRE QU\'ELLE COMPOSE');

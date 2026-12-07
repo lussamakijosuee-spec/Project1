@@ -219,8 +219,8 @@ cinquième combattant.
 |---|---|---|
 | Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
 | Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
-| ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js` |
-| Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) | `LaBibliothequeDAel.js`, `CielDAel.js` |
+| ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js`, `LesJeuxDeLudwing.js` (le jeu d'ombres, le Pari) |
+| Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) ; chaque page a son **mot**, l'ultime lue les porte, pour eux ou pour elle (v3.0) | `LaBibliothequeDAel.js`, `CielDAel.js` |
 
 **Les interactions** (`LesInteractions.js`, 2026-10-14) : une compétence lancée sur un allié le fait
 réagir. JOKO a choisi *« A2, B1, 2, 3, 4 ET C1 »* : des compétences prévues pour ça, toutes les
@@ -456,6 +456,26 @@ remplace la 2ᵉ ligne de leur description, qui disait la même chose sans chiff
 ligne (`_gaucheTexte`). Banc : `navigateur/la_ligne_de_ludwing.js` (28 contrôles : la ligne contre ses vrais dégâts et sa vraie DÉF, chaque signe contre ce qui
 part vraiment, la vraie liste et l'aide, l'icône, et les contre-épreuves — sans lui, hors combat, sans âme, une Parole, Vesper).
 
+**Les jeux de ludwing** (`LesJeuxDeLudwing.js` v1.0, 2026-12-07 ; JOKO, sur les pistes du stratège : *« Lp1 et 2 oui mais explique le 1 d'abord »*, puis,
+sur le détail : *« Oui tout »* — le jeu d'ombres et le Pari ; la Mue, citée, n'est pas faite : à JOKO). **Le jeu d'ombres** (Shikamaru) : la **Rune de Lien : Le Jeu
+d'Ombres** (1333, branche de l'âme — son don, elle part tout de suite —, un ennemi, apprise au niveau 1 ; un héros d'une partie commencée la reçoit au premier combat)
+lie un ennemi : état **283 « 🌑 Lié »** (icône 2596, le nombre de tours). Dès le tour d'après, il joue **juste après ludwing** et l'**imite** : ludwing frappe X → il
+frappe X (de sa propre attaque) ; ludwing le frappe → il se frappe lui-même ; un coup de zone → un de ses alliés au hasard ; ludwing se garde → il se garde ; un soin,
+une rune, une dépense → il ne fait rien ; ludwing n'a pas joué (tombé, immobilisé) → le lien casse. **Le prix** (`<Ames: 2>`, sa monnaie, ni PM ni PT ; gratuit dans le
+Domaine) : 2 âmes (le lien et son premier tour), puis 1 au début de chaque tour d'après (`coutTour`) — sans âme, « 🌑 Plus d'âme : le lien casse » ; 3 tours
+(`toursMax`), puis « 🌑 L'ombre le lâche ». **Un boss** (rang S, `<Boss>`, `<Meca…:>`, `<Phases:>`) : 1 tour (`toursBoss`), et il n'imite que les coups (« 🌑 Il
+résiste » : se garder ou soigner, il joue). **À l'écran** : au-dessus de lui pendant la saisie « 🌑 Il imitera ludwing » (par l'étiquette de LeMarqueSeLit, qui ne relit
+pas son coup), dans la liste de ludwing « 🌑 frappe » / « 🌑 rien » (et l'aide le dit), sur la rune « ✦ −2 » / « ✦ gratuit » / « ✦ 1/2 ». **Le Pari** (*« le plus CHANCEUX du
+groupe »*) : **« 🎲 Parier »** dans ses ordres, juste avant la Garde — ne prend pas son tour, une fois par tour ; une liste de paris lisibles, sur le tour qui vient :
+« Ils vont me viser » (toujours), « (l'ennemi le plus entier) tombe ce tour » (s'il a encore la moitié de ses PV, `seuilEntier`), « Personne ne tombe » (seulement si un
+héros est sous 35 %, `seuilDanger`) ; la mise ◂ ▸ de 1 à 5 âmes (`miseMax`), payée tout de suite ; l'ordre devient « 🎲 Me viser · 4 », grisé. Gagné : la mise ×2
+(`gain`, « 🎲 Gagné · +8 », Coin) ; perdu : perdue — sauf 1 fois sur 4, « 🍀 La mise revient » (`chanceRendue`, sa chance) ; dans le Domaine, la mise (5) est offerte ;
+un pari pas joué (la fin du combat avant) est rendu. **Trouvé en le faisant** : un ennemi qui attaque deux fois avec la compétence 1 (l'imitation le fait, et bien des
+ennemis aussi) la faisait copier par LouCopySystem, et LeRegistre faisait alors payer **son Attaque** 2 âmes, comme une copie — l'Attaque et la Garde ne sont jamais
+des copies (`LeRegistre`). `Registre.ajouter(n, pourquoi)` (une dépense ou un gain annoncé). Réglages : `ombre`, `competenceOmbre`, `etatLie`, `coutTour`, `toursMax`,
+`toursBoss`, `pari`, `nomParier`, `miseMax`, `gain`, `chanceRendue`, `seuilEntier`, `seuilDanger`, `sonPari` ; `LesJeuxDeLudwing.lier / casser / imite / paris / parier /
+regler / _eteint`. Après LeMarqueSeLit dans la liste (il refait le choix d'un ennemi lié au dernier moment). Banc : `navigateur/les_jeux_de_ludwing.js` (NN contrôles).
+
 **Le livre** (`LaBibliothequeDAel.js` v2.0, 2026-10-19, le rework d'Aël) : JOKO a validé *« le livre
 de 3 pages, la Parole lue (sans incantation, sans son prix), le Miracle derrière l'interrupteur 27,
 Contrats et Portes gardés hors de la boucle, la ligne dans les 8 ultimes »*. D'après son profil
@@ -507,6 +527,21 @@ signe de la liste s'écrivait sur un nom long (« Parole : « Pars. » — la R�
 (`Window_SkillList._signes`), un nom trop long se resserre pour lui laisser la place (MV le dessine plus étroit, jamais de plus de moitié), la liste
 retient où le nom finit (`tailleDuSigne`) ; un signe qui ne tiendrait toujours pas ne s'écrit que dans l'aide. (Un premier essai cachait le signe à la
 place : `la_ligne_de_korrah` et `la_ligne_dael` l'ont attrapé, des signes disparaissaient sur « Parole de la Lumière : Rayon Stellaire ».)
+
+**Le livre qu'elle compose** (`LaBibliothequeDAel.js` v3.0, 2026-12-07 ; JOKO, sur A-A : *« trouve mieux plus développer »*, puis, sur le détail : *« Oui tout »*).
+Chaque page reçoit le **mot** de la petite Parole qui l'écrit (« 📖 « Vent » » flotte, la ligne dit « 📖 Vent · ☁ Eau · Soigne ») : un **élément** (le sien, de Feu à
+Ombre), **Soigne** (un soin), **Garde** (un soutien sur les alliés), **Ordonne** (sur l'ennemi, sans dégâts, ou `<Pars>`, `<Viens>`, `<Reste>`, `<Appat>`, `<Nomme>`, `<Sceau>`),
+**☁ un ciel** (« Qu'il pleuve. » écrit ☁ Eau ; l'orage Foudre, la neige Glace), sinon **Mana**. Livre plein, l'ultime lue porte ses trois mots, et en la prenant
+une fenêtre demande **📖 Pour eux** ou **✦ Pour elle** (l'aide dit ce que ça fera ; annuler la cible revient à ce choix ; le curseur sur le dernier choix ; sans choix
+— combat auto, bancs — `lectureParDefaut` « eux »). **Pour eux** : un élément frappe aussi avec l'ultime — deux éléments font réagir (FusionElements : le livre est
+lu comme une attaque combinée ; Vent + Eau, la Dispersion) ; **Soigne** +10 % des PV de l'équipe par mot (`soinParMot`) ; **Garde** le prochain coup ennemi encaissé
+à moitié par chacun, un par mot (`gardeParMot`) ; **Ordonne** les ennemis touchés jouent en dernier au tour suivant (deux mots, deux tours) ; **Mana** ×1,1 au coup
+(`manaParMot`) ; **l'accord** (trois mêmes) double l'effet (`accord` ; trois Ordonne : ils perdent leur action — jamais un boss —, trois éléments ×1,3,
+`accordElement`). **Pour elle** : son coup ×1,15 par mot, ×1,5 à l'accord (`pourElleParMot`, `pourElleAccord`), et elle **garde un mot** (le plus écrit) pour le livre
+suivant. **Le Miracle** (interrupteur 27, `miracleGarde`) : la composition reste, une technique de sa liste pour le reste du combat (« 📖 Vent · Soigne · Garde », une
+fiche faite en mémoire au démarrage, la description dit l'ultime et ses mots), et lancée elle porte ses mots. Une vieille partie sans mots : l'ultime part sans choix.
+`motsDuLivre` = non rend la v2.2. `BibliothequeAel.mots / motDe / decrire / force / lireMots / slot / compoGardee`. FusionElements : `elementDe` et `elementsDuCombo`
+lisent `action._elementsDuLivre`, et `prevoir` sans aura cherche une paire qui réagit. Banc : `navigateur/le_livre_compose.js` (NN contrôles).
 
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana

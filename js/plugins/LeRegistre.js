@@ -279,7 +279,7 @@
     }
     function copies() { var l = lui(); return (l && l._louCopiedSkills) || []; }
     /** Une copie, pour lui : une technique de son presse-papier qu'il ne connaît pas par ailleurs. */
-    function estCopie(b, s) { return !!(estLui(b) && s && copies().indexOf(s.id) >= 0 && b._skills.indexOf(s.id) < 0); }
+    function estCopie(b, s) { return !!(estLui(b) && s && copies().indexOf(s.id) >= 0 && b._skills.indexOf(s.id) < 0 && s.id !== b.attackSkillId() && s.id !== b.guardSkillId()); }   // son Attaque, sa Garde : jamais une copie (2026-12-07)
     function listeEv(id) { var c = $dataCommonEvents && $dataCommonEvents[id]; return c ? c.list : null; }
 
     window.Registre = {
@@ -424,7 +424,8 @@
     Game_Actor.prototype.skills = function () {
         var liste = _competences.call(this);
         if (estLui(this) && enCombat()) {
-            copies().forEach(function (id) { var s = $dataSkills[id]; if (s && liste.indexOf(s) < 0) { liste.push(s); } });
+            var moi = this;
+            copies().forEach(function (id) { var s = $dataSkills[id]; if (s && liste.indexOf(s) < 0 && id !== moi.attackSkillId() && id !== moi.guardSkillId()) { liste.push(s); } });
         }
         return liste;
     };
