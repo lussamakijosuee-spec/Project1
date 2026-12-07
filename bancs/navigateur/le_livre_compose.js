@@ -260,14 +260,19 @@ var serveur = http.createServer(function (req, res) {
             var g = ves._gardeAel; ves._gardeAel = 0;
             var sans = act.makeDamageValue(ves, false);
             ves._gardeAel = 1;
-            var avec = act.makeDamageValue(ves, false), reste = ves._gardeAel;
+            var estime = act.makeDamageValue(ves, false), apresEstime = ves._gardeAel;     // une estimation (l'IA, une prévision) ne l'use pas
+            var avec = act.makeDamageValue(ves, false);
+            ves.clearResult(); act.executeDamage(ves, avec);                             // le vrai coup l'use
+            var reste = ves._gardeAel;
             var encore = act.makeDamageValue(ves, false);
+            o.estime = estime; o.apresEstime = apresEstime;
             ves._gardeAel = g; Math.random = _r;
             o.sans = sans; o.avec = avec; o.reste = reste; o.encore = encore;
             return o;
         });
         v('un mot Garde : chacun encaissera un coup à moitié', g6.gardes.length === 5 && g6.gardes.every(function (n) { return n >= 1; }), JSON.stringify(g6.gardes));
         v('le coup d\'un ennemi est coupé de moitié, une seule fois', g6.sans > 0 && Math.abs(g6.avec - Math.round(g6.sans / 2)) <= 1 && g6.reste === 0 && g6.encore === g6.sans, JSON.stringify(g6));
+        v('une estimation (l\'IA, une prévision) ne l\'use pas', g6.estime === g6.avec && g6.apresEstime === 1, JSON.stringify({ estime: g6.estime, apres: g6.apresEstime }));
 
         console.log('\n⑦ Pour elle');
         var f7 = await page.evaluate(function () {

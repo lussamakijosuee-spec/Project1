@@ -994,12 +994,20 @@
         var v = _valeurCompo.call(this, target, critical);
         if (this._compoAel && v > 0 && !this.isRecover()) { v = Math.round(v * forceCompo(this._compoAel)); }
         // « Garde » : le prochain coup encaissé à moitié
+        // (le calcul sert aussi aux estimations des autres systèmes : la garde ne s'use qu'au vrai coup, executeDamage)
         if (v > 0 && target && target._gardeAel > 0 && enCombat() && !this.isRecover() && this.subject() && this.subject().isEnemy()) {
-            target._gardeAel--;
             v = Math.round(v / 2);
-            annonce(target, '🛡 Garde · ½', '#bfe3ff');
+            this._gardeMoitie = target;
         }
         return v;
+    };
+    var _degatsCompo = Game_Action.prototype.executeDamage;
+    Game_Action.prototype.executeDamage = function (target, value) {
+        if (this._gardeMoitie === target) {
+            this._gardeMoitie = null;
+            if (target._gardeAel > 0) { target._gardeAel--; annonce(target, '🛡 Garde · ½', '#bfe3ff'); }
+        }
+        return _degatsCompo.apply(this, arguments);
     };
     var _appliqueCompo = Game_Action.prototype.apply;
     Game_Action.prototype.apply = function (target) {
