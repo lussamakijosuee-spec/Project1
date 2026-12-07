@@ -76,6 +76,23 @@ var serveur = http.createServer(function (req, res) {
                                                      garde: $gameParty.battleMembers().map(function (b) { return b._gardeAel || 0; }) }); }
                     return r;
                 };
+                /** Comme le joueur : les autres se gardent, Aël ouvre « Ultimes », prend l'ultime (processOk : la fenêtre se désactive). */
+                window._versUltime = function (id) {
+                    var S = SceneManager._scene, a = $gameActors.actor(4), garde = 0;
+                    $gameParty.members().forEach(function (m) { m.setMp(m.mmp); });
+                    window._journal = []; window._annonces = []; window._aelFin = [];
+                    while (BattleManager.actor() && BattleManager.actor() !== a && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
+                    var c = S._actorCommandWindow, i = -1;
+                    c._list.forEach(function (x, k) { if (i < 0 && x.symbol === 'skill' && Number(x.ext) === 3) { i = k; } });
+                    c.select(i); c.processOk();
+                    var w = S._skillWindow; w.select(w._data.indexOf($dataSkills[id])); w.processOk();
+                    return { commande: i, liste: w._data.indexOf($dataSkills[id]) };
+                };
+                window._finirSaisie = function () {
+                    var S = SceneManager._scene, garde = 0;
+                    if (S._enemyWindow.active) { S._enemyWindow.select(0); S._enemyWindow.processOk(); }
+                    while (BattleManager.actor() && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
+                };
                 var _an = CombatTactique.annoncer;
                 CombatTactique.annoncer = function (b, t) { window._annonces.push(String(t)); return _an.apply(this, arguments); };
             }
@@ -181,25 +198,15 @@ var serveur = http.createServer(function (req, res) {
         console.log('\n④ La lecture, par les vraies fenêtres : pour eux');
         var f = await page.evaluate(function () {
             var S = SceneManager._scene, a = $gameActors.actor(4), o = {};
-            $gameParty.members().forEach(function (m) { m.setMp(m.mmp); });
-            var garde = 0;
-            while (BattleManager.actor() && BattleManager.actor() !== a && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
-            o.qui = BattleManager.actor() && BattleManager.actor().name();
-            S._actorCommandWindow.deactivate();
-            var w = S._skillWindow; w.setActor(a); w.setStypeId(3); w.refresh(); w.show(); w.activate();
-            var i = w._data.indexOf($dataSkills[457]); w.select(i); o.index = i;
-            S.onSkillOk();
-            var c = S._fenetreChoixLecture;
+            o.va = window._versUltime(457);
+            var c = S._fenetreChoixLecture, w = S._skillWindow;
             o.choix = c.active && c.visible; o.liste = w.active;
             o.actives = S._windowLayer.children.filter(function (x) { return x instanceof Window_Selectable && x.active && x.isOpen(); }).map(function (x) { return x.constructor.name; });
             o.aide = S._helpWindow._text;
             c.select(0); c.processOk();
             o.apres = { choix: c.active, mode: (BattleManager.inputtingAction() || {})._lectureMode, acteur: BattleManager.actor() && BattleManager.actor().name() };
-            // YEP fait confirmer une cible même « tous les ennemis » : OK dessus, comme le joueur
-            if (S._enemyWindow.active) { o.apres.cible = true; S._enemyWindow.select(0); S._enemyWindow.processOk(); }
             var act = a.action(0); o.mode = act && act._lectureMode;
-            garde = 0;
-            while (BattleManager.actor() && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
+            window._finirSaisie();
             $gameParty.battleMembers().forEach(function (b) { b.setHp(Math.floor(b.mhp / 2)); });
             return o;
         });
@@ -234,20 +241,20 @@ var serveur = http.createServer(function (req, res) {
         await tour({ skill: 478, cible: 0, mode: 'eux' });
         var j6 = await tour({});
         v('l\'accord : il perd son action', !de(j6, 'E0') && !!de(j6, 'E1'), j6.map(function (x) { return x.qui; }).join(' → '));
-        await page.evaluate(function () { var e = $gameTroop.members()[0]; e.enemy().note += '\n<Boss>'; e.enemy().meta.Boss = true; });
+        await page.evaluate(function () { var e = $gameTroop.members()[0]; window._noteE0 = e.enemy().note; e.enemy().note = '<Rang: S>\n' + e.enemy().note; });
         await livre(['ordonne', 'ordonne', 'ordonne']);
         await tour({ skill: 478, cible: 0, mode: 'eux' });
         var j7 = await tour({});
-        await page.evaluate(function () { var e = $gameTroop.members()[0]; e.enemy().note = e.enemy().note.replace('\n<Boss>', ''); delete e.enemy().meta.Boss; });
+        var o7 = await page.evaluate(function () { var e = $gameTroop.members()[0], o = e._ordonneAel, b = BibliothequeAel.estBoss(e); e.enemy().note = window._noteE0; return { o: o, boss: b }; });
         var d7 = j7[j7.length - 1];
-        v('contre-épreuve : un boss ne perd rien, il joue en dernier', !!de(j7, 'E0') && !!d7 && d7.qui === 'E0', j7.map(function (x) { return x.qui; }).join(' → '));
+        v('contre-épreuve : un boss ne perd rien, il joue en dernier', !!de(j7, 'E0') && !!d7 && d7.qui === 'E0', j7.map(function (x) { return x.qui; }).join(' → ') + ' · ' + JSON.stringify(o7));
 
         console.log('\n⑥ Garde');
         await livre(['garde', 'soigne', 'mana']);
         await tour({ skill: 478, cible: 0, mode: 'eux' });
         var g6 = await page.evaluate(function () {
             var o = {}, ves = $gameActors.actor(1), e = $gameTroop.members()[0], _r = Math.random;
-            o.gardes = $gameParty.battleMembers().map(function (b) { return b._gardeAel || 0; });
+            o.gardes = window._aelFin[0] ? window._aelFin[0].garde : [];
             Math.random = function () { return 0.5; };
             var act = new Game_Action(e); act.setAttack();
             var g = ves._gardeAel; ves._gardeAel = 0;
@@ -259,7 +266,7 @@ var serveur = http.createServer(function (req, res) {
             o.sans = sans; o.avec = avec; o.reste = reste; o.encore = encore;
             return o;
         });
-        v('un mot Garde : chacun encaissera un coup à moitié', g6.gardes.every(function (n) { return n >= 1; }), JSON.stringify(g6.gardes));
+        v('un mot Garde : chacun encaissera un coup à moitié', g6.gardes.length === 5 && g6.gardes.every(function (n) { return n >= 1; }), JSON.stringify(g6.gardes));
         v('le coup d\'un ennemi est coupé de moitié, une seule fois', g6.sans > 0 && Math.abs(g6.avec - Math.round(g6.sans / 2)) <= 1 && g6.reste === 0 && g6.encore === g6.sans, JSON.stringify(g6));
 
         console.log('\n⑦ Pour elle');
@@ -280,25 +287,18 @@ var serveur = http.createServer(function (req, res) {
         v('pour elle : son coup ×1,45 avec trois mots, ×1,5 à l\'accord', Math.abs(f7.r3 - 1.45) < 0.01 && Math.abs(f7.ra - 1.5) < 0.01, f7.r3.toFixed(3) + ' / ' + f7.ra.toFixed(3));
         await livre(['el10', 'el10', 'soigne']);
         var w7 = await page.evaluate(function () {
-            var S = SceneManager._scene, a = $gameActors.actor(4), o = {}, garde = 0;
-            $gameParty.members().forEach(function (m) { m.setMp(m.mmp); });
-            while (BattleManager.actor() && BattleManager.actor() !== a && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
-            S._actorCommandWindow.deactivate();
-            var w = S._skillWindow; w.setActor(a); w.setStypeId(3); w.refresh(); w.show(); w.activate();
-            w.select(w._data.indexOf($dataSkills[478]));
-            S.onSkillOk();
-            var c = S._fenetreChoixLecture;
+            var S = SceneManager._scene, a = $gameActors.actor(4), o = {};
+            o.va = window._versUltime(478);
+            var c = S._fenetreChoixLecture, w = S._skillWindow;
             o.curseur = c.index();
             c.select(1); c.processOk();
             o.cible = S._enemyWindow.active; o.mode1 = BattleManager.inputtingAction()._lectureMode;
             S._enemyWindow.processCancel();
             o.retour = c.active && c.visible; o.listeInactive = !w.active; o.ennemiInactif = !S._enemyWindow.active;
             o.mode2 = BattleManager.inputtingAction()._lectureMode;
-            c.select(1); c.processOk();
-            S._enemyWindow.select(0); S._enemyWindow.processOk();
+            if (o.retour) { c.select(1); c.processOk(); }
             o.mode = a.action(0)._lectureMode;
-            garde = 0;
-            while (BattleManager.actor() && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
+            window._finirSaisie();
             return o;
         });
         v('le curseur revient sur le dernier choix (Pour eux)', w7.curseur === 0, String(w7.curseur));
@@ -334,19 +334,14 @@ var serveur = http.createServer(function (req, res) {
 
         console.log('\n⑨ Sans mots (une vieille partie)');
         var s9 = await page.evaluate(function () {
-            var S = SceneManager._scene, a = $gameActors.actor(4), o = {}, garde = 0;
+            var S = SceneManager._scene, a = $gameActors.actor(4), o = {};
             a._motsAel = []; a._livreAel = 3;
-            while (BattleManager.actor() && BattleManager.actor() !== a && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
-            S._actorCommandWindow.deactivate();
-            var w = S._skillWindow; w.setActor(a); w.setStypeId(3); w.refresh(); w.show(); w.activate();
-            w.select(w._data.indexOf($dataSkills[478]));
-            S.onSkillOk();
+            o.va = window._versUltime(478);
             o.choix = S._fenetreChoixLecture.active; o.cible = S._enemyWindow.active;
             S._enemyWindow.processCancel();
             S._skillWindow.deactivate(); S._skillWindow.hide();
-            BattleManager.inputtingAction().setGuard(); S.selectNextCommand();
-            while (BattleManager.actor() && garde++ < 20) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
             a._livreAel = 0;
+            window._finirSaisie();
             return o;
         });
         v('livre plein sans mots : pas de choix, la cible tout de suite', !s9.choix && s9.cible, JSON.stringify(s9));
