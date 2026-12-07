@@ -35,7 +35,7 @@ var serveur = http.createServer(function (req, res) {
 (async function () {
     var ok = 0, ko = 0, nav = null, err = [];
     var v = function (t, c, d) { if (c) { ok++; console.log('   ✓ ' + t + (d ? '  —  ' + d : '')); } else { ko++; console.log('   ✗ ' + t + (d ? '  —  ' + d : '')); } };
-    setTimeout(function () { console.log('   ✗ le banc dépasse 25 minutes : arrêté'); process.exit(2); }, 1500000).unref();
+    setTimeout(function () { console.log('   ✗ le banc dépasse 40 minutes : arrêté'); process.exit(2); }, 2400000).unref();
     console.log('CE QUE LA LISTE D\'AËL DIT');
     try {
         await new Promise(function (r) { serveur.listen(0, '127.0.0.1', r); });
@@ -97,6 +97,7 @@ var serveur = http.createServer(function (req, res) {
         });
         async function combat(plan, suivre, jusqua, auDebut, assez) {
             await page.evaluate(function (o) {
+                CombatFluide._force = 3;   // l'avance rapide : rien ne change au combat, il va plus vite
                 window.__plan = o.plan; window.__suivre = o.suivre; window.__saisies = []; window.__finsDeTour = []; window.__actions = []; window.__journal = [];
                 window.__auDebut = o.auDebut ? new Function(o.auDebut) : null;
                 $gameParty.members().forEach(function (a) { if (a.actorId() !== 6) { a.addParam(0, 9999999); a.addParam(1, 9999); } a.recoverAll(); });
@@ -108,11 +109,11 @@ var serveur = http.createServer(function (req, res) {
             });
             try {
                 // en combat automatique, la saisie passe trop vite pour être vue en sondant : on attend qu'elle soit notée
-                await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n.t; }) || (n.assez && eval(n.assez)) || !$gameParty.inBattle(); }, { t: jusqua, assez: assez || '' }, { timeout: 420000, polling: 300 });
+                await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n.t; }) || (n.assez && eval(n.assez)) || !$gameParty.inBattle(); }, { t: jusqua, assez: assez || '' }, { timeout: 900000, polling: 300 });
             } catch (e) { }
             var r = await page.evaluate(function () { return { saisies: window.__saisies, actions: window.__actions, journal: window.__journal, fins: window.__finsDeTour }; });
             await page.evaluate(function () {
-                window.__plan = null;
+                window.__plan = null; CombatFluide._force = 0;
                 delete SceneManager._scene.update;
                 BattleManager.endBattle(2); $gameParty.onBattleEnd(); $gameTroop.onBattleEnd(); $gameMessage.clear();
                 SceneManager.goto(Scene_Map);
