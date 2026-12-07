@@ -655,6 +655,8 @@
     window.Registre.signes = signesLudwing;
 
     if (typeof Window_SkillList !== 'undefined') {
+        // le signe, dit à FamillesDeCapacites : un nom long se resserre pour lui laisser la place
+        if (Window_SkillList._signes) { Window_SkillList._signes.push(function (a, it) { var g = signesLudwing(a, it).filter(function (x) { return x.liste !== false; })[0]; return g ? g.t : ''; }); }
         var _dessineL = Window_SkillList.prototype.drawItem;
         Window_SkillList.prototype.drawItem = function (index) {
             _dessineL.call(this, index);

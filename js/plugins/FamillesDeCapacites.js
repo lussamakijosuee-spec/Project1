@@ -482,10 +482,29 @@
         _toucher.call(this, triggered);
     };
     // Les signes des héros (Vesper, Korrah, ludwing, Aël) s'écrivent entre le nom et le coût : jamais sur le nom.
-    // La liste retient où son nom finit (le nom dessiné : le court d'un groupe) ; un signe se resserre jusqu'à 12,
-    // et s'il ne tient toujours pas, il ne s'écrit pas dans la liste (l'aide le dit).
+    // Chaque héros dit son signe (Window_SkillList._signes) ; un nom trop long se resserre pour lui laisser la place
+    // (MV le dessine plus étroit, sans le couper). La liste retient où son nom finit ; un signe qui ne tiendrait
+    // toujours pas (un nom resserré de plus de moitié) ne s'écrit pas dans la liste (l'aide le dit).
+    Window_SkillList._signes = Window_SkillList._signes || [];
+    Window_SkillList.prototype.signeDe = function (item) {
+        var l = Window_SkillList._signes;
+        if (!item || !this._actor || !l.length || !($gameParty && $gameParty.inBattle())) { return ''; }
+        for (var i = 0; i < l.length; i++) { try { var t = l[i](this._actor, item); if (t) { return t; } } catch (e) { } }
+        return '';
+    };
     Window_SkillList.prototype.drawItemName = function (item, x, y, width) {
         this._finDuNom = 0;
+        var t = Window_SkillList._sansPlace ? '' : this.signeDe(item);
+        if (t && width) {
+            var iw0 = Window_Base._iconWidth, garde = this.contents.fontSize;
+            var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + iw0 + 10;
+            var fin = x + width + this.costWidth() - place - 100;    // comme les héros : rect.x + rect.width - place - 100
+            this.contents.fontSize = 16;
+            var reste = fin - Math.min(280, this.textWidth(t)) - 8 - x;
+            this.contents.fontSize = garde;
+            var plein = iw0 + 4 + this.textWidth(item.name);
+            if (reste < plein && reste >= iw0 + 4 + plein / 2) { arguments[3] = width = Math.min(width, reste); }
+        }
         Window_Base.prototype.drawItemName.apply(this, arguments);
         if (item) {
             var iw = Window_Base._iconWidth;

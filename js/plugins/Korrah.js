@@ -2168,6 +2168,8 @@
     window.FroidConfie.ligneKorrah = function () { var k = elle(); return k ? morceauxKorrah(k).map(function (x) { return x.t; }).join(' · ') : ''; };
 
     if (typeof Window_SkillList !== 'undefined') {
+        // le signe, dit à FamillesDeCapacites : un nom long se resserre pour lui laisser la place
+        if (Window_SkillList._signes) { Window_SkillList._signes.push(function (a, it) { var g = signesKorrah(a, it).filter(function (x) { return x.liste !== false; })[0]; return g ? g.t : ''; }); }
         var _ligneKorrah = Window_SkillList.prototype.drawItem;
         Window_SkillList.prototype.drawItem = function (index) {
             _ligneKorrah.call(this, index);

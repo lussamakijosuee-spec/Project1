@@ -1561,6 +1561,8 @@
         return couleurVoie(p.voie);
     }
     if (typeof Window_SkillList !== 'undefined') {
+        // le signe, dit à FamillesDeCapacites : un nom long se resserre pour lui laisser la place
+        if (Window_SkillList._signes) { Window_SkillList._signes.push(function (a, it) { var p = prevision(a, it); return p && SIGNE[p.genre] ? ETIQUETTE[p.genre] : ''; }); }
         var _ligneVesper = Window_SkillList.prototype.drawItem;
         Window_SkillList.prototype.drawItem = function (index) {
             _ligneVesper.call(this, index);

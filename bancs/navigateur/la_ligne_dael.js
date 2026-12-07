@@ -216,11 +216,12 @@ var serveur = http.createServer(function (req, res) {
             for (var j = 0; j < 3; j++) { ligne = j; w.drawItem(j); trouve[w._data[j].id] = dessines[j] || []; }
             w.drawText = dt;
             o.trouve = trouve;
-            // un nom long : le signe ne s'écrit pas dessus (la liste retient où le nom finit) ; contre-épreuve : un nom court l'a
-            dessines = {}; w.drawText = function (txt) { if (/^📖 dernière page/.test(String(txt))) { (dessines[ligne] = dessines[ligne] || []).push(String(txt)); } return dt.apply(this, arguments); };
-            w._data = [$dataSkills[102], $dataSkills[166]];
-            ligne = 0; w.drawItem(0); o.long = { signes: dessines[0] || [], finDuNom: w._finDuNom, taille: w.tailleDuSigne('📖 dernière page', w.itemRect(0).x + w.itemRect(0).width - (Math.max(w.costWidth(), w.textWidth('0000MP')) + Window_Base._iconWidth + 10) - 100) };
-            ligne = 1; w.drawItem(1); o.court = dessines[1] || [];
+            // un nom long : il se resserre, le signe s'écrit après lui ; contre-épreuve : sans la place faite, le signe ne s'écrit pas
+            var ecrits;
+            w.drawText = function (txt, x) { if (/^📖 dernière page/.test(String(txt))) { ecrits.push({ t: String(txt), x: x }); } return dt.apply(this, arguments); };
+            function long() { ecrits = []; w._data = [$dataSkills[102]]; w.drawItem(0); return { signes: ecrits.map(function (e) { return e.t; }), x: ecrits.length ? ecrits[0].x : 0, finDuNom: w._finDuNom }; }
+            o.long = long();
+            Window_SkillList._sansPlace = true; o.longSans = long(); Window_SkillList._sansPlace = false;
             w.drawText = dt;
             // un emoji dans l'aide se dessine d'un morceau ; contre-épreuve : le dessin de MV le coupe en deux
             var h = sc._helpWindow, ts = { text: '📖 x', index: 0, x: 0, y: 0, left: 0, height: 36 }, ts2 = { text: '📖 x', index: 0, x: 0, y: 0, left: 0, height: 36 };
@@ -253,8 +254,8 @@ var serveur = http.createServer(function (req, res) {
         console.log('\n④ la vraie liste et l\'aide');
         v('dans la vraie liste : « ✦ → ' + crep + ' » sur l\'Aube, « 📖 dernière page » sur Rayon Stellaire, « 🌀 2 t. » sur Le Ciel Ouvert',
             (r.trouve[1219] || [])[0] === '✦ → ' + crep && (r.trouve[166] || [])[0] === '📖 dernière page' && (r.trouve[477] || [])[0] === '🌀 2 t.', JSON.stringify(r.trouve));
-        v('un nom long (« Pars. » — la Répulsion) : pas de signe dessus ; un nom court (Rayon Stellaire) : « 📖 dernière page »',
-            r.long.signes.length === 0 && r.long.taille === 0 && r.long.finDuNom > 0 && r.court[0] === '📖 dernière page', JSON.stringify([r.long, r.court]));
+        v('un nom long (« Pars. » — la Répulsion) se resserre : « 📖 dernière page » s\'écrit après lui', r.long.signes[0] === '📖 dernière page' && r.long.finDuNom > 0 && r.long.finDuNom + 8 <= r.long.x + 1, JSON.stringify(r.long));
+        v('contre-épreuve : sans la place faite, le signe ne s\'écrit pas sur le nom', r.longSans.signes.length === 0, JSON.stringify(r.longSans));
         v('un emoji dans l\'aide se dessine d\'un morceau (« 📖 », pas « �� ») ; contre-épreuve : le dessin de MV le coupe', r.emoji[0] === 2 && r.emoji[1] === 1, JSON.stringify(r.emoji));
         v('dans ses vraies listes, un signe au plus par ligne', !r.deux && r.lignesMarquees > 0, r.lignesMarquees + ' lignes marquées' + (r.deux ? ' · ' + r.deux.join(' | ') : ''));
         v('l\'aide du Ciel Ouvert : les tours, l\'Appel qu\'elle connaît, le livre — et plus « Lue dans son livre »',

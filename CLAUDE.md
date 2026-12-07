@@ -496,15 +496,17 @@ en suspens + Lumière → Crépuscule ×1,5 · part en fin de tour · pour elle 
 `signesAel` ; `BibliothequeAel.signes(a, compétence)`, `BibliothequeAel.ligne()`, `BibliothequeAel.ciel()` ; LaParole exporte `nomEl`, `bonusFusion`,
 `bonusPourElle`, `pourElleIds`. **Trouvé en le faisant, à JOKO** : la ligne d'aide de LaParole (« ✦ Double : … en suspens », « Longue : part en fin de tour »)
 ne s'affiche pas (vu sur Rafale avec le Feu en suspens : l'aide est réécrite après elle, au démarrage) ; chez Aël, ses signes la remplacent. Banc :
-`navigateur/la_ligne_dael.js` (39 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
+`navigateur/la_ligne_dael.js` (40 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
 s'incante à ciel clair, Plein Midi qui part, la Fusion qui a lieu et la phrase qui reste, la dernière page qui remplit le livre —, les contre-épreuves, la vraie
 liste et l'aide).
 **Relu le même jour** (JOKO : *« Vérifie si t'as pas fait une erreur »*), trois erreurs, corrigées : **le compte du ciel** disait un tour de trop en jouant à la
 main — le compte des tours monte au début du tour (`startTurn`), pas avant la saisie ; le banc, en combat auto (où MV démarre le tour dans la saisie
 même), ne le voyait pas : la saisie compte le tour qui vient (`tourJoue`), un contrôle le joue à la main ; et deux vues à l'écran : dans l'aide, « 📖 » et « 🌀 » sortaient en
 « �� » (`drawTextEx` lit un caractère à la fois ; la ligne « 📖 Livre plein — lue » de la v2.1 aussi) — la fenêtre d'aide dessine un emoji d'un morceau ; et un
-signe de la liste s'écrivait sur un nom long (« Parole : « Pars. » — la Répulsion ») — chez les quatre héros : `FamillesDeCapacites` retient où le nom finit
-(`tailleDuSigne`), un signe se resserre jusqu'à 12 et, s'il ne tient toujours pas, ne s'écrit que dans l'aide.
+signe de la liste s'écrivait sur un nom long (« Parole : « Pars. » — la Répulsion ») — chez les quatre héros : chacun dit son signe à `FamillesDeCapacites`
+(`Window_SkillList._signes`), un nom trop long se resserre pour lui laisser la place (MV le dessine plus étroit, jamais de plus de moitié), la liste
+retient où le nom finit (`tailleDuSigne`) ; un signe qui ne tiendrait toujours pas ne s'écrit que dans l'aide. (Un premier essai cachait le signe à la
+place : `la_ligne_de_korrah` et `la_ligne_dael` l'ont attrapé, des signes disparaissaient sur « Parole de la Lumière : Rayon Stellaire ».)
 
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana
