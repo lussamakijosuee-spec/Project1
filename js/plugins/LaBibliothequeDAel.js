@@ -640,11 +640,12 @@
         var a = ael();
         if (!a || $gameParty.battleMembers().indexOf(a) < 0) { return ''; }
         var n = pages(a), t = '📖 ';
-        if (MOTS) {
-            var mots = a._motsAel || [], l = [];
-            for (var k = 0; k < PAGES; k++) { l.push(k < n && mots[k] ? nomMot(mots[k]) : '_'); }
+        var mots = (MOTS && a._motsAel) || [];
+        if (mots.length) {
+            var l = [];
+            for (var k = 0; k < PAGES; k++) { l.push(k < n ? (mots[k] ? nomMot(mots[k]) : '■') : '_'); }
             t += l.join(' · ');
-        } else {
+        } else {                                                       // sans mots (une vieille partie) : les cases d'avant
             for (var i = 0; i < PAGES; i++) { t += i < n ? '■' : '□'; }   // dans la police du jeu (mplus), ▮▯ n'y sont pas sûrs
         }
         if (miracleOuvert()) {
