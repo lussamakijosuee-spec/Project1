@@ -68,7 +68,7 @@ var serveur = http.createServer(function (req, res) {
                 si.apply(this, arguments);
                 if (!window.__plan) { return; }
                 var a = $gameActors.actor(4);
-                if (window.__auDebut && $gameTroop.turnCount() === 0) { window.__auDebut(); }
+                if (window.__auDebut) { window.__auDebut(); window.__auDebut = null; }   // la 1re saisie (le compte des tours y vaut déjà 1)
                 window.__saisies.push({ tour: $gameTroop.turnCount(), ligne: BibliothequeAel.ligne(), ciel: $gameSystem.ciel(), incante: !!a._incantation,
                     signes: (window.__suivre || []).map(function (id) { var g = BibliothequeAel.signes(a, $dataSkills[id]).filter(function (x) { return x.liste !== false; })[0]; return g ? g.t : ''; }) });
             };
@@ -116,13 +116,14 @@ var serveur = http.createServer(function (req, res) {
 
         console.log('\n① sa ligne, et l\'orage qu\'elle appelle');
         // tour 1 : « Que le ciel s'ouvre. » (5 tours) ; tour 2 : Le Ciel Ouvert, sous l'orage
-        var A = await combat({ 1: 475, 2: 477 }, [477], 6);
-        var s0 = saisie(A, 0), s1 = saisie(A, 1);
+        var A = await combat({ 1: 475, 2: 477 }, [477], 7);
+        // ⚠ ici le compte des tours monte avant la saisie : la saisie « 2 » est celle du tour 2, juste après l'Appel
+        var s0 = saisie(A, 1), s1 = saisie(A, 2);
         v('ciel clair au début : la ligne n\'en dit rien', s0.ciel === 'none' && !/Orage|Pluie|Neige|clair/.test(s0.ligne || ''), s0.ligne);
         v('l\'orage appelé : « ⛈ Orage 4 t. » à la saisie d\'après', s1.ciel === 'storm' && /⛈ Orage 4 t\./.test(s1.ligne || ''), s1.ligne + ' · ' + s1.ciel);
-        var compte = [1, 2, 3, 4].map(function (t) { var m = /Orage (\d+) t\./.exec(saisie(A, t).ligne || ''); return m ? +m[1] : 0; });
+        var compte = [2, 3, 4, 5].map(function (t) { var m = /Orage (\d+) t\./.exec(saisie(A, t).ligne || ''); return m ? +m[1] : 0; });
         v('la ligne compte 4, 3, 2, 1', compte.join(',') === '4,3,2,1', compte.join(','));
-        var s5 = saisie(A, 5);
+        var s5 = saisie(A, 6);
         v('…et le ciel se referme juste après le dernier tour annoncé', s5.ciel === 'none' && !/Orage/.test(s5.ligne || ''), (s5.ligne || '?') + ' · ' + s5.ciel);
 
         console.log('\n② ce que la liste dit arrive');
@@ -132,15 +133,15 @@ var serveur = http.createServer(function (req, res) {
         v('…et il part le tour même, sans incantation', !!a2 && !a2.incante && !!a1 && a2.ennemis < a1.ennemis, a2 ? 'tour 2, −' + (a1.ennemis - a2.ennemis) + ' PV' : 'pas d\'action au tour 2');
 
         // à ciel clair : Plein Midi (tour 1) part, Le Ciel Ouvert (tour 2) s'incante
-        var B = await combat({ 1: 478, 2: 477 }, [478, 477], 3);
-        var b0 = saisie(B, 0), b1 = action(B, 1), b2 = saisie(B, 2);   // une incantation annoncée ne passe pas par endAction : la saisie d'après le dit
+        var B = await combat({ 1: 478, 2: 477 }, [478, 477], 4);
+        var b0 = saisie(B, 1), b1 = action(B, 1), b2 = saisie(B, 3);   // une incantation annoncée ne passe pas par endAction : la saisie d'après le dit
         v('à ciel clair, Plein Midi dit « ☁ tout de suite »', b0.signes && b0.signes[0] === '☁ tout de suite', b0.signes && b0.signes[0]);
         v('…et il part le tour même', !!b1 && !b1.incante, b1 ? 'incante : ' + b1.incante : 'pas d\'action');
         v('contre-épreuve : Le Ciel Ouvert à ciel clair (« 🌀 2 t. ») s\'incante', b2.incante === true && b0.signes[1] === '🌀 2 t.', 'incante : ' + b2.incante + ' · ' + b0.signes[1]);
 
         // l'Ombre en suspens, posée par elle ; tour 1 : l'Aube (Fusion de Lumière) ; tour 2 : Rayon Stellaire, à 2 pages
-        var C = await combat({ 1: 1219, 2: 166 }, [1219, 166], 3, 'LaParole.poser(15, $gameActors.actor(4).name()); $gameActors.actor(4)._livreAel = 2;');
-        var c0 = saisie(C, 0), c1 = action(C, 1), c2 = action(C, 2);
+        var C = await combat({ 1: 1219, 2: 166 }, [1219, 166], 4, 'LaParole.poser(15, $gameActors.actor(4).name()); $gameActors.actor(4)._livreAel = 2;');
+        var c0 = saisie(C, 1), c1 = action(C, 1), c2 = action(C, 2);
         var crep = await page.evaluate(function () { return LaParole.nomEl(LaParole.fusionDe(14, 15)); });
         v('l\'Ombre en suspens : l\'Aube dit « ✦ → ' + crep + ' »', c0.signes && c0.signes[0] === '✦ → ' + crep, c0.signes && c0.signes[0]);
         v('…et la Fusion a lieu', C.journal.some(function (t) { return /FUSION/.test(t) && t.indexOf(crep) >= 0; }), C.journal.filter(function (t) { return /FUSION|Double/.test(t); }).join(' | ') || 'rien');
