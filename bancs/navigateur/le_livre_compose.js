@@ -79,7 +79,7 @@ var serveur = http.createServer(function (req, res) {
                 /** Comme le joueur : les autres se gardent, Aël ouvre « Ultimes », prend l'ultime (processOk : la fenêtre se désactive). */
                 window._versUltime = function (id) {
                     var S = SceneManager._scene, a = $gameActors.actor(4), garde = 0;
-                    $gameParty.members().forEach(function (m) { m.setMp(m.mmp); });
+                    $gameParty.members().forEach(function (m) { m.setMp(m.mmp); if (m.clearCooldowns) { m.clearCooldowns(); } });
                     window._journal = []; window._annonces = []; window._aelFin = [];
                     while (BattleManager.actor() && BattleManager.actor() !== a && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
                     var c = S._actorCommandWindow, i = -1;
@@ -107,7 +107,7 @@ var serveur = http.createServer(function (req, res) {
         await page.waitForFunction(function () { return BattleManager._phase === 'input'; }, null, { timeout: 120000 });
         await page.evaluate(function (g) {
             var S = SceneManager._scene, a = $gameActors.actor(4);
-            $gameParty.members().forEach(function (m) { m.makeActions(); if (m.action(0)) { m.action(0).setGuard(); } m.setMp(m.mmp); });
+            $gameParty.members().forEach(function (m) { m.makeActions(); if (m.action(0)) { m.action(0).setGuard(); } m.setMp(m.mmp); if (m.clearCooldowns) { m.clearCooldowns(); } });
             var act = a.action(0);
             if (act && g && g.skill) { act.setSkill(g.skill); act.setTarget(g.cible || 0); act._lectureMode = g.mode || null; }
             window._journal = []; window._annonces = []; window._aelFin = [];
