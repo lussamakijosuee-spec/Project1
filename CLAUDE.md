@@ -1140,7 +1140,7 @@ sous la moitié aux coups de ludwing : aucune image au-delà de 90 ms). Une imag
 fenêtre de la scène ; le temps de chacun sans ses morceaux, les trois plus gros, « hors des morceaux » pour le reste ; 0 à 0,1 ms par image) ; et **sur PC**,
 pendant un combat, le profileur de V8 (`require('inspector')`, une mesure toutes les 2 ms, relancé à chaque saisie) : « le profileur : noter (LaSagesse.js:147)
 1180 ms · mémoire (ramasse-miettes) 40 ms » — la fonction la plus profonde hors du moteur de MV et des fonctions du navigateur, écrite en suite de la ligne
-(`    ↳` dans `mouchard.txt`). En ligne, pas de profileur. Réglage `profileur` (**éteint par défaut depuis le 2026-12-07** : JOKO ne pouvait plus lancer de combat, et c'est le seul code qui ne tourne que dans NW.js, jamais essayé là — le rallumer seulement s'il est innocenté) ; `Mouchard.chronos()`, `Mouchard.lireProfil(profil, ms)`, `Mouchard._profileur`.
+(`    ↳` dans `mouchard.txt`). En ligne, pas de profileur. Réglage `profileur` (**éteint par défaut depuis le 2026-12-07, ne pas le rallumer** : dans NW.js, il **fermait le jeu** dès le début de chaque combat, sans message — JOKO : *« ça me sort »*, puis, éteint : *« C'est bon ça marche »*) ; `Mouchard.chronos()`, `Mouchard.lireProfil(profil, ms)`, `Mouchard._profileur`.
 ⚠ Le profileur de NW.js n'a pas pu être essayé ici (le banc passe par le protocole de Chromium, le même V8) : s'il n'existe pas sur son PC, la ligne n'a que les
 chronos. Banc : `navigateur/qui_a_pris_le_temps.js` (20 contrôles : un gel planté dans le coup nommé par les deux, un gel ailleurs qui ne le nomme pas, sans
 profileur, un profil lu — la fonction de plugin sous rpg_objects, le ramasse-miettes, un vieil échantillon ignoré —, le coût).
@@ -1340,6 +1340,8 @@ dans la troupe 33 : le banc attend encore Dono — à JOKO de dire où vit le du
 - une page de troupe en portée **« Moment »** se relance dès qu'elle finit (depuis CombatFluide v1.2, une fois par étape du combat) : avec un texte, le combat ne
   commence jamais ;
 - « Soigner l'ennemi » (334) **retire aussi tous ses états** (Immortel compris) : les reposer après.
+- dans NW.js (le test de RPG Maker), **`require('inspector')` et une session du profileur de V8 ferment le jeu**, sans message ni
+  erreur : le jeu « sort » (LeMouchard v1.1, 2026-12-07). Le navigateur ne le montre pas (il n'a pas `require`).
 
 ---
 

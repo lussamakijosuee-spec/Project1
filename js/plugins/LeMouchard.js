@@ -33,7 +33,7 @@
  *
  * @param profileur
  * @text Le profileur (sur PC)
- * @desc En combat, le profileur de V8 écoute (une mesure toutes les 2 ms) : une image figée dit la fonction et le plugin qui ont pris le temps.
+ * @desc ⚠ NE PAS ALLUMER : dans NW.js, il ferme le jeu au début de chaque combat (2026-12-07). En combat, le profileur de V8 écoute (une mesure toutes les 2 ms).
  * @type boolean
  * @default false
  *
