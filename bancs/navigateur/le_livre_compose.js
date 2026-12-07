@@ -195,6 +195,8 @@ var serveur = http.createServer(function (req, res) {
             o.aide = S._helpWindow._text;
             c.select(0); c.processOk();
             o.apres = { choix: c.active, mode: (BattleManager.inputtingAction() || {})._lectureMode, acteur: BattleManager.actor() && BattleManager.actor().name() };
+            // YEP fait confirmer une cible même « tous les ennemis » : OK dessus, comme le joueur
+            if (S._enemyWindow.active) { o.apres.cible = true; S._enemyWindow.select(0); S._enemyWindow.processOk(); }
             var act = a.action(0); o.mode = act && act._lectureMode;
             garde = 0;
             while (BattleManager.actor() && garde++ < 10) { BattleManager.inputtingAction().setGuard(); S._actorCommandWindow.deactivate(); S.selectNextCommand(); }
