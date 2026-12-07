@@ -633,7 +633,7 @@
     Window_Livre.prototype = Object.create(Window_Base.prototype);
     Window_Livre.prototype.constructor = Window_Livre;
     Window_Livre.prototype.initialize = function (x, y) {
-        Window_Base.prototype.initialize.call(this, x, y, 420, this.fittingHeight(1));
+        Window_Base.prototype.initialize.call(this, x, y, 330, this.fittingHeight(1));
         this.opacity = 0; this._cle = ''; this.refresh();
     };
     Window_Livre.prototype.texte = function () {
