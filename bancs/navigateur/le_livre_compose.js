@@ -97,8 +97,25 @@ var serveur = http.createServer(function (req, res) {
             S._partyCommandWindow.deactivate(); S._actorCommandWindow.deactivate(); S.endCommandSelection();
             BattleManager.startTurn();
         }, g || {});
-        await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
+        await attendre();
         return await page.evaluate(function () { return window._journal.slice(); });
+    }
+    /** Attend la saisie ; sinon dit où le combat s'est arrêté. */
+    async function attendre() {
+        try {
+            await attendre();
+        } catch (e) {
+            console.log('   (état : ' + await page.evaluate(function () {
+                var S = SceneManager._scene, a = BattleManager.actor();
+                return JSON.stringify({ phase: BattleManager._phase, tour: $gameTroop.turnCount(), acteur: a ? a.name() : null, sujet: BattleManager._subject ? BattleManager._subject.name() : null,
+                    message: $gameMessage.isBusy(), troupe: $gameTroop._interpreter.isRunning(), saisie: S.isAnyInputWindowActive && S.isAnyInputWindowActive(),
+                    actives: S._windowLayer.children.filter(function (x) { return x instanceof Window_Selectable && x.active && x.isOpen(); }).map(function (x) { return x.constructor.name; }),
+                    occupe: { bm: BattleManager.isBusy(), log: S._logWindow.isBusy(), anim: S._spriteset.isAnimationPlaying(), effet: S._spriteset.isEffecting(), bouge: S._spriteset.isAnyoneMoving() },
+                    attente: S._logWindow._waitMode, journal: window._journal });
+            }) + ')');
+            console.log('   (erreurs : ' + err.slice(0, 5).join(' | ') + ')');
+            throw e;
+        }
     }
     /** Le livre d'Aël, posé en mémoire. */
     async function livre(mots) {
@@ -187,7 +204,7 @@ var serveur = http.createServer(function (req, res) {
         v('Aël prend Éclat de Conviction : la fenêtre « Pour eux / Pour elle » s\'ouvre, seule active', f.choix && !f.liste && f.actives.length === 1 && f.actives[0] === 'Window_Lecture', JSON.stringify(f.actives));
         v('l\'aide dit les mots et ce qu\'ils feront', /Vent · ☁ Eau · Soigne/.test(f.aide) && /Pour eux/.test(f.aide), f.aide.replace(/\n/g, ' | '));
         v('« Pour eux » : le choix est retenu sur son action', f.mode === 'eux' && !f.apres.choix, JSON.stringify(f));
-        await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
+        await attendre();
         var r4 = await page.evaluate(function () {
             return { j: window._journal.slice(), fin: window._aelFin.slice(), annonces: window._annonces.slice(), compte: Fusion.compte(), mots: BibliothequeAel.mots(), pages: BibliothequeAel.pages() };
         });
@@ -284,7 +301,7 @@ var serveur = http.createServer(function (req, res) {
         });
         v('le curseur revient sur le dernier choix (Pour eux)', w7.curseur === 0, String(w7.curseur));
         v('« Pour elle » puis annuler la cible : on revient au choix, pas à la liste', w7.cible && w7.mode1 === 'elle' && w7.retour && w7.listeInactive && w7.ennemiInactif && !w7.mode2, JSON.stringify(w7));
-        await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
+        await attendre();
         var r7 = await page.evaluate(function () { return { j: window._journal.slice(), fin: window._aelFin.slice(), mots: BibliothequeAel.mots(), pages: BibliothequeAel.pages() }; });
         var j7a = de(r7.j, 'Aël');
         v('elle lit Plein Midi pour elle', !!j7a && j7a.coup === 478 && j7a.mode === 'elle', JSON.stringify(j7a));
@@ -331,7 +348,7 @@ var serveur = http.createServer(function (req, res) {
             return o;
         });
         v('livre plein sans mots : pas de choix, la cible tout de suite', !s9.choix && s9.cible, JSON.stringify(s9));
-        await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
+        await attendre();
         await quitter();
 
         console.log('\n⑩ La page');
