@@ -496,7 +496,7 @@ en suspens + Lumière → Crépuscule ×1,5 · part en fin de tour · pour elle 
 `signesAel` ; `BibliothequeAel.signes(a, compétence)`, `BibliothequeAel.ligne()`, `BibliothequeAel.ciel()` ; LaParole exporte `nomEl`, `bonusFusion`,
 `bonusPourElle`, `pourElleIds`. **Trouvé en le faisant, à JOKO** : la ligne d'aide de LaParole (« ✦ Double : … en suspens », « Longue : part en fin de tour »)
 ne s'affiche pas (vu sur Rafale avec le Feu en suspens : l'aide est réécrite après elle, au démarrage) ; chez Aël, ses signes la remplacent. Banc :
-`navigateur/la_ligne_dael.js` (31 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
+`navigateur/la_ligne_dael.js` (36 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
 s'incante à ciel clair, Plein Midi qui part, la Fusion qui a lieu et la phrase qui reste, la dernière page qui remplit le livre —, les contre-épreuves, la vraie
 liste et l'aide).
 
