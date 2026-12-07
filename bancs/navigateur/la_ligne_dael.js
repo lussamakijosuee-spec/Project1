@@ -54,6 +54,7 @@ var serveur = http.createServer(function (req, res) {
 
         // ── les vrais combats : chacun joue son plan, les autres se gardent ──
         await page.evaluate(function () {
+            window.__autoOrig = Game_Actor.prototype.isAutoBattle;
             Game_Actor.prototype.isAutoBattle = function () { return true; };
             var mk = Game_Actor.prototype.makeAutoBattleActions;
             Game_Actor.prototype.makeAutoBattleActions = function () {
@@ -125,7 +126,7 @@ var serveur = http.createServer(function (req, res) {
         var compte = [2, 3, 4, 5].map(function (t) { var m = /Orage (\d+) t\./.exec(saisie(A, t).ligne || ''); return m ? +m[1] : 0; });
         v('la ligne compte 4, 3, 2, 1', compte.join(',') === '4,3,2,1', compte.join(','));
         var s5 = saisie(A, 6);
-        v('…et le ciel se referme juste après le dernier tour annoncé', s5.ciel === 'none' && !/Orage/.test(s5.ligne || ''), (s5.ligne || '?') + ' · ' + s5.ciel);
+        v('…et le ciel se referme juste après le dernier tour annoncé', s5.ciel === 'none' && !/Orage/.test(s5.ligne || ''), (s5.ligne || '?') + ' · ' + s5.ciel + ' · saisies ' + A.saisies.map(function (x) { return x.tour; }).join(','));
 
         console.log('\n② ce que la liste dit arrive');
         v('à ciel clair, Le Ciel Ouvert dit « 🌀 2 t. »', s0.signes && s0.signes[0] === '🌀 2 t.', s0.signes && s0.signes[0]);
@@ -151,7 +152,7 @@ var serveur = http.createServer(function (req, res) {
         v('…et après lui le livre est plein', !!c2 && c2.pages === 3, c2 ? c2.pages + ' pages' : 'pas d\'action');
 
         // ── sans combat qui tourne : les contre-épreuves, la vraie liste et l'aide ──
-        await page.evaluate(function () { $gameParty.members().forEach(function (a) { a.recoverAll(); }); BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle); });
+        await page.evaluate(function () { Game_Actor.prototype.isAutoBattle = window.__autoOrig; $gameParty.members().forEach(function (a) { a.recoverAll(); }); BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle); });
         await page.waitForFunction(function () { return SceneManager._scene instanceof Scene_Battle && SceneManager.isCurrentSceneStarted() && BattleManager._phase === 'input'; }, null, { timeout: 120000 });
         var r = await page.evaluate(function () {
             var sc = SceneManager._scene, a = $gameActors.actor(4), ves = $gameActors.actor(1), B = BibliothequeAel, o = {};
