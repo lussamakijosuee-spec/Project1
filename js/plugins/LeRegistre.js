@@ -289,6 +289,8 @@
         copies: function () { return copies().slice(); },
         copier: function (id) { return copier(id, null); },
         domaine: enDomaine,
+        /** Prendre (n > 0) ou dépenser (n < 0) des âmes, annoncé au-dessus de lui (LesJeuxDeLudwing). */
+        ajouter: function (n, pourquoi) { ajouter(n, pourquoi); },
         reglages: function () {
             return { bonusMortMarque: BONUS_MORT, gainDrain: GAIN_DRAIN, bonusDrainMarque: BONUS_DRAIN, coutCopie: COUT_COPIE,
                      miseRoulette: MISE_ROULETTE, miseArme: MISE_ARME, typeCopies: TYPE_COPIES, etatDomaine: DOMAINE, maxCopies: MAX_COPIES,

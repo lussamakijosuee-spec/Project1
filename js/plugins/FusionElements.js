@@ -287,6 +287,9 @@
         if (!it || !it.damage) { return 0; }
         if (action._paroleElements && action._paroleElements.some(function (e) { return e >= 16; })) { return 0; }
         var e = it.damage.elementId;
+        // le livre d'Aël (LaBibliothequeDAel v3.0) : l'ultime lue porte aussi les éléments de ses mots
+        var livre = (action._elementsDuLivre || []).filter(fond);
+        if (livre.length && !fond(e)) { return livre[livre.length - 1]; }
         if (e === -1 && action.subject() && action.subject().attackElements) {
             e = action.subject().attackElements().filter(fond)[0] || 0;
         }
@@ -298,6 +301,8 @@
     /** Les éléments fondamentaux d'une attaque combinée, dans l'ordre de la fiche (le sien, puis les autres). */
     function elementsDuCombo(action) {
         var it = action && action.item && action.item();
+        var livre = action ? (action._elementsDuLivre || []).filter(fond) : [];
+        if (livre.length >= 2) { return livre.filter(function (e, i) { return livre.indexOf(e) === i; }); }
         if (!estCombo(it) || !it.damage) { return []; }
         var l = [it.damage.elementId].concat(it.multipleElements || []).filter(fond);
         return l.filter(function (e, i) { return l.indexOf(e) === i; });
@@ -328,8 +333,14 @@
                 var qui = deux.filter(function (e) { return reaction(a, e); })[0];
                 return qui ? { el: qui, aura: a, r: reaction(a, qui) } : { el: deux[deux.length - 1], aura: a, r: '' };
             }
-            var r2 = reaction(deux[0], deux[1]);
-            return r2 ? { el: deux[1], aura: deux[0], r: r2, aDeux: true } : { el: deux[deux.length - 1], aura: 0, r: '' };
+            // la première paire qui réagit (un combo n'en a que deux ; le livre d'Aël, jusqu'à quatre)
+            for (var i = 0; i < deux.length; i++) {
+                for (var j = i + 1; j < deux.length; j++) {
+                    var r2 = reaction(deux[i], deux[j]);
+                    if (r2) { return { el: deux[j], aura: deux[i], r: r2, aDeux: true }; }
+                }
+            }
+            return { el: deux[deux.length - 1], aura: 0, r: '' };
         }
         return { el: el, aura: a, r: reaction(a, el) };
     }
@@ -486,7 +497,7 @@
         if (!plan || !res || !res.isHit() || !(res.hpDamage > 0)) { return; }
         try {
             if (plan.r) {
-                if (plan.aDeux) { annonce(this.subject(), '✦ À deux : ' + nomElement(plan.aura) + ' + ' + nomElement(plan.el), R[plan.r].couleur); }
+                if (plan.aDeux) { annonce(this.subject(), (this._elementsDuLivre ? '📖 ' : '✦ À deux : ') + nomElement(plan.aura) + ' + ' + nomElement(plan.el), R[plan.r].couleur); }
                 reagir(this.subject(), target, plan.r, res.hpDamage, plan.el, plan.aura);
             } else {
                 var neuve = aura(target) !== plan.el;

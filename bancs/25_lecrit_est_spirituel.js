@@ -103,6 +103,8 @@ function controles(S, T) {
     // 3
     var mal = ecrits.filter(function (s) {
         if (ENNEMI[s.id] || PAR_SON_EFFET.indexOf(s.id) >= 0) { return false; }
+        // payé en âmes (LesJeuxDeLudwing, « 2 âmes » validé par JOKO le 2026-12-07) : sa monnaie, ni PM ni PT
+        if (/<Ames:\s*\d+>/i.test(s.note)) { return s.mpCost > 0 || s.tpCost > 0; }
         return !/<HP Cost:\s*\d+%>/i.test(s.note) || s.mpCost > 0 || s.tpCost > 0;
     });
     r.push(['3 · tout écrit d\'un héros se paie en PV, et seulement en PV', mal.length === 0,
