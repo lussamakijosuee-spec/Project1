@@ -35,7 +35,7 @@
  * @text Le profileur (sur PC)
  * @desc En combat, le profileur de V8 écoute (une mesure toutes les 2 ms) : une image figée dit la fonction et le plugin qui ont pris le temps.
  * @type boolean
- * @default true
+ * @default false
  *
  * @help
  * ============================================================================
@@ -102,7 +102,7 @@ window.Mouchard = Mouchard;
     Mouchard.ipsMin = P.ipsMin === undefined || P.ipsMin === '' ? 25 : Math.max(0, Number(P.ipsMin) || 0);   // lu à chaque image (un banc le change)
     var IMAGES_MIN = Math.round(SEUIL * 60 / 1000);   // « rien ne bouge » : aussi long à pleine vitesse
     var FICHIER = String(P.fichier === undefined ? 'mouchard.txt' : P.fichier).trim();
-    var PROFILEUR = String(P.profileur === undefined ? 'true' : P.profileur) !== 'false';
+    var PROFILEUR = String(P.profileur === undefined ? 'false' : P.profileur) === 'true';   // éteint par défaut (2026-12-07 : pas essayé dans NW.js)
     var CLE = 'Project1-mouchard';
     Mouchard._eteint = false;
 
