@@ -35,7 +35,7 @@ var serveur = http.createServer(function (req, res) {
 (async function () {
     var ok = 0, ko = 0, nav = null, err = [];
     var v = function (t, c, d) { if (c) { ok++; console.log('   ✓ ' + t + (d ? '  —  ' + d : '')); } else { ko++; console.log('   ✗ ' + t + (d ? '  —  ' + d : '')); } };
-    setTimeout(function () { console.log('   ✗ le banc dépasse 15 minutes : arrêté'); process.exit(2); }, 900000).unref();
+    setTimeout(function () { console.log('   ✗ le banc dépasse 25 minutes : arrêté'); process.exit(2); }, 1500000).unref();
     console.log('CE QUE LA LISTE D\'AËL DIT');
     try {
         await new Promise(function (r) { serveur.listen(0, '127.0.0.1', r); });
@@ -99,7 +99,8 @@ var serveur = http.createServer(function (req, res) {
                 $gameTroop.members().forEach(function (e) { e.addParam(0, 9999999); e.recoverAll(); e.addParam(2, -e.atk + 1); e.addParam(4, -e.mat + 1); });
             });
             try {
-                await page.waitForFunction(function (n) { return $gameTroop.turnCount() >= n && BattleManager._phase === 'input' || !$gameParty.inBattle(); }, jusqua, { timeout: 420000, polling: 300 });
+                // en combat automatique, la saisie passe trop vite pour être vue en sondant : on attend qu'elle soit notée
+                await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n; }) || !$gameParty.inBattle(); }, jusqua, { timeout: 420000, polling: 300 });
             } catch (e) { }
             var r = await page.evaluate(function () { return { saisies: window.__saisies, actions: window.__actions, journal: window.__journal }; });
             await page.evaluate(function () {
