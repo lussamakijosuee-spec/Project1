@@ -2045,6 +2045,7 @@
         };
         while (taille > 12 && largeur() > la - 8) { taille--; self.contents.fontSize = taille; }
         var x = Math.max(4, la - 4 - largeur());       // à droite, sous les héros
+        this._gaucheTexte = x;                         // la ligne de ludwing, sur la même rangée à gauche, s'arrête avant
         m.forEach(function (it, i) {
             if (i > 0) { self.changeTextColor('#c0c0c0'); self.drawText(sep, x, 0, la - x, 'left'); x += self.textWidth(sep); }
             self.changeTextColor(it.c);

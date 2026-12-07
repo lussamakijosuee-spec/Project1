@@ -444,6 +444,18 @@ maximum offertes, invocations jamais grisées (InvocationAmes les grisait faute 
 RoyaumeImperial) ; `LouCopySystem` pointe sur 198 (il attendait l'état 39, que rien ne pose). Le
 Royaume Impérial (71) reste tel que JOKO l'a écrit. Banc : `navigateur/le_registre.js`.
 
+**Ce que ludwing fait se voit** (`LeRegistre.js` v1.1, 2026-12-06 ; JOKO, sur les pistes de ludwing : *« La ligne de ludwing »* et *« Les signes dans sa
+liste »* — pas pris : le Marqué au choix de la cible, un plugin ludwing). Rien ne change au combat, aucune compétence : on montre, avec les chiffres des
+réglages. **Sa ligne** (sur la rangée de celle de Korrah, à gauche, au-dessus de celle de Vesper ; elle s'arrête avant celle de Korrah ; effacée sous la liste
+et sur l'écran de victoire) : « ✦ 12 âmes ×1,2 » (le × de ses vrais dégâts, 10 âmes comptées au plus), « 😵 DÉF −21 % » seulement au-delà de 5, « 👑 tout
+gratuit » dans le Domaine (le temps du Royaume est déjà en haut de l'écran : pas répété). **Sa liste** (en combat), un signe au plus par ligne : une copie
+« ✦ −2 » (« ✦ 1/2 » grisée, « ✦ gratuit » dans le Domaine), une invocation pareil, la Roulette « ✦ mise 5 » et l'Arme d'Ombre « ✦ mise 3 » (« ✦ 5 offertes »
+dans le Domaine ; sans âme, rien) ; l'aide le dit en clair avec ce que la dépense change (« 12 → 7 · ×1,2 → ×1,14 · DÉF −21 → −6 % ») — pour les mises, elle
+remplace la 2ᵉ ligne de leur description, qui disait la même chose sans chiffres. **L'icône de l'état 259** (le poids des âmes) était « AGI ↓ » (62) : « DÉF ↓ »
+(59), ce qu'il perd. Réglages `ligneLudwing`, `signesLudwing` ; `Registre.ligne()`, `Registre.signes(ludwing, compétence)` ; Korrah.js retient où commence sa
+ligne (`_gaucheTexte`). Banc : `navigateur/la_ligne_de_ludwing.js` (28 contrôles : la ligne contre ses vrais dégâts et sa vraie DÉF, chaque signe contre ce qui
+part vraiment, la vraie liste et l'aide, l'icône, et les contre-épreuves — sans lui, hors combat, sans âme, une Parole, Vesper).
+
 **Le livre** (`LaBibliothequeDAel.js` v2.0, 2026-10-19, le rework d'Aël) : JOKO a validé *« le livre
 de 3 pages, la Parole lue (sans incantation, sans son prix), le Miracle derrière l'interrupteur 27,
 Contrats et Portes gardés hors de la boucle, la ligne dans les 8 ultimes »*. D'après son profil
