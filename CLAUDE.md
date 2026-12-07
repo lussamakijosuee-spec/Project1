@@ -474,7 +474,7 @@ un pari pas joué (la fin du combat avant) est rendu. **Trouvé en le faisant** 
 ennemis aussi) la faisait copier par LouCopySystem, et LeRegistre faisait alors payer **son Attaque** 2 âmes, comme une copie — l'Attaque et la Garde ne sont jamais
 des copies (`LeRegistre`). `Registre.ajouter(n, pourquoi)` (une dépense ou un gain annoncé). Réglages : `ombre`, `competenceOmbre`, `etatLie`, `coutTour`, `toursMax`,
 `toursBoss`, `pari`, `nomParier`, `miseMax`, `gain`, `chanceRendue`, `seuilEntier`, `seuilDanger`, `sonPari` ; `LesJeuxDeLudwing.lier / casser / imite / paris / parier /
-regler / _eteint`. Après LeMarqueSeLit dans la liste (il refait le choix d'un ennemi lié au dernier moment). Banc : `navigateur/les_jeux_de_ludwing.js` (NN contrôles).
+regler / _eteint`. Après LeMarqueSeLit dans la liste (il refait le choix d'un ennemi lié au dernier moment). Banc : `navigateur/les_jeux_de_ludwing.js` (42 contrôles ; combat « Très rapide »).
 
 **Le livre** (`LaBibliothequeDAel.js` v2.0, 2026-10-19, le rework d'Aël) : JOKO a validé *« le livre
 de 3 pages, la Parole lue (sans incantation, sans son prix), le Miracle derrière l'interrupteur 27,
