@@ -174,7 +174,7 @@ var serveur = http.createServer(function (req, res) {
             S.onSkillOk();
             var c = S._fenetreChoixLecture;
             o.choix = c.active && c.visible; o.liste = w.active;
-            o.actives = S._windowLayer.children.filter(function (x) { return x.active; }).map(function (x) { return x.constructor.name; });
+            o.actives = S._windowLayer.children.filter(function (x) { return x instanceof Window_Selectable && x.active && x.isOpen(); }).map(function (x) { return x.constructor.name; });
             o.aide = S._helpWindow._text;
             c.select(0); c.processOk();
             o.apres = { choix: c.active, mode: (BattleManager.inputtingAction() || {})._lectureMode, acteur: BattleManager.actor() && BattleManager.actor().name() };
