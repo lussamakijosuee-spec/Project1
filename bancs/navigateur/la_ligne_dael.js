@@ -73,6 +73,11 @@ var serveur = http.createServer(function (req, res) {
                 window.__saisies.push({ tour: $gameTroop.turnCount(), ligne: BibliothequeAel.ligne(), ciel: $gameSystem.ciel(), incante: !!a._incantation,
                     signes: (window.__suivre || []).map(function (id) { var g = BibliothequeAel.signes(a, $dataSkills[id]).filter(function (x) { return x.liste !== false; })[0]; return g ? g.t : ''; }) });
             };
+            var et = BattleManager.endTurn;
+            BattleManager.endTurn = function () {
+                et.apply(this, arguments);
+                if (window.__plan) { window.__finsDeTour.push({ tour: $gameTroop.turnCount(), ciel: $gameSystem.ciel() }); }
+            };
             var ea = BattleManager.endAction;
             BattleManager.endAction = function () {
                 var s = this._subject;
@@ -90,7 +95,7 @@ var serveur = http.createServer(function (req, res) {
         });
         async function combat(plan, suivre, jusqua, auDebut) {
             await page.evaluate(function (o) {
-                window.__plan = o.plan; window.__suivre = o.suivre; window.__saisies = []; window.__actions = []; window.__journal = [];
+                window.__plan = o.plan; window.__suivre = o.suivre; window.__saisies = []; window.__finsDeTour = []; window.__actions = []; window.__journal = [];
                 window.__auDebut = o.auDebut ? new Function(o.auDebut) : null;
                 $gameParty.members().forEach(function (a) { if (a.actorId() !== 6) { a.addParam(0, 9999999); a.addParam(1, 9999); } a.recoverAll(); });
                 BattleManager.setup(1, true, true); SceneManager.push(Scene_Battle);
@@ -103,7 +108,7 @@ var serveur = http.createServer(function (req, res) {
                 // en combat automatique, la saisie passe trop vite pour être vue en sondant : on attend qu'elle soit notée
                 await page.waitForFunction(function (n) { return window.__saisies.some(function (s) { return s.tour >= n; }) || !$gameParty.inBattle(); }, jusqua, { timeout: 420000, polling: 300 });
             } catch (e) { }
-            var r = await page.evaluate(function () { return { saisies: window.__saisies, actions: window.__actions, journal: window.__journal }; });
+            var r = await page.evaluate(function () { return { saisies: window.__saisies, actions: window.__actions, journal: window.__journal, fins: window.__finsDeTour }; });
             await page.evaluate(function () {
                 window.__plan = null;
                 delete SceneManager._scene.update;
@@ -118,15 +123,16 @@ var serveur = http.createServer(function (req, res) {
 
         console.log('\n① sa ligne, et l\'orage qu\'elle appelle');
         // tour 1 : « Que le ciel s'ouvre. » (5 tours) ; tour 2 : Le Ciel Ouvert, sous l'orage
-        var A = await combat({ 1: 475, 2: 477 }, [477], 7);
+        var A = await combat({ 1: 475, 2: 477 }, [477], 6);
         // ⚠ ici le compte des tours monte avant la saisie : la saisie « 2 » est celle du tour 2, juste après l'Appel
         var s0 = saisie(A, 1), s1 = saisie(A, 2);
         v('ciel clair au début : la ligne n\'en dit rien', s0.ciel === 'none' && !/Orage|Pluie|Neige|clair/.test(s0.ligne || ''), s0.ligne);
         v('l\'orage appelé : « ⛈ Orage 4 t. » à la saisie d\'après', s1.ciel === 'storm' && /⛈ Orage 4 t\./.test(s1.ligne || ''), s1.ligne + ' · ' + s1.ciel);
         var compte = [2, 3, 4, 5].map(function (t) { var m = /Orage (\d+) t\./.exec(saisie(A, t).ligne || ''); return m ? +m[1] : 0; });
         v('la ligne compte 4, 3, 2, 1', compte.join(',') === '4,3,2,1', compte.join(','));
-        var s5 = saisie(A, 6);
-        v('…et le ciel se referme juste après le dernier tour annoncé', s5.ciel === 'none' && !/Orage/.test(s5.ligne || ''), (s5.ligne || '?') + ' · ' + s5.ciel + ' · saisies ' + A.saisies.map(function (x) { return x.tour; }).join(','));
+        // la fin de chaque tour : l'orage tient jusqu'à la fin du tour 5 (le dernier annoncé « 1 t. »), et s'en va là
+        var f4 = A.fins.filter(function (x) { return x.tour === 4; })[0] || {}, f5 = A.fins.filter(function (x) { return x.tour === 5; })[0] || {};
+        v('…et le ciel se referme à la fin du dernier tour annoncé', f4.ciel === 'storm' && f5.ciel === 'none', 'fin du tour 4 : ' + f4.ciel + ' · du tour 5 : ' + f5.ciel);
 
         console.log('\n② ce que la liste dit arrive');
         v('à ciel clair, Le Ciel Ouvert dit « 🌀 2 t. »', s0.signes && s0.signes[0] === '🌀 2 t.', s0.signes && s0.signes[0]);
@@ -183,14 +189,21 @@ var serveur = http.createServer(function (req, res) {
                 if (/^(☁ tout de suite|🌀 \d+ t\.|✦ → |✦ Double · |📖 dernière page)/.test(String(txt))) { (dessines[ligne] = dessines[ligne] || []).push(String(txt)); }
                 return dt.apply(this, arguments);
             };
-            w.setActor(a); w.setStypeId(1); w.refresh();
+            // ses vraies listes (les Paroles, les Ultimes) : un signe au plus par ligne
+            w.setActor(a); var n = 0;
+            [902, 3].forEach(function (ty) {
+                w.setStypeId(ty); w.refresh(); dessines = {};
+                for (var i = 0; i < w.maxItems(); i++) { ligne = i; w.drawItem(i); }
+                n += Object.keys(dessines).length;
+                if (!Object.keys(dessines).every(function (k) { return dessines[k].length === 1; })) { o.deux = (o.deux || []).concat(Object.keys(dessines).map(function (k) { return dessines[k].join('+'); })); }
+            });
+            o.lignesMarquees = n;
+            // trois lignes précises par le vrai dessin (dans la liste, l'Aube peut être derrière « Lumière ◂ ▸ »)
             var trouve = {};
-            for (var i = 0; i < w.maxItems(); i++) { ligne = i; w.drawItem(i); var it = w._data[i]; if (it && dessines[i]) { trouve[it.id] = dessines[i]; } }
-            w.setStypeId(3); w.refresh();
-            for (i = 0; i < w.maxItems(); i++) { ligne = 100 + i; w.drawItem(i); var u = w._data[i]; if (u && dessines[100 + i]) { trouve[u.id] = dessines[100 + i]; } }
+            w._data = [$dataSkills[1219], $dataSkills[166], $dataSkills[477]]; dessines = {};
+            for (var j = 0; j < 3; j++) { ligne = j; w.drawItem(j); trouve[w._data[j].id] = dessines[j] || []; }
             w.drawText = dt;
             o.trouve = trouve;
-            o.parLigne = Object.keys(dessines).every(function (k) { return dessines[k].length === 1; });
             // l'aide
             w.setHelpWindow(sc._helpWindow);
             function aide(id) { w._data = [$dataSkills[id]]; w.select(0); w.updateHelp(); return sc._helpWindow._text; }
@@ -217,7 +230,7 @@ var serveur = http.createServer(function (req, res) {
         console.log('\n④ la vraie liste et l\'aide');
         v('dans la vraie liste : « ✦ → ' + crep + ' » sur l\'Aube, « 📖 dernière page » sur Rayon Stellaire, « 🌀 2 t. » sur Le Ciel Ouvert',
             (r.trouve[1219] || [])[0] === '✦ → ' + crep && (r.trouve[166] || [])[0] === '📖 dernière page' && (r.trouve[477] || [])[0] === '🌀 2 t.', JSON.stringify(r.trouve));
-        v('un signe au plus par ligne', r.parLigne);
+        v('dans ses vraies listes, un signe au plus par ligne', !r.deux && r.lignesMarquees > 0, r.lignesMarquees + ' lignes marquées' + (r.deux ? ' · ' + r.deux.join(' | ') : ''));
         v('l\'aide du Ciel Ouvert : les tours, l\'Appel qu\'elle connaît, le livre — et plus « Lue dans son livre »',
             /🌀 2 tours à la tenir — sous l'orage, aucun \(« Que le ciel s'ouvre\. »\)\. · 📖 lue à 3 pages \(2\/3\)/.test(r.aide477) && !/Lue dans son livre/.test(r.aide477), r.aide477);
         v('l\'aide de l\'Aube : la Fusion chiffrée, et la page', /Fusion : .* ×1,5 · part en fin de tour · pour elle/.test(r.aide1219), r.aide1219);
