@@ -9,3 +9,4 @@
 2026-12-06 19:20:53 · IMAGE FIGÉE 2.2 s · combat · troupe 558 « chao, le destructeur des Hommes  » · tour 9 · input ·  · Parole de la Glace : Souffle du Nord #925 · attend : rien de connu (la séquence elle-même) · la dernière image : logique 1262 ms, dessin 73 ms
 2026-12-06 19:38:55 · IMAGE FIGÉE 3.7 s · combat · troupe 552 « Le Compteur, celui qui a fini de compter » · tour 0 · start · attend : la pause du journal (7 images) · la dernière image : logique 1681 ms, dessin 485 ms
 2026-12-06 19:38:57 · IMAGE FIGÉE 1.9 s · combat · troupe 552 « Le Compteur, celui qui a fini de compter » · tour 0 · start · attend : rien de connu (la séquence elle-même) · la dernière image : logique 874 ms, dessin 0 ms
+2026-12-07 18:08:51 · RIEN NE BOUGE 3.4 s · combat · troupe 21 « Champion de Vultric » · tour 21 · actionList · Korrah · Valse des Positions #97 · séquence « wait for effect » · attend : le journal attend « effect » · 59 images/s
