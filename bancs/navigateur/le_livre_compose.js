@@ -103,7 +103,7 @@ var serveur = http.createServer(function (req, res) {
     /** Attend la saisie ; sinon dit où le combat s'est arrêté. */
     async function attendre() {
         try {
-            await attendre();
+            await page.waitForFunction(function () { return BattleManager._phase === 'input' || !$gameParty.inBattle(); }, null, { timeout: 120000 });
         } catch (e) {
             console.log('   (état : ' + await page.evaluate(function () {
                 var S = SceneManager._scene, a = BattleManager.actor();
