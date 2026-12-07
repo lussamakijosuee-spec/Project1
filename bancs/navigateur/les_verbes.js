@@ -347,7 +347,8 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     v('…contre-épreuve : Coup de Grâce Éclair, sans flux, ne passe pas devant', D.premierContre !== 'Korrah', D.premierContre);
     v('Carnage des Neuf Voies : 3 Voies déjà prises → ×1,3 ; dans un combat neuf, rien', D.neuf.join() === '◆ 3 Voies ×1,3' && D.neufContre.length === 0, D.neuf.join() + ' / ' + D.neufContre.join());
     v('Tout ou Rien : ludwing tire deux fois et garde pile (×2) ; un autre garde face (×0,25)', D.tout === 2 && D.rien === 0.25, D.tout + ' / ' + D.rien);
-    v('Garde Sereine (Vesper) et Contre-Éclat (ludwing) arment la riposte en frappant', D.gardeSereine === 1 && D.contreEclat === 1);
+    // F2 (2026-12-06, « La plus forte reste ») : <Riposte> ne remplace plus un Reflux plus fort — un art de l'Onde garde ×2
+    v('Garde Sereine (Vesper) et Contre-Éclat (ludwing) arment la riposte en frappant', D.gardeSereine >= 1 && D.contreEclat >= 1, 'Reflux ×' + D.gardeSereine + ' · ×' + D.contreEclat);
 
     var T3 = r.trois;
     console.log('\n5) Le troisième paquet');

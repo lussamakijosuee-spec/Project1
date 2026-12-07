@@ -162,7 +162,7 @@ Une pièce qui n'a plus sa place dans un système est **renommée et redécrite*
 
 | | |
 |---|---|
-| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
+| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
 | **Les ennemis** | JOKO a dit de les laisser hors des passes d'équilibrage joueur. |
 | **Les sprites, les images et les sons** | je n'ajoute **jamais** d'asset externe de moi-même. Le 2026-10-04, JOKO a installé lui-même ~5 600 ressources d'internet (préfixe `Z_Net_`, dans `img/` et `audio/`) : elles sont à lui, et leurs licences sont dans `ressources_internet/INSTALLES.md` et `INSTALLES_SONS.md` — les CC-BY demandent l'auteur dans les crédits. |
 | **Les formules « à caractère »** | pourcentage de PV max, aléatoire, dépendant d'une variable : c'est l'identité d'une compétence, pas son équilibre. |
@@ -217,8 +217,8 @@ cinquième combattant.
 
 | Héros | Sa branche | Ce qui la porte |
 |---|---|---|
-| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `LePacteDeSang.js`, `LesStylesDeVesper.js` |
-| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `SeiryuLeFamilier.js`, `LeFroidConfie.js` |
+| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
+| Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
 | ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js` |
 | Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) | `LaBibliothequeDAel.js`, `CielDAel.js` |
 
@@ -379,6 +379,52 @@ Lecture du Geste, Sceller la Voix, Trois Temps ; `<SurEngourdi>` Instant Foudroy
 fois par action, et ce que le coup touche s'engourdit à coup sûr, sans dégâts en plus. 20 fiches en
 tout. Banc : `navigateur/les_capacites_de_korrah.js`.
 
+**Ce que Korrah fait se voit** (`LeFroidConfie.js` v1.3, 2026-12-06 ; JOKO : *« le truc que t'as fait pour Vesper, fais-le pour Cora »*,
+puis, sur les pistes : *« K1 La ligne de Korrah, K2 Les signes dans sa liste, K3 + K4 L'engourdi et le froid annoncés »* — pas pris : K5 —, et,
+la première version vue : *« pas utiliser trop d'indications sur l'écran parce que ça peut être confusant parfois »* — lu : seulement ce qui change
+une décision). Rien ne change au combat, aucune fiche : on montre, avec les chiffres des réglages. **K1, sa ligne** (au-dessus de celle de Vesper,
+à droite ; effacée sous la liste et sur l'écran de victoire) : « ❄ 60 » et sa jauge en crans de `charge` (un cran plein = une action chargée de
+seiryu), « Le Froid Rendu prêt » quand il part vraiment (la jauge **et** ses 100 PT, `meetsSkillConditions`), « 🎯 Concentrée » quand elle l'est,
+« ◆ Onde ●●○ » — la tête en l'air (là tout le combat) n'y est pas. **K2, un signe au plus par ligne de sa liste** (en combat), le plus important :
+« Rends-le » « ❄ ×2,2 · Gelure » (×(1 + froid ÷ 50), Gelure dès 50 ; « ❄ rien à rendre »), Le Froid Rendu « ❄ prêt » / « ❄ plein · PT » /
+« ❄ 60/100 », l'Hiver « ❄ +12 » (le froid vraiment confié ; « ❄ plein »), « ✦ seiryu suit » (`<SeiryuSuit>`, 25 de froid, debout), « ❄ ×1,5 »
+(`<SurEngourdi>`, un engourdi est là) ; ni le flux ni la tête en l'air ligne par ligne (sur la première capture, presque chaque ligne portait
+« ✦ juste » ou « 💭 15 % »). L'aide de la technique sous le curseur le dit en clair, avec le flux (« ✎ Penser juste · flux 1 → 2 ») et « ◎
+Concentrée » (◎ : `drawTextEx` coupe 💭 et 🎯 en deux). **K3** : au choix de la cible, « ❄ Engourdi · ×1,5 » seulement si la technique en profite
+et que la cible l'est ; au coup, « ❄ Sur l'engourdi ×1,5 » flottait déjà. **K4** : quand Le Froid Rendu peut partir, « ❄ Le Froid Rendu est prêt »
+flotte une fois au-dessus d'elle (de nouveau après être retombé ; vu aussi quand les PT arrivent après la jauge). `LeMouvement.tete` donne la tête en
+l'air (qui, 15 %, ×1,25, l'état, `visee`). Réglages `ligneKorrah`, `signesKorrah`, `engourdiSeVoit`, `froidAnnonce` ; `FroidConfie.signes(k,
+skill)` (tous ses signes ; `liste: false` = l'aide seulement), `FroidConfie.ligneKorrah()`. Banc : `navigateur/la_ligne_de_korrah.js` (45 contrôles :
+chaque signe contre ce qui arrive vraiment, un seul signe écrit par ligne, et les contre-épreuves — seiryu absent, 10 de froid, pas d'engourdi, une
+zone, sans posture, sans les PT, une cible pas engourdie, une technique qui n'en profite pas, Vesper, hors combat).
+
+**Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
+c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
+une règle »*). **F1, fait** : `Vesper.js` réunit LePacteDeSang et LesStylesDeVesper, à la place du Pacte dans la liste (ils s'y suivaient) ;
+`Korrah.js` réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele, **à la place de LeFroidConfie** (seiryu passe de la 166ᵉ à la
+203ᵉ, le Monde Gelé de la 229ᵉ à la 203ᵉ : vérifié, aucun plugin entre les deux ne dépend de leur ordre au chargement). Le code de chacun est gardé
+tel quel, section par section, dans son ordre ; un seul écran de réglages par héros (`PluginManager.parameters('Vesper' | 'Korrah')`) ; les six
+anciens fichiers restent sur le disque, **éteints** (leur description le dit). Partout dans ce fichier, « `LeFroidConfie.js` », « `SeiryuLeFamilier`
+», « `LesStylesDeVesper` »… désignent désormais leur section dans `Korrah.js` ou `Vesper.js` (leurs API — `FroidConfie`, `Seiryu`, `StylesVesper`,
+`PacteDeSang`, `MondeGele` — ne changent pas). **Une ligne par héros** (réglage `uneLigne` de chacun) : le Pacte et le Masque (« 🩸 40 % ·
+MASQUE », les mots de l'ancienne ligne, sa jauge et le trait du seuil) entrent dans la ligne du Style de Vesper, la ligne du Pacte se tait (en Lame, elle ne disait que « ⚔ sans
+Masque · ⚔ Lame ») ; les PV de seiryu entrent dans la ligne de Korrah (« seiryu 840 PV · ❄ 60 », quand sa rangée de statut est hors de l'écran), la
+ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs les nomment). **F2, fait** (les doublons mesurés, puis JOKO : *« La plus forte »*,
+*« La plus forte reste »*, *« Rien à changer »*). **Un coup, un vol de vie** (`Vesper.js`, réglage `volUnSeul`) : quatre choses lui rendaient des PV à chaque
+coup et s'additionnaient — le Style Sang (20 %), la Voie du Sang (MaitriseVoies, 45 %), le Berserker (25 %), le drain de la fiche (100 %) : un coup en Sang
+rendait 66 %, la Pluie de Flèches 168 %, sous le Berserker et le Masque 193 %. Pendant un coup sur un ennemi, chacune dit ce qu'elle rendrait
+(`PacteDeSang.vol`), et à la fin du coup **seule la plus forte de celles qui passent** rend (en Garde, la Voie et la fiche ne passent pas : le Berserker
+rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). L'Attaque en Sang 66 → 46 %, Première Entaille sous le Berserker 92 → 46 %,
+la Pluie 168 → 100 % ; la ligne dit « 🩸 Sang · rend 25 % » sous le Berserker (« rend 20 % +25 % » avant). Mesuré avant de choisir (simulateur, 16 combats
+par niveau, 28-89, Vesper en Sang) : dans le bruit. **La riposte la plus forte reste** (`LeMouvement`) : `<Riposte>` arme `Math.max` du Reflux déjà armé —
+Posture de Parade, un art de l'Onde, remettait à ×1 le Reflux ×2 qu'elle venait d'armer ; les gardes du Miroir gardent leurs deux ripostes (Reflux ×1
+et Renvoi : le Renvoi part au 1er coup, le Reflux au suivant). **Korrah** : Change et `<APlace>` sont déjà une règle (l'état 245, le même
+`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (18 contrôles, avec les
+contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). La ligne « boit le sang de la blessure » ne s'écrit
+que pour la part qui rend ; `la_regle_pour_tous` compte la part offerte par la Voie (Ouvrir, un drain de fiche, la couvre) et joue Vesper dans son action ;
+`les_verbes` accepte un Reflux ×2 sur Contre-Éclat (ses deux échecs d'avant restent : les balises 1145, 1117, 1179 ; Cloison). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
+`21_le_retrait_des_dons` (27 : seiryu et sa place, allumés dans `Korrah.js`).
+
 **Le Registre** (`LeRegistre.js`, 2026-10-19, le rework de ludwing) : JOKO a choisi *« Piste 1, le
 Registre : les âmes deviennent sa monnaie, il les gagne en prenant (morts, drains) et les dépense
 pour tout (invocations, copies choisies, mises, Royaume), un seul Domaine où tout est gratuit »*, et
@@ -397,6 +443,18 @@ tirage. **Le Domaine** = l'état 198 (Ténèbres Impériales) : copies gratuites
 maximum offertes, invocations jamais grisées (InvocationAmes les grisait faute d'âmes malgré
 RoyaumeImperial) ; `LouCopySystem` pointe sur 198 (il attendait l'état 39, que rien ne pose). Le
 Royaume Impérial (71) reste tel que JOKO l'a écrit. Banc : `navigateur/le_registre.js`.
+
+**Ce que ludwing fait se voit** (`LeRegistre.js` v1.1, 2026-12-06 ; JOKO, sur les pistes de ludwing : *« La ligne de ludwing »* et *« Les signes dans sa
+liste »* — pas pris : le Marqué au choix de la cible, un plugin ludwing). Rien ne change au combat, aucune compétence : on montre, avec les chiffres des
+réglages. **Sa ligne** (sur la rangée de celle de Korrah, à gauche, au-dessus de celle de Vesper ; elle s'arrête avant celle de Korrah ; effacée sous la liste
+et sur l'écran de victoire) : « ✦ 12 âmes ×1,2 » (le × de ses vrais dégâts, 10 âmes comptées au plus), « 😵 DÉF −21 % » seulement au-delà de 5, « 👑 tout
+gratuit » dans le Domaine (le temps du Royaume est déjà en haut de l'écran : pas répété). **Sa liste** (en combat), un signe au plus par ligne : une copie
+« ✦ −2 » (« ✦ 1/2 » grisée, « ✦ gratuit » dans le Domaine), une invocation pareil, la Roulette « ✦ mise 5 » et l'Arme d'Ombre « ✦ mise 3 » (« ✦ 5 offertes »
+dans le Domaine ; sans âme, rien) ; l'aide le dit en clair avec ce que la dépense change (« 12 → 7 · ×1,2 → ×1,14 · DÉF −21 → −6 % ») — pour les mises, elle
+remplace la 2ᵉ ligne de leur description, qui disait la même chose sans chiffres. **L'icône de l'état 259** (le poids des âmes) était « AGI ↓ » (62) : « DÉF ↓ »
+(59), ce qu'il perd. Réglages `ligneLudwing`, `signesLudwing` ; `Registre.ligne()`, `Registre.signes(ludwing, compétence)` ; Korrah.js retient où commence sa
+ligne (`_gaucheTexte`). Banc : `navigateur/la_ligne_de_ludwing.js` (28 contrôles : la ligne contre ses vrais dégâts et sa vraie DÉF, chaque signe contre ce qui
+part vraiment, la vraie liste et l'aide, l'icône, et les contre-épreuves — sans lui, hors combat, sans âme, une Parole, Vesper).
 
 **Le livre** (`LaBibliothequeDAel.js` v2.0, 2026-10-19, le rework d'Aël) : JOKO a validé *« le livre
 de 3 pages, la Parole lue (sans incantation, sans son prix), le Miracle derrière l'interrupteur 27,
@@ -1049,6 +1107,19 @@ le MIMIC (16, 18, l'interrupteur 6 et le chronomètre), le Noyé du Lac (23, l'i
 une fois par étape du combat** (le tour, la phase, qui agit) : elle se rejoue toujours tant que sa condition tient (38 fois en un tour, mesuré), le combat avance
 entre deux. Réglage `momentUneFois` ; `CombatFluide._eteint` rend le comportement de MV. Banc : `navigateur/la_page_moment.js` (6 contrôles : ordo à 48 % et le mage
 à 80 % arrivent à la saisie, la règle coupée ordo reste figé, une page posée en mémoire se rejoue et le combat arrive au tour 2).
+
+**Le mouchard dit qui** (`LeMouchard.js` v1.1, 2026-12-06 ; après F2, JOKO : *« Oui continue »* — le gel de son `mouchard.txt` du 5 au soir :
+« IMAGE FIGÉE 1.5 s · troupe 559 ordo · tour 2 · ludwing · Attaque #1 · logique 1459 ms », sans dire quoi). **Pas reproduit** : la réflexion d'ordo
+(`LaSagesse`) ne prend pas une milliseconde par image (5 tours, niveaux 70 et 89, chaque fonction chronométrée), ni sa page à 50 % (ordo parti de 53 %, passé
+sous la moitié aux coups de ludwing : aucune image au-delà de 90 ms). Une image figée dit maintenant **qui a pris le temps** : « le temps : Game_Action.apply
+1810 ms » — un chrono sur chaque grand morceau (chaque fonction de BattleManager, le coup, l'IA des ennemis, chaque commande d'événement, chaque calque et
+fenêtre de la scène ; le temps de chacun sans ses morceaux, les trois plus gros, « hors des morceaux » pour le reste ; 0 à 0,1 ms par image) ; et **sur PC**,
+pendant un combat, le profileur de V8 (`require('inspector')`, une mesure toutes les 2 ms, relancé à chaque saisie) : « le profileur : noter (LaSagesse.js:147)
+1180 ms · mémoire (ramasse-miettes) 40 ms » — la fonction la plus profonde hors du moteur de MV et des fonctions du navigateur, écrite en suite de la ligne
+(`    ↳` dans `mouchard.txt`). En ligne, pas de profileur. Réglage `profileur` ; `Mouchard.chronos()`, `Mouchard.lireProfil(profil, ms)`, `Mouchard._profileur`.
+⚠ Le profileur de NW.js n'a pas pu être essayé ici (le banc passe par le protocole de Chromium, le même V8) : s'il n'existe pas sur son PC, la ligne n'a que les
+chronos. Banc : `navigateur/qui_a_pris_le_temps.js` (20 contrôles : un gel planté dans le coup nommé par les deux, un gel ailleurs qui ne le nomme pas, sans
+profileur, un profil lu — la fonction de plugin sous rpg_objects, le ramasse-miettes, un vieil échantillon ignoré —, le coût).
 
 **Les favoris et « Refaire »** (`LesFavoris.js` v1.0, 2026-11-10 ; JOKO : *« Si je devais améliorer un truc ? »* — les menus de capacités : Korrah 92
 lignes, Aël 93, ludwing 72, neuf à l'écran — puis, aux Favoris et à « Refaire » : *« Pourquoi pas »*). **★ Favoris** : dans une liste de techniques

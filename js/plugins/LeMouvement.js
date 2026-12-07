@@ -596,7 +596,9 @@ var LeMouvement = LeMouvement || {};
         }
         if (it.meta.Riposte !== undefined && !this._riposteArmee) {   // sur soi ou en frappant : une fois par action
             this._riposteArmee = true;
-            u._voieReflux = RIPOSTE;
+            // F2 (JOKO, 2026-12-06 : « La plus forte reste ») : une riposte armée n'est jamais remplacée par une
+            // plus faible — Posture de Parade remettait à ×1 le Reflux ×2 de l'Onde qu'elle venait d'armer
+            u._voieReflux = Math.max(u._voieReflux || 0, RIPOSTE);
             annonce(u, '⚔ Riposte prête', '#ffb070');
         }
         // <Rythme> : un allié dans sa posture prend un point de flux (le geste juste reste à faire)
@@ -720,6 +722,15 @@ var LeMouvement = LeMouvement || {};
     LeMouvement.geste = GESTE;
     LeMouvement.nomVoie = function (v) { return NOMS[v] || ''; };
     LeMouvement.couleurVoie = function (v) { return COULEURS[v] || '#ffffff'; };
+    /** Korrah, la tête en l'air (LeFroidConfie l'écrit dans sa ligne et sa liste) : qui, combien, et quelles techniques. */
+    LeMouvement.tete = {
+        de: teteEnLair, rate: RATE_TETE, bonus: BONUS_CONC, etat: ETAT_CONC,
+        visee: function (b, item) {
+            if (!b || !item || !DataManager.isSkill(item)) { return false; }
+            var action = new Game_Action(b); action.setSkill(item.id);
+            return visee(action);
+        }
+    };
     /** Ce que CETTE technique ferait au flux si elle partait maintenant — le même chemin que decider(), sans
      *  rien toucher (LesStylesDeVesper l'écrit dans sa liste). genre : '' (rien), 'posture', 'pas', 'geste',
      *  'meme' (même Voie : le flux reste), 'repete' (×0,85, le flux retombe), 'reprise', 'sur', 'final',

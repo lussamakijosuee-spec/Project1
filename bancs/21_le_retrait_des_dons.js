@@ -60,9 +60,13 @@ console.log('\n2) L\'Avatar de Korrah a survécu');
 // personnes qui attaquent » — il est donc devenu un vrai cinquième combattant,
 // monté par SeiryuLeFamilier. L'ancien greffon, qui le jouait À TRAVERS Korrah,
 // s'éteint pour ne pas faire double emploi ; il reste sur le disque.
-T('SeiryuLeFamilier est ALLUMÉ', actif('SeiryuLeFamilier'),
+// Depuis le 2026-12-06 (« F1 Un plugin par héros »), les deux tournent dans Korrah.js : leurs fichiers
+// restent sur le disque, éteints. Allumé = lui, ou Korrah.js qui le porte.
+function porte(n) { return actif(n) || (actif('Korrah') && fs.readFileSync(P + 'js/plugins/Korrah.js', 'utf8').indexOf('\n// ' + n + '\n') >= 0); }
+T('SeiryuLeFamilier est ALLUMÉ (dans Korrah.js)', porte('SeiryuLeFamilier'),
     'c\'est lui qui fait entrer seiryu en cinquième');
-T('AvatarDeKorrah est allumé — sa place derrière elle', actif('AvatarDeKorrah'));
+T('AvatarDeKorrah est allumé — sa place derrière elle (dans Korrah.js)', porte('AvatarDeKorrah'));
+T('…et leurs fichiers d\'avant sont toujours sur le disque', fs.existsSync(P + 'js/plugins/SeiryuLeFamilier.js') && fs.existsSync(P + 'js/plugins/AvatarDeKorrah.js'));
 T('AvatarSpirituel est éteint, pas effacé',
     !actif('AvatarSpirituel') && fs.existsSync(P + 'js/plugins/AvatarSpirituel.js'),
     'il jouait l\'Avatar depuis Korrah : deux moteurs feraient agir seiryu deux fois');

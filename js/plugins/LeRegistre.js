@@ -2,9 +2,10 @@
 // LeRegistre.js
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ ludwing, le stratège : les âmes sont sa monnaie. Il les
+ * @plugindesc v1.1 ■ ludwing, le stratège : les âmes sont sa monnaie. Il les
  * gagne en prenant (un Marqué qui tombe, ses drains), les dépense en outils
  * (invocations, copies choisies, mises). Le Domaine (198) rend tout gratuit.
+ * Sa ligne et sa liste disent ce que valent ses âmes.
  * @author pour JOKO
  *
  * @param porteur
@@ -152,6 +153,21 @@
  * @type state
  * @default 259
  *
+ * @param === CE QUI SE VOIT ===
+ * @default
+ *
+ * @param ligneLudwing
+ * @text Sa ligne en combat
+ * @type boolean
+ * @default true
+ * @desc « ✦ 12 âmes ×1,2 · 😵 DÉF −21 % » au-dessus de la ligne de Vesper, à gauche ; « 👑 tout gratuit » dans le Domaine.
+ *
+ * @param signesLudwing
+ * @text Les signes dans sa liste
+ * @type boolean
+ * @default true
+ * @desc Un signe par ligne (« ✦ −2 », « ✦ mise 5 », « ✦ gratuit ») ; l'aide dit ce que la dépense change.
+ *
  * @help
  * ───────────────────────────────────────────────────────────────────────────
  * LE STRATÈGE
@@ -200,7 +216,22 @@
  *
  * LE COMPTEUR — l'état ✦ Âmes sur ludwing en combat, avec le nombre.
  *
- * Pour un banc : window.Registre.ames() / .copies() / .copier(id) / .reglages().
+ * CE QUI SE VOIT (v1.1, 2026-12-06 ; JOKO, sur les pistes de ludwing : « La
+ * ligne de ludwing » et « Les signes dans sa liste » — sobrement : « pas
+ * utiliser trop d'indications sur l'écran »). Rien ne change au combat.
+ *   · SA LIGNE, au-dessus de celle de Vesper, à gauche : « ✦ 12 âmes ×1,2 »
+ *     (le × de ses dégâts), « 😵 DÉF −21 % » seulement au-delà de seuilPoids,
+ *     « 👑 tout gratuit » dans le Domaine (le temps du Royaume est déjà en haut
+ *     de l'écran). Effacée sous la liste et sur l'écran de victoire.
+ *   · SA LISTE (en combat), un signe au plus par ligne : une copie « ✦ −2 »
+ *     (« ✦ 1/2 » quand il n'en a pas assez, « ✦ gratuit » dans le Domaine), une
+ *     invocation pareil, la Roulette « ✦ mise 5 », l'Arme d'Ombre « ✦ mise 3 »
+ *     (« ✦ 5 offertes » dans le Domaine). L'aide le dit en clair, avec ce que la
+ *     dépense change : « 12 → 10 · ×1,2 → ×1,2 · DÉF −21 → −15 % ».
+ *   · L'état 259 avait l'icône « AGI ↓ » : la sienne est « DÉF ↓ » (59).
+ *
+ * Pour un banc : window.Registre.ames() / .copies() / .copier(id) / .reglages()
+ *                / .ligne() / .signes(ludwing, compétence).
  */
 
 (function () {
@@ -511,4 +542,159 @@
         }
         return r;
     };
+    //=========================================================================
+    // CE QUI SE VOIT (v1.1) — sa ligne, et les signes dans sa liste
+    //=========================================================================
+    var oui = function (k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; };
+    var LIGNE = oui('ligneLudwing'), SIGNES = oui('signesLudwing');
+    var VIOLET = '#c8a0ff', GRIS = '#a0a0a0';
+    function virgule(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+    function bonusDe(n) { return window.Registre && Registre._sansPoids ? 1 : 1 + PAR_AME * Math.min(Math.max(0, n), AMES_MAX); }
+    function poidsDe(n) { return window.Registre && Registre._sansPoids ? 0 : Math.min(POIDS_MAX, DEF_PAR_AME * Math.max(0, n - SEUIL_POIDS)); }
+    function nomAmes(n) { return n + ' âme' + (n > 1 ? 's' : ''); }
+    function nomCourt(sk) { var n = sk ? String(sk.name) : ''; var i = n.lastIndexOf(' : '); return i >= 0 ? n.slice(i + 3) : n; }
+    /** Ce que dépenser d fait à ses âmes : « 12 → 10 · ×1,2 → ×1,2 · DÉF −21 → −15 % » (seulement ce qui change). */
+    function apres(d) {
+        var n = ames(), m = Math.max(0, n - d), t = n + ' → ' + m;
+        var k1 = bonusDe(n), k2 = bonusDe(m), p1 = Math.round(poidsDe(n) * 100), p2 = Math.round(poidsDe(m) * 100);
+        if (k1 !== k2) { t += ' · ×' + virgule(k1) + ' → ×' + virgule(k2); }
+        if (p1 !== p2) { t += ' · DÉF −' + p1 + ' → ' + (p2 ? '−' + p2 + ' %' : 'rien'); }
+        return t;
+    }
+    function morceauxLudwing() {
+        var n = ames(), k = bonusAmes(), p = Math.round(poids() * 100), m = [];
+        m.push({ t: '✦ ' + nomAmes(n) + (k > 1.0001 ? ' ×' + virgule(k) : ''), c: VIOLET });
+        if (p > 0) { m.push({ t: '😵 DÉF −' + p + ' %', c: '#b8a0e0' }); }
+        if (enDomaine()) { m.push({ t: '👑 tout gratuit', c: '#e8c8ff' }); }
+        return m;
+    }
+    function aLaLigne() {
+        var l = lui();
+        return !!(LIGNE && l && enCombat() && $gameParty.battleMembers().indexOf(l) >= 0);
+    }
+    window.Registre.ligne = function () { return aLaLigne() ? morceauxLudwing().map(function (x) { return x.t; }).join(' · ') : ''; };
+
+    function Window_Ludwing() { this.initialize.apply(this, arguments); }
+    Window_Ludwing.prototype = Object.create(Window_Base.prototype);
+    Window_Ludwing.prototype.constructor = Window_Ludwing;
+    Window_Ludwing.prototype.initialize = function (x, y, largeur) {
+        Window_Base.prototype.initialize.call(this, x, y, largeur, this.fittingHeight(1));
+        this.opacity = 0; this._cle = null;
+    };
+    /** La place jusqu'à la ligne de Korrah (sur la même rangée, à droite), si elle est écrite. */
+    Window_Ludwing.prototype.placeLibre = function () {
+        var sc = SceneManager._scene, k = sc && sc._fenetreKorrah, la = this.contentsWidth();
+        if (k && k.visible && k._gaucheTexte !== undefined && k._cle) {
+            la = Math.min(la, k.x + k.padding + k._gaucheTexte - this.x - this.padding - 16);
+        }
+        return Math.max(120, la);
+    };
+    Window_Ludwing.prototype.refresh = function () {
+        this.contents.clear();
+        if (!this._cle) { return; }
+        var m = morceauxLudwing(), self = this, sep = ' · ', la = this.placeLibre(), taille = 16;
+        this.contents.outlineColor = 'rgba(0,0,0,0.9)';
+        this.contents.fontSize = taille;
+        var largeur = function () { return m.reduce(function (w, x, i) { return w + self.textWidth(x.t) + (i ? self.textWidth(sep) : 0); }, 0); };
+        while (taille > 12 && largeur() > la - 4) { taille--; self.contents.fontSize = taille; }
+        var x = 4;
+        m.forEach(function (it, i) {
+            if (i > 0) { self.changeTextColor('#c0c0c0'); self.drawText(sep, x, 0, la - x, 'left'); x += self.textWidth(sep); }
+            self.changeTextColor(it.c);
+            self.drawText(it.t, x, 0, Math.max(0, la - x), 'left');
+            x += self.textWidth(it.t);
+        });
+        this.resetTextColor();
+    };
+    Window_Ludwing.prototype.update = function () {
+        Window_Base.prototype.update.call(this);
+        // effacée sous la liste des capacités ou des objets, et sur l'écran de victoire (comme les autres lignes)
+        var sc = SceneManager._scene, haut = Infinity;
+        if (sc) { [sc._skillWindow, sc._itemWindow].forEach(function (f) { if (f && f.visible && f.openness > 0) { haut = Math.min(haut, f.y); } }); }
+        this.visible = !(sc && sc._victoryTitleWindow) && this.y + this.padding + 36 <= haut;
+        var t = window.Registre.ligne();
+        var cle = t ? t + '/' + Math.round(this.placeLibre()) : '';
+        if (cle === this._cle) { return; }
+        this._cle = cle;
+        this.refresh();
+    };
+    var _fenetresL = Scene_Battle.prototype.createAllWindows;
+    Scene_Battle.prototype.createAllWindows = function () {
+        _fenetresL.call(this);
+        // sur la rangée de la ligne de Korrah (elle est à droite), à gauche : au-dessus de celle de Vesper
+        var co = this._fenetreColere, sw = this._statusWindow;
+        var y = co ? co.y - 34 : (sw ? sw.y - 124 : Graphics.boxHeight - 304);
+        this._fenetreLudwing = new Window_Ludwing(0, y, 420);
+        this.addChild(this._fenetreLudwing);
+    };
+
+    /** Ce que la technique coûte en âmes si elle part maintenant : [{ t (la liste), c, ton, aide, liste }]. */
+    function signesLudwing(l, it) {
+        if (!SIGNES || !enCombat() || !estLui(l) || !it || !DataManager.isSkill(it)) { return []; }
+        var r = [], n = ames(), dom = enDomaine();
+        // une copie, une invocation : un prix en âmes
+        var prix = estCopie(l, it) ? COUT_COPIE : (it.meta && it.meta.Invocation ? (parseInt(it.meta.Invocation, 10) || 0) : 0);
+        if (prix > 0) {
+            var quoi = estCopie(l, it) ? 'Copie' : 'Invocation';
+            var suite = estCopie(l, it) && $dataSkills[REFERENCE] ? ' · frappe à ' + PUISSANCE_COPIE + ' % de sa ' + nomCourt($dataSkills[REFERENCE]) : '';
+            if (dom) { r.push({ t: '✦ gratuit', c: '#e8c8ff', ton: 27, aide: '👑 Domaine : ' + quoi.toLowerCase() + ' offerte' + (estCopie(l, it) ? ', gardée' : '') + suite }); }
+            else if (n >= prix) { r.push({ t: '✦ −' + prix, c: VIOLET, ton: 27, aide: '✦ ' + quoi + ' : ' + nomAmes(prix) + ' · ' + apres(prix) + (estCopie(l, it) ? ' · consommée' : '') }); }
+            else { r.push({ t: '✦ ' + n + '/' + prix, c: GRIS, ton: 8, aide: '✦ Il faut ' + nomAmes(prix) + ' (' + n + ').' }); }
+        }
+        // les mises : ce qu'il a, jusqu'au maximum
+        if (it.id === ROULETTE || it.id === ARME) {
+            var max = it.id === ROULETTE ? MISE_ROULETTE : MISE_ARME, mise = dom ? max : Math.min(max, n);
+            var effet = it.id === ROULETTE ? '+' + mise + ' chance' + (mise > 1 ? 's' : '') : mise + ' tirage' + (mise > 1 ? 's' : '') + ' de plus, le meilleur gardé';
+            // l'aide remplace la 2e ligne de leur description (« Mise jusqu'à 5 âmes : … ») : elle dit la même chose, chiffrée
+            if (mise > 0 && dom) { r.push({ t: '✦ ' + mise + ' offertes', c: '#e8c8ff', ton: 27, remplace: true, aide: '👑 Domaine : ' + nomAmes(mise) + ' offertes · ' + effet }); }
+            else if (mise > 0) { r.push({ t: '✦ mise ' + mise, c: VIOLET, ton: 27, remplace: true, aide: '✦ Mise : ' + nomAmes(mise) + ' · ' + effet + ' · ' + apres(mise) }); }
+            else { r.push({ liste: false, t: '', c: GRIS, ton: 8, remplace: true, aide: '✦ Sans âme : pas de mise.' }); }
+        }
+        return r;
+    }
+    window.Registre.signes = signesLudwing;
+
+    if (typeof Window_SkillList !== 'undefined') {
+        var _dessineL = Window_SkillList.prototype.drawItem;
+        Window_SkillList.prototype.drawItem = function (index) {
+            _dessineL.call(this, index);
+            var it = this._data && this._data[index], sg = signesLudwing(this._actor, it).filter(function (g) { return g.liste !== false; }).slice(0, 1);
+            if (!sg.length) { return; }
+            // comme Vesper et Korrah : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
+            var rc = this.itemRect(index), fs = this.contents.fontSize, g = sg[0];
+            var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
+            var fin = rc.x + rc.width - place - 100, taille = 16;
+            this.contents.fontSize = taille;
+            while (taille > 12 && this.textWidth(g.t) > 280) { taille--; this.contents.fontSize = taille; }
+            this.changeTextColor(g.c);
+            this.drawText(g.t, fin - this.textWidth(g.t), rc.y, this.textWidth(g.t) + 4, 'left');
+            this.contents.fontSize = fs;
+            this.resetTextColor();
+        };
+        // L'aide : posée quand tous les plugins sont chargés (ceux d'après réécrivent l'aide), comme pour Korrah.
+        var _bootL = Scene_Boot.prototype.start;
+        Scene_Boot.prototype.start = function () {
+            _bootL.apply(this, arguments);
+            if (Window_SkillList.prototype._aideDeLudwing) { return; }
+            var _aide = Window_SkillList.prototype.updateHelp;
+            Window_SkillList.prototype.updateHelp = function () {
+                _aide.call(this);
+                var sg = signesLudwing(this._actor, this.item()), h = this._helpWindow;
+                if (!sg.length || !h) { return; }
+                var l = String(h._text || '').split('\n');
+                var ligne = sg.map(function (g) { return '\\C[' + g.ton + ']' + g.aide + '\\C[0]'; }).join('  ');
+                var brut = sg.map(function (g) { return g.aide; }).join('  ');
+                var reste = l.length > 1 ? l.slice(1).join(' ') : '';
+                if (sg.some(function (g) { return g.remplace; })) {
+                    // garder seulement ce que d'autres plugins y ont ajouté (le triangle : « » fort vs … »), dans la même taille
+                    var i = reste.search(/\\C\[\d+\]»/);
+                    reste = i >= 0 ? reste.slice(i) : '';
+                    if (reste) { ligne += '  ' + reste; brut += '  ' + reste.replace(/\\[A-Z]+\[\d+\]/gi, ''); reste = ''; }
+                }
+                if (brut.length > 44) { ligne = '\\FS[' + Math.max(12, Math.floor(28 * 44 / brut.length)) + ']' + ligne + '\\FS[' + h.standardFontSize() + ']'; }
+                h.setText(l[0] + '\n' + ligne + (reste ? '  ' + reste : ''));
+            };
+            Window_SkillList.prototype._aideDeLudwing = true;
+        };
+    }
 })();

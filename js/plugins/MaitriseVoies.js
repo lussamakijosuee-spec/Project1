@@ -621,9 +621,14 @@
                 if (result && subject.isAlive()) {
                     var dealt = (result.hpDamage > 0) ? result.hpDamage : 0;
                     var drain = Math.floor(dealt * SANG_STEAL * Voies.scale(subject, 'sang'));
-                    if (drain > 0) {
+                    // F2 (2026-12-06) : chez Vesper, une part de vol de vie parmi les autres — la plus forte rend seule (Vesper.js)
+                    var dire = function () { log((subject.name ? subject.name() : 'Le lanceur') + ' boit le sang de la blessure (+' + drain + ' PV).'); };
+                    var gardee = drain > 0 && window.PacteDeSang && PacteDeSang.vol && PacteDeSang.vol(subject, drain, 'voie', false, dire);
+                    if (drain > 0 && !gardee) {
                         subject.gainHp(drain); subject.startDamagePopup();
-                        log((subject.name ? subject.name() : 'Le lanceur') + ' boit le sang de la blessure (+' + drain + ' PV).');
+                        dire();
+                    }
+                    if (drain > 0) {
                         // le prix : le sang appelle le sang
                         if (SANG_CORR > 0 && subject.isActor && subject.isActor() && window.Corruption) {
                             try { window.Corruption.add(subject.actorId(), Math.round(SANG_CORR * Voies.scale(subject, 'sang'))); } catch (e) {}
