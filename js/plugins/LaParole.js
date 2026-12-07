@@ -598,6 +598,10 @@
         estParole: estParole,
         estLongue: estLongue,
         fusionDe: fusionDe,
-        ligneAide: ligneAide
+        ligneAide: ligneAide,
+        nomEl: nomEl,
+        bonusFusion: BONUS_FUSION,
+        bonusPourElle: BONUS_ELLE,
+        pourElleIds: POUR_ELLE
     };
 })();

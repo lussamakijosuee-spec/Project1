@@ -1,9 +1,9 @@
 //=============================================================================
-// LaBibliothequeDAel.js — v2.1
+// LaBibliothequeDAel.js — v2.2
 // Aël : le livre (court et juste), la Parole lue, et le Miracle par l'histoire.
 //=============================================================================
 /*:
- * @plugindesc v2.1 ■ Aël : chaque petite Parole écrit une page de son livre ;
+ * @plugindesc v2.2 ■ Aël : chaque petite Parole écrit une page de son livre ;
  * livre plein, son ultime est LUE — elle part tout de suite, sans son prix.
  * Le Miracle n'arrive que par l'histoire (un interrupteur).
  * @author pour JOKO
@@ -135,6 +135,25 @@
  * @default 97
  * @desc Sur Aël quand elle lit son ultime (97 « Lumière Un 2 »). 0 : aucune.
  *
+ * @param === CE QUI SE VOIT ===
+ * @default
+ *
+ * @param cielDansLaLigne
+ * @text Le ciel dans sa ligne
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @default true
+ * @desc « 📖 ■■□ · ⛈ Orage 3 t. » : le ciel qui compte pour ses Paroles longues, et les tours de son Appel. Seulement si elle en connaît une.
+ *
+ * @param signesAel
+ * @text Les signes dans sa liste
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @default true
+ * @desc Un signe au plus par ligne, en combat : « ☁ tout de suite » / « 🌀 2 t. », « ✦ → Vapeur », « ✦ Double · Feu », « 📖 dernière page ». L'aide le dit en clair.
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  AËL — LE LIVRE                                                       JOKO
@@ -190,6 +209,24 @@
  *       · la ligne du livre monte au-dessus de la liste tant qu'elle est ouverte.
  *     Une page écrite : Book1 ; la dernière : Bell3 ; l'ultime lue : Saint3 et
  *     « Lumière Un 2 » sur elle. Tout est réglable, vide = muet.
+ *
+ *  F · CE QUE SA LISTE DIT (v2.2 — JOKO, 2026-12-07, sur les pistes d'Aël :
+ *     « Les signes dans sa liste » et « Le ciel dans sa ligne »). Rien ne change
+ *     au combat : on montre, et seulement ce qui change un choix.
+ *       · sa ligne : « 📖 ■■□ · ⛈ Orage 3 t. » — le ciel que ses Paroles
+ *         longues lisent, et les tours qu'il reste à son Appel (sans chiffre :
+ *         le temps du jour). Seulement si elle connaît une Parole à <Ciel:> ou
+ *         à <Appel:> ; ciel clair, rien ;
+ *       · sa liste, un signe au plus par ligne, le plus important d'abord :
+ *         une Parole longue à <Ciel:> « ☁ tout de suite » (le ciel est le bon)
+ *         ou « 🌀 2 t. » (pas livre plein : là, « 📖 » devant le nom le dit) ;
+ *         une Fusion qui fondrait la phrase en suspens « ✦ → Crépuscule » ;
+ *         une Double « ✦ Double · Feu » ; la petite Parole qui remplirait le
+ *         livre « 📖 dernière page » ;
+ *       · l'aide le dit en clair, avec les chiffres (×1,5, « pour elle »
+ *         ×1,2 et la phrase qui reste, les pages « 1/3 → 2/3 », l'Appel
+ *         qu'elle connaît pour le bon ciel).
+ *     `BibliothequeAel.signes(a, compétence)`, `BibliothequeAel.ligne()`.
  *
  *  À charger APRÈS CielDAel (la Parole lue passe avant son incantation).
  * ═══════════════════════════════════════════════════════════════════════════
@@ -591,6 +628,131 @@
     };
 
     // ═════════════════════════════════════════════════════════════════════
+    // F · CE QUE SA LISTE DIT, ET LE CIEL DANS SA LIGNE (v2.2)
+    // ═════════════════════════════════════════════════════════════════════
+    var oui = function (k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; };
+    var CIEL_LIGNE = oui('cielDansLaLigne'), SIGNES = oui('signesAel');
+    var NOM_CIEL = { rain: '🌧 Pluie', storm: '⛈ Orage', snow: '❄ Neige', none: '☀ Ciel clair' };
+    var LE_CIEL = { rain: 'la pluie', storm: 'l\'orage', snow: 'la neige', none: 'ciel clair' };
+    function virgule(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+    function motDe(it, nom) {
+        var m = it && new RegExp('<\\s*' + nom + '\\s*:\\s*([^>,]+)', 'i').exec(it.note || '');
+        return m ? m[1].trim().toLowerCase() : '';
+    }
+    function nbDe(it, nom) {
+        var m = it && new RegExp('<\\s*' + nom + '\\s*:\\s*(\\d+)', 'i').exec(it.note || '');
+        return m ? Number(m[1]) : 0;
+    }
+    function cielMV() { return ($gameSystem && $gameSystem.ciel) ? $gameSystem.ciel() : 'none'; }
+    /** Les tours qu'il reste au ciel appelé (le tour en cours compris pendant les actions) ; 0 = le temps du jour. */
+    function toursDuCiel() {
+        var c = window.Meteo && Meteo.ciel ? Meteo.ciel() : null;
+        if (!c || !isFinite(c.fin) || !$gameTroop) { return 0; }
+        var t = $gameTroop.turnCount(), ph = BattleManager._phase;
+        return Math.max(1, c.fin - t + (ph === 'input' || ph === 'start' || ph === 'init' ? 0 : 1));
+    }
+    function connaitLeCiel(a) {
+        return !!a && a.skills().some(function (s) { return /<\s*(Ciel|Appel)\s*:/i.test(s.note || ''); });
+    }
+    function ligneAel() {
+        var a = ael();
+        if (!CIEL_LIGNE || !a || !enCombat() || $gameParty.battleMembers().indexOf(a) < 0 || !connaitLeCiel(a)) { return ''; }
+        var c = cielMV();
+        if (c === 'none' || !NOM_CIEL[c]) { return ''; }
+        var n = toursDuCiel();
+        return NOM_CIEL[c] + (n ? ' ' + n + ' t.' : '');
+    }
+    var _texteLivre = Window_Livre.prototype.texte;
+    Window_Livre.prototype.texte = function () {
+        var t = _texteLivre.call(this), c = ligneAel();
+        return t && c ? t + ' · ' + c : t;
+    };
+
+    /** Ce que la technique ferait maintenant : [{ t (la liste), c, ton, aide, liste, remplace }], le plus important d'abord. */
+    function signesAel(a, it) {
+        if (!SIGNES || !enCombat() || !estAel(a) || !it || !DataManager.isSkill(it)) { return []; }
+        var r = [], n = pages(a), LP = window.LaParole;
+        // ① une Parole longue que le ciel paie (pas livre plein : « 📖 » devant le nom dit déjà qu'elle part)
+        var exige = motDe(it, 'Ciel'), inc = nbDe(it, 'Incantation');
+        if (exige && inc > 0 && !(lueAuMenu(a) && estUltime(it))) {
+            var c = cielMV(), livre = estUltime(it) && n < PAGES ? ' · 📖 lue à ' + PAGES + ' pages (' + n + '/' + PAGES + ')' : '';
+            if (c === exige) {
+                r.push({ t: '☁ tout de suite', c: '#9fd4ff', ton: 23, remplace: true,
+                    aide: '☁ ' + (exige === 'none' ? 'Ciel clair' : 'Sous ' + LE_CIEL[exige]) + ' : pas d\'incantation, elle part tout de suite.' });
+            } else {
+                var appel = a.skills().filter(function (s) { return motDe(s, 'Appel') === exige; })[0];
+                r.push({ t: '🌀 ' + inc + ' t.', c: '#b8b8d0', ton: 8, remplace: true,
+                    aide: '🌀 ' + inc + ' tours à la tenir — ' + (exige === 'none' ? 'à ciel clair' : 'sous ' + LE_CIEL[exige]) + ', aucun' +
+                        (appel ? ' (' + appel.name.replace(/^Parole\s*:\s*/, '') + ')' : '') + '.' + livre });
+            }
+        }
+        // ② la phrase en suspens : une Fusion qui la fond, une Double qui la complète
+        var p = LP && LP.phrase ? LP.phrase() : null, d = LP && LP.degre ? LP.degre(it) : '';
+        var el = it.damage ? it.damage.elementId : 0;
+        if (p && el >= 8 && el <= 15) {
+            var nomEl = LP.nomEl || function (x) { return String($dataSystem.elements[x] || '?'); };
+            var elle = p.par === a.name() && LP.pourElleIds && LP.pourElleIds.indexOf(a.actorId()) >= 0;
+            var suite = elle ? ' · pour elle ×' + virgule(LP.bonusPourElle || 1.2) + ', la phrase reste' : '';
+            var f = d === 'fusion' && LP.fusionDe ? LP.fusionDe(el, p.el) : 0;
+            if (f) {
+                r.push({ t: '✦ → ' + nomEl(f), c: '#9ad0ff', ton: 17,
+                    aide: '✦ Fusion : ' + nomEl(p.el) + ' en suspens + ' + nomEl(el) + ' → ' + nomEl(f) + ' ×' + virgule(LP.bonusFusion || 1.5) + ' · part en fin de tour' + suite });
+            } else if (d === 'double' && p.el !== el) {
+                r.push({ t: '✦ Double · ' + nomEl(p.el), c: '#9ad0ff', ton: 17,
+                    aide: '✦ Double : frappe en ' + nomEl(el) + ' et en ' + nomEl(p.el) + ' (en suspens)' + suite });
+            }
+        }
+        // ③ le livre : la petite Parole qui le remplit se voit ; les autres, l'aide seulement
+        if (taille(a, it) === 'petite' && n < PAGES) {
+            var plein = n + 1 >= PAGES;
+            r.push({ t: plein ? '📖 dernière page' : '', liste: plein, c: OR, ton: 14,
+                aide: '📖 Une page : ' + n + '/' + PAGES + ' → ' + (n + 1) + '/' + PAGES + (plein ? ' — livre plein, sa prochaine ultime sera lue' : '') });
+        }
+        return r;
+    }
+
+    if (typeof Window_SkillList !== 'undefined') {
+        var _dessineA = Window_SkillList.prototype.drawItem;
+        Window_SkillList.prototype.drawItem = function (index) {
+            _dessineA.call(this, index);
+            var it = this._data && this._data[index], sg = signesAel(this._actor, it).filter(function (g) { return g.liste !== false; }).slice(0, 1);
+            if (!sg.length) { return; }
+            // comme Vesper, Korrah et ludwing : à droite du nom, avant la marque ◂ n/m ▸ des groupes et le coût
+            var rc = this.itemRect(index), fs = this.contents.fontSize, g = sg[0];
+            var place = Math.max(this.costWidth(), this.textWidth('0000MP')) + Window_Base._iconWidth + 10;
+            var fin = rc.x + rc.width - place - 100, taille = 16;
+            this.contents.fontSize = taille;
+            while (taille > 12 && this.textWidth(g.t) > 280) { taille--; this.contents.fontSize = taille; }
+            this.changeTextColor(g.c);
+            this.drawText(g.t, fin - this.textWidth(g.t), rc.y, this.textWidth(g.t) + 4, 'left');
+            this.contents.fontSize = fs;
+            this.resetTextColor();
+        };
+        // L'aide : posée quand tous les plugins sont chargés (ceux d'après la réécrivent), après celle du livre plein.
+        var _bootA = Scene_Boot.prototype.start;
+        Scene_Boot.prototype.start = function () {
+            _bootA.apply(this, arguments);
+            if (Window_SkillList.prototype._aideDAel) { return; }
+            var _aide = Window_SkillList.prototype.updateHelp;
+            Window_SkillList.prototype.updateHelp = function () {
+                _aide.call(this);
+                var sg = signesAel(this._actor, this.item()), h = this._helpWindow;
+                if (!sg.length || !h) { return; }
+                var l = String(h._text || '').split('\n');
+                var ligne = sg.map(function (g) { return '\\C[' + g.ton + ']' + g.aide + '\\C[0]'; }).join('  ');
+                var brut = sg.map(function (g) { return g.aide; }).join('  ');
+                var reste = l.length > 1 ? l.slice(1).join(' ') : '';
+                // une Parole longue : sa 2ᵉ ligne (« Lue dans son livre : … ») dit le livre ; l'aide le redit, chiffré
+                if (sg.some(function (g) { return g.remplace; })) { reste = ''; }
+                if (reste) { ligne += '  ' + reste; brut += '  ' + reste.replace(/\\[A-Z]+\[\d+\]/gi, ''); }
+                if (brut.length > 44) { ligne = '\\FS[' + Math.max(12, Math.floor(28 * 44 / brut.length)) + ']' + ligne + '\\FS[' + h.standardFontSize() + ']'; }
+                h.setText(l[0] + '\n' + ligne);
+            };
+            Window_SkillList.prototype._aideDAel = true;
+        };
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
     // De quoi le mesurer sans deviner
     // ═════════════════════════════════════════════════════════════════════
     window.BibliothequeAel = {
@@ -603,6 +765,9 @@
         partenaire: function () { return partenaire(ael()); },
         estBoss: estBoss,
         fleches: FLECHES,
-        seuilPM: SEUIL_PM
+        seuilPM: SEUIL_PM,
+        signes: signesAel,
+        ligne: function () { var w = SceneManager._scene && SceneManager._scene._fenetreLecture; return w ? w.texte() : ''; },
+        ciel: ligneAel
     };
 })();

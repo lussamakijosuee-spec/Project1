@@ -484,6 +484,22 @@ démarrage (`Scene_Boot`), après tous les plugins : ceux d'après réécrivaien
 avec les contre-épreuves : livre pas plein, les Paroles d'une autre branche, sa place d'avant sous la liste, une Parole longue muette, la même
 ultime sans livre plein) ; `le_livre_dael` passe (38).
 
+**Ce que la liste d'Aël dit** (`LaBibliothequeDAel.js` v2.2, 2026-12-07 ; JOKO, sur les pistes d'Aël : *« Les signes dans sa liste »* et *« Le ciel dans
+sa ligne »* — pas pris : un plugin Aël.js). Rien ne change au combat, aucune fiche : on montre, seulement ce qui change un choix. **Sa ligne** (celle du livre) :
+« 📖 ■■□ · ⛈ Orage 4 t. » — le ciel que lisent ses Paroles longues (`$gameSystem.ciel()`, celui de CielDAel) et les tours qu'il reste à son Appel (le tour en
+cours compris pendant les actions ; sans chiffre, un ciel jusqu'à la fin ou le temps du jour) ; seulement si elle connaît une Parole à `<Ciel:>` ou `<Appel:>` ;
+ciel clair, rien. **Sa liste** (en combat), un signe au plus par ligne, le plus important d'abord : Le Ciel Ouvert / Plein Midi « ☁ tout de suite » (le bon
+ciel) ou « 🌀 2 t. » (pas livre plein : « 📖 » devant le nom le dit ; Celle Qu'on Ne Dit Qu'une Fois, sans `<Ciel:>`, rien) ; une Fusion qui fondrait la phrase
+en suspens « ✦ → Crépuscule » ; une Double « ✦ Double · Feu » ; la petite Parole qui remplirait le livre « 📖 dernière page ». L'aide le dit en clair : « 🌀 2
+tours à la tenir — sous l'orage, aucun (« Que le ciel s'ouvre. »). · 📖 lue à 3 pages (2/3) » (à la place de « Lue dans son livre : … »), « ✦ Fusion : Ombre
+en suspens + Lumière → Crépuscule ×1,5 · part en fin de tour · pour elle ×1,2, la phrase reste », « 📖 Une page : 1/3 → 2/3 ». Réglages `cielDansLaLigne`,
+`signesAel` ; `BibliothequeAel.signes(a, compétence)`, `BibliothequeAel.ligne()`, `BibliothequeAel.ciel()` ; LaParole exporte `nomEl`, `bonusFusion`,
+`bonusPourElle`, `pourElleIds`. **Trouvé en le faisant, à JOKO** : la ligne d'aide de LaParole (« ✦ Double : … en suspens », « Longue : part en fin de tour »)
+ne s'affiche pas (vu sur Rafale avec le Feu en suspens : l'aide est réécrite après elle, au démarrage) ; chez Aël, ses signes la remplacent. Banc :
+`navigateur/la_ligne_dael.js` (31 contrôles : trois vrais combats — l'orage appelé, compté 4, 3, 2, 1 puis refermé, Le Ciel Ouvert qui part sous l'orage et
+s'incante à ciel clair, Plein Midi qui part, la Fusion qui a lieu et la phrase qui reste, la dernière page qui remplit le livre —, les contre-épreuves, la vraie
+liste et l'aide).
+
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana
 spirituel. C'est tout. »* — son ancien calculateur (mot de passe 3, 4 ou 2) est caduc (*« C'était
