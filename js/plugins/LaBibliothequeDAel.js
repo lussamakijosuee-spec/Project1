@@ -645,12 +645,17 @@
     }
     function cielMV() { return ($gameSystem && $gameSystem.ciel) ? $gameSystem.ciel() : 'none'; }
     /** Les tours qu'il reste au ciel appelé, celui qu'on choisit ou qu'on joue compris ; 0 = le temps du jour.
-     *  (Ici, le compte des tours monte AVANT la saisie — YEP : à la saisie du tour 2, turnCount vaut déjà 2 ;
-     *  le ciel se referme à la fin du tour « fin ».) */
+     *  Le compte des tours monte au début du tour (startTurn) : pendant la saisie, il vaut encore celui d'avant,
+     *  le tour qu'on choisit est le suivant. (En combat auto, MV démarre le tour dans startInput même.)
+     *  Le ciel se referme à la fin du tour « fin ». */
+    function tourJoue() {
+        var ph = BattleManager._phase, t = $gameTroop.turnCount();
+        return ph === 'input' || ph === 'start' || ph === 'init' || !ph ? t + 1 : t;
+    }
     function toursDuCiel() {
         var c = window.Meteo && Meteo.ciel ? Meteo.ciel() : null;
         if (!c || !isFinite(c.fin) || !$gameTroop) { return 0; }
-        return Math.max(1, c.fin - $gameTroop.turnCount() + 1);
+        return Math.max(1, c.fin - tourJoue() + 1);
     }
     function connaitLeCiel(a) {
         return !!a && a.skills().some(function (s) { return /<\s*(Ciel|Appel)\s*:/i.test(s.note || ''); });

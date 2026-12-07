@@ -128,7 +128,7 @@ var serveur = http.createServer(function (req, res) {
         console.log('\n① sa ligne, et l\'orage qu\'elle appelle');
         // tour 1 : « Que le ciel s'ouvre. » (5 tours) ; tour 2 : Le Ciel Ouvert, sous l'orage
         var A = await combat({ 1: 475, 2: 477 }, [477], 6, '', "window.__finsDeTour.some(function (f) { return f.tour >= 5 && f.ciel === 'none'; })");
-        // ⚠ ici le compte des tours monte avant la saisie : la saisie « 2 » est celle du tour 2, juste après l'Appel
+        // ⚠ en combat auto, MV démarre le tour dans la saisie même (le compte a déjà monté) : la saisie « 2 » est celle du tour 2
         var s0 = saisie(A, 1), s1 = saisie(A, 2);
         v('ciel clair au début : la ligne n\'en dit rien', s0.ciel === 'none' && !/Orage|Pluie|Neige|clair/.test(s0.ligne || ''), s0.ligne);
         v('l\'orage appelé : « ⛈ Orage 4 t. » à la saisie d\'après', s1.ciel === 'storm' && /⛈ Orage 4 t\./.test(s1.ligne || ''), s1.ligne + ' · ' + s1.ciel);
@@ -174,6 +174,14 @@ var serveur = http.createServer(function (req, res) {
             o.lSansAel = (function () { var g = $gameParty._actors; $gameParty._actors = [1, 2, 3, 6]; var x = B.ciel(); $gameParty._actors = g; return x; })();
             var ciel = [474, 475, 476, 477, 478].filter(function (id) { return a.isLearnedSkill(id); });
             ciel.forEach(function (id) { a.forgetSkill(id); }); o.lSansCiel = B.ciel(); ciel.forEach(function (id) { a.learnSkill(id); });
+            // en jouant à la main, le compte des tours monte au début du tour : à la saisie, il vaut celui d'avant
+            // (relu le 2026-12-07 : les vrais combats du banc sont en combat auto, où le tour démarre dans la saisie même)
+            var tc = $gameTroop._turnCount, ph = BattleManager._phase;
+            $gameTroop._turnCount = 1; BattleManager._phase = 'turn'; Meteo.appelerCiel('storm', 5, null);   // posé au tour 1 : jusqu'à la fin du 5
+            o.main = [B.ciel()];
+            BattleManager._phase = 'input'; o.main.push(B.ciel());                       // la saisie du tour 2
+            $gameTroop._turnCount = 4; o.main.push(B.ciel());                            // la saisie du tour 5
+            $gameTroop._turnCount = tc; BattleManager._phase = ph;
             Meteo.appelerCiel('none', Infinity, null);
             o.clair = $gameSystem.ciel(); o.lClair = B.ciel();
             // ③ les contre-épreuves
@@ -228,6 +236,7 @@ var serveur = http.createServer(function (req, res) {
         v('un ciel posé jusqu\'à la fin : « 🌧 Pluie », sans chiffre', /🌧 Pluie$/.test(r.pluie), r.pluie);
         v('contre-épreuve : sans Aël au combat, pas de ciel', r.lSansAel === '');
         v('contre-épreuve : sans Parole à <Ciel:> ni <Appel:>, pas de ciel', r.lSansCiel === '');
+        v('à la main : posé au tour 1, « 5 t. » ce tour-là, « 4 t. » à la saisie du tour 2, « 1 t. » à celle du tour 5', JSON.stringify(r.main) === JSON.stringify(['⛈ Orage 5 t.', '⛈ Orage 4 t.', '⛈ Orage 1 t.']), JSON.stringify(r.main));
         v('contre-épreuve : ciel clair, rien', r.clair === 'none' && r.lClair === '');
         v('contre-épreuve : hors combat, rien', hors.ligne === '' && hors.signes === 0);
         console.log('\n③ les contre-épreuves');
