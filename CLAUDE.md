@@ -541,7 +541,7 @@ lu comme une attaque combinée ; Vent + Eau, la Dispersion) ; **Soigne** +10 % d
 suivant. **Le Miracle** (interrupteur 27, `miracleGarde`) : la composition reste, une technique de sa liste pour le reste du combat (« 📖 Vent · Soigne · Garde », une
 fiche faite en mémoire au démarrage, la description dit l'ultime et ses mots), et lancée elle porte ses mots. Une vieille partie sans mots : l'ultime part sans choix.
 `motsDuLivre` = non rend la v2.2. `BibliothequeAel.mots / motDe / decrire / force / lireMots / slot / compoGardee`. FusionElements : `elementDe` et `elementsDuCombo`
-lisent `action._elementsDuLivre`, et `prevoir` sans aura cherche une paire qui réagit. Banc : `navigateur/le_livre_compose.js` (NN contrôles).
+lisent `action._elementsDuLivre`, et `prevoir` sans aura cherche une paire qui réagit. Trouvé en le faisant : le calcul d'un coup sert aussi aux estimations des autres systèmes (l'IA, les prévisions) — la Garde ne s'use qu'au vrai coup (`executeDamage`), sinon un héros la perdait sans être frappé. Banc : `navigateur/le_livre_compose.js` (46 contrôles ; combat « Très rapide », les recharges remises à zéro entre deux lectures, la cible confirmée comme le joueur — YEP la fait confirmer même pour « tous les ennemis »).
 
 **Un mana par art** (JOKO, 2026-10-20) : *« Pour les paroles, tu peux utiliser que le mana positif. Et
 pour les mouvements, tu peux utiliser que le mana sombre. Et pour le spirituel […] que le mana
