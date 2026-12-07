@@ -130,10 +130,11 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     v('contre-épreuve : l\'Attaque, la Garde et une Parole gratuite n\'écrivent rien', l.attaque === 1 && l.garde === 1 && l.gratuit === 1);
     v('contre-épreuve : Le Mot Juste (40 PM) n\'écrit rien, et n\'efface rien', l.etau === 1);
     v('Comète (20 PM tout juste) écrit', l.comete === 2);
-    v('à l\'écran : 📖 ■■□', l.ecran2.indexOf('📖 ■■□') === 0, l.ecran2);
+    // v3.0 (le livre qu'elle compose) : chaque page dit son mot ; les cases d'avant ne restent que sans mots
+    v('à l\'écran : deux pages écrites, la troisième vide (📖 … · … · _)', /^📖 [^_·]+ · [^_·]+ · _/.test(l.ecran2), l.ecran2);
     v('une Porte pas chère écrit comme une petite Parole', l.voile === 3);
     v('trois pages au plus', l.plein === 3);
-    v('à l\'écran : 📖 ■■■', l.ecran3.indexOf('📖 ■■■') === 0, l.ecran3);
+    v('à l\'écran : trois pages écrites (📖 … · … · …)', /^📖 [^_·]+ · [^_·]+ · [^_·]+/.test(l.ecran3), l.ecran3);
     v('contre-épreuve : un objet n\'écrit rien', l.objet === 0, l.nomObjet);
     v('le Contrat lie Korrah, et paie toujours', l.partenaire === 'Korrah' && l.paye.ael === 0 && l.paye.korrah === 30, JSON.stringify(l.paye));
     v('…mais une Parole de 30 PM qu\'elle ne paie pas n\'écrit rien', l.fermeture === 0);
