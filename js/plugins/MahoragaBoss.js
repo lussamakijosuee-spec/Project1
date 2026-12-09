@@ -1,16 +1,17 @@
 //=============================================================================
-// MahoragaBoss.js — v4.2
+// MahoragaBoss.js — v4.3
 // Kevératus Vultric : la Proie, la Roue des trois arts, la Bête et sa Soif, le Sceau.
 //=============================================================================
 /*:
  * @target MV
- * @plugindesc v4.2 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
+ * @plugindesc v4.3 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
  * trois arts — chaque art qui le touche tourne d'un cran ; adapté, il répond.
  * Au-dessus de 50 %, la Proie : chaque tour il en choisit une, qui doit se
  * garder ou être frappée. Sous 50 %, la Bête, sans prévenir : deux actions par
  * tour, la Roue plus vite, et sa Soif monte jusqu'à ce qu'on brise sa Charge.
- * Sous 20 %, le Sceau : il ne tombe plus, la Roue tourne seule ; tenir
- * 8 tours, et il est scellé dans son Chapitre (la victoire).
+ * Sous 20 %, le Sceau : il ne tombe plus, et il est adapté — plus à vos
+ * techniques : à vous, chacun ; tenir 8 tours, et il est scellé dans son
+ * Chapitre (la victoire).
  * @author pour JOKO
  *
  * @param crans
@@ -22,6 +23,11 @@
  * @text La Roue de la Bête : dégâts reçus à chaque cran
  * @default 1, 0.5, 0.1
  * @desc Sous le seuil de la Bête, elle s'adapte plus vite.
+ *
+ * @param cransSceau
+ * @text Le Sceau : dégâts reçus de chaque personne, coup après coup
+ * @default 0.1
+ * @desc Par héros, plus par art. « 0.1 » : adapté à chacun dès le Sceau. « 1, 0.1 » : le premier coup de chacun passe.
  *
  * @param seuilBete
  * @text La Bête sous (% de ses PV)
@@ -41,8 +47,8 @@
  * @type number
  * @min 1
  * @max 99
- * @desc La phase 3 : il ne peut plus tomber, la Roue tourne seule à chaque
- * tour, et le Sceau se forme.
+ * @desc La phase 3 : il ne peut plus tomber, il est adapté à chaque
+ * personne (plus aux arts), et le Sceau se forme.
  * @default 20
  *
  * @param toursSceau
@@ -244,12 +250,22 @@
  *  pouvoir » — puis : phases par PV, puis le Sceau ; la Roue tourne seule en
  *  phase 3 seulement.
  *  Il ne tombe jamais sous 1 PV (avant le Sceau non plus : un très gros coup
- *  l'y amène, il ne le tue pas). Sous 20 % : le Sceau. À chaque fin de tour,
- *  la Roue tourne d'elle-même d'un cran sur les trois arts, et il n'oublie
- *  plus rien — tout finit ADAPTÉ, chaque coup appelle sa Réponse. Frapper
+ *  l'y amène, il ne le tue pas). Sous 20 % : le Sceau. Frapper
  *  sert encore à briser son élan (Déchaîné : la rupture compte les dégâts
  *  portés, pas les PV perdus). Après 8 fins de tour, il est scellé : il
  *  s'effondre, c'est la victoire.
+ *
+ * ADAPTÉ À LA PERSONNE (le Sceau, v4.3)
+ *  JOKO (2026-12-09) : « Au début, il s'adapte petit à petit. Et deuxième
+ *  phase, il commence à s'adapter encore plus vite. Et troisième phase, là,
+ *  il est complètement adapté, mais cette fois pas à la technique, mais à la
+ *  personne. Comme mahoraga ».
+ *  Au Sceau, la Roue ne suit plus les arts : elle suit chaque héros. Tout ce
+ *  qui vient de lui — un art, l'Attaque, un objet — passe par son cran à lui
+ *  (réglage cransSceau, 0,1 : adapté à chacun dès le Sceau), et une fois
+ *  adapté à lui, chaque coup appelle sa Réponse sur lui. Changer d'art ne sert
+ *  plus à rien ; il n'oublie personne. La Roue montre un secteur par héros
+ *  debout, son initiale ; sa ligne dit « ☸ ADAPTÉ À VOUS ».
  *
  * SES COUPS (la base de données) : <Chasse> sur une compétence : elle va
  * sur le héros Traqué (l'état réglé), sinon sur le plus blessé.
@@ -258,7 +274,8 @@
  * remplissent), sa ligne dans la barre du boss, et ce qui se passe au-dessus
  * de lui (« ☸ Paroles ×0,7 », « ☸ ADAPTÉ : Voies »).
  *
- * Pour un banc : window.LaRoue (cran, mult, adapte, ligne, tourner, sceau,
+ * Pour un banc : window.LaRoue (cran, mult, adapte, cranP, multP, adapteP,
+ * secteurs, ligne, tourner, tournerP, sceau,
  * sceauReste, sceller, choisirProie, finDeProie, soifMult, soifMonte,
  * soifRetombe, sansPrevenir…).
  */
@@ -272,6 +289,8 @@
     }
     var CRANS = nombres(P.crans, '1, 0.7, 0.4, 0.1');
     var CRANS_BETE = nombres(P.cransBete, '1, 0.5, 0.1');
+    var CRANS_SCEAU = nombres(P.cransSceau, '0.1');
+    if (!CRANS_SCEAU.length) CRANS_SCEAU = [0.1];
     var SEUIL_BETE = Number(P.seuilBete || 50) / 100;
     var ACTIONS_BETE = Number(P.actionsBete || 2);
     var SEUIL_SCEAU = Number(P.seuilSceau || 20) / 100;
@@ -323,6 +342,8 @@
             this._roueVu = {};
             this._bete = false;
             this._sceau = null;      // la phase 3 : { fait, dernier }
+            this._personnes = {};    // phase 3 : la Roue par personne (actorId → coups reçus)
+            this._personnesVues = {};
             this._scelle = false;
             this._soif = 0;          // phase 2 : +15 % par tour, retombe à la rupture
             this._proie = null;      // phase 1 : la proie du tour
@@ -336,10 +357,25 @@
     Roue.mult = function (b, a) { return Roue.crans(b)[Roue.cran(b, a)]; };
     Roue.adapte = function (b, a) { return Roue.cran(b, a) >= Roue.max(b); };
     Roue.artDe = function (item) { return window.LesTroisArts && LesTroisArts.art ? LesTroisArts.art(item) : ''; };
+    // phase 3 : la Roue ne suit plus les arts, elle suit les personnes
+    Roue.maxP = function () { return CRANS_SCEAU.length - 1; };
+    Roue.cranP = function (b, qui) {
+        var id = qui && qui.actorId ? qui.actorId() : qui;
+        return Math.min((b && b._personnes && b._personnes[id]) || 0, Roue.maxP());
+    };
+    Roue.multP = function (b, qui) { return CRANS_SCEAU[Roue.cranP(b, qui)]; };
+    Roue.adapteP = function (b, qui) { return Roue.cranP(b, qui) >= Roue.maxP(); };
+    Roue.personnes = function () { return $gameParty ? $gameParty.battleMembers().filter(function (h) { return h.isAlive(); }) : []; };
     Roue.ligne = function (b) {
-        return '☸ ' + ARTS.map(function (a) {
-            return NOMS[a] + ' ' + (Roue.adapte(b, a) ? 'ADAPTÉ' : '×' + virgule(Roue.mult(b, a)));
-        }).join(' · ') + (b._sceau ? ' · ⛓ LE SCEAU ' + b._sceau.fait + '/' + TOURS_SCEAU : b._bete ? ' · LA BÊTE' : '') +
+        var gens = Roue.personnes();
+        var roue = b._sceau
+            ? (gens.every(function (h) { return Roue.adapteP(b, h); }) ? 'ADAPTÉ À VOUS' : gens.map(function (h) {
+                return h.name() + ' ' + (Roue.adapteP(b, h) ? 'ADAPTÉ' : '×' + virgule(Roue.multP(b, h)));
+            }).join(' · '))
+            : ARTS.map(function (a) {
+                return NOMS[a] + ' ' + (Roue.adapte(b, a) ? 'ADAPTÉ' : '×' + virgule(Roue.mult(b, a)));
+            }).join(' · ');
+        return '☸ ' + roue + (b._sceau ? ' · ⛓ LE SCEAU ' + b._sceau.fait + '/' + TOURS_SCEAU : b._bete ? ' · LA BÊTE' : '') +
             (b._soif > 0 ? ' · 🩸 ×' + virgule(Roue.soifMult(b)) : '');
     };
     Roue.boss = function () {
@@ -359,6 +395,11 @@
         }
         if (v <= 0 || !target || !target.isEnemy() || !target.isMahoraga() || !target._roue || !s || !s.isActor()) return v;
         var a = Roue.artDe(this.item());
+        // le Sceau : adapté à la personne — tout ce qui vient d'elle, art ou pas, objet compris
+        if (target._sceau && !target._scelle) {
+            if (BattleManager._action === this) BattleManager._roueCoup = { boss: target, art: a, qui: s, action: this, personne: true };
+            return Math.max(1, Math.floor(v * Roue.multP(target, s)));
+        }
         if (ARTS.indexOf(a) < 0) return v;
         // une estimation (l'IA, l'aide) ne tourne pas la Roue : seule l'action qui part
         if (BattleManager._action === this) BattleManager._roueCoup = { boss: target, art: a, qui: s, action: this };
@@ -388,6 +429,8 @@
     };
 
     Roue.tourner = function (b, a, qui) {
+        if (b._sceau) { Roue.tournerP(b, qui); return; }
+        if (ARTS.indexOf(a) < 0) return;
         b._roueVu[a] = true;
         var avant = Roue.adapte(b, a);
         b._roue[a] = Math.min(Roue.max(b), (b._roue[a] || 0) + 1);
@@ -403,6 +446,28 @@
             son(SE_ADAPTE);
         } else {
             annoncer(b, '☸ ' + NOMS[a] + ' : il connaît', '#ffffff');
+        }
+        Roue.repondre(b, qui);
+    };
+
+    // le Sceau : la Roue tourne pour la personne qui l'a frappé
+    Roue.tournerP = function (b, qui) {
+        if (!qui || !qui.actorId) return;
+        var id = qui.actorId();
+        b._personnes = b._personnes || {}; b._personnesVues = b._personnesVues || {};
+        b._personnes[id] = Math.min(Roue.maxP(), (b._personnes[id] || 0) + 1);
+        b._roueTour = (b._roueTour || 0) + 1;
+        if (!Roue.adapteP(b, qui)) {
+            annoncer(b, '☸ ' + qui.name() + ' ×' + virgule(Roue.multP(b, qui)), '#ff8080');
+            son(SE_ROUE);
+            return;
+        }
+        if (!b._personnesVues[id]) {        // la première fois qu'il est adapté à elle
+            b._personnesVues[id] = true;
+            annoncer(b, '☸ ADAPTÉ : ' + qui.name(), '#ffffff');
+            son(SE_ADAPTE);
+        } else {
+            annoncer(b, '☸ ' + qui.name() + ' : il te connaît', '#ffffff');
         }
         Roue.repondre(b, qui);
     };
@@ -601,11 +666,12 @@
         $gameScreen.startFlash([255, 40, 20, 200], 50);
         son(SE_SCEAU, 60); son(SE_BETE, 50); son(SE_COEUR, 80);
         annoncer(b, '⛓ LE SCEAU', '#ff3030');
-        banniere('⛓ LE SCEAU', 'Il ne tombe plus : on ne le bat pas, on l\'enferme. La Roue tourne seule. Tenez ' + TOURS_SCEAU + ' tours.', '#ff3030');
+        banniere('⛓ LE SCEAU', 'Il ne tombe plus : on ne le bat pas, on l\'enferme. ' +
+            (Roue.maxP() === 0 ? 'Il est adapté à vous, chacun, plus à vos techniques' : 'Il s\'adapte à vous, chacun, plus à vos techniques') +
+            ' : qui le frappe, il lui répond. Tenez ' + TOURS_SCEAU + ' tours.', '#ff3030');
     };
-    // à chaque fin de tour du Sceau : la Roue tourne d'elle-même, il n'oublie plus, le Sceau se resserre
+    // à chaque fin de tour du Sceau : il n'oublie personne, le Sceau se resserre
     Roue.tourDuSceau = function (b) {
-        ARTS.forEach(function (a) { b._roue[a] = Math.min(Roue.max(b), (b._roue[a] || 0) + 1); });
         b._roueTour = (b._roueTour || 0) + 1;
         b._roueVu = {};
         b._sceau.fait++;
@@ -717,24 +783,38 @@
         }
         var sa = b._sceau ? b._sceau.fait + (b._scelle ? 'S' : '') : '';
         if (sa !== this._sigAnneau) { this._sigAnneau = sa; this.dessinerAnneau(b); }
-        var sig = ARTS.map(function (a) { return Roue.cran(b, a); }).join() + (b._bete ? 'B' : '') + (b._sceau ? 'S' : '');
+        var sig = Roue.secteurs(b).map(function (x) { return x.nom + x.cran; }).join() + (b._bete ? 'B' : '') + (b._sceau ? 'S' : '');
         if (sig !== this._sig) { this._sig = sig; this.dessiner(b); }
     };
+    // les secteurs de la Roue : un par art ; au Sceau, un par personne debout
+    var TEINTES = ['#ff6060', '#ffb060', '#ff60c0', '#c080ff', '#ff9090'];
+    Roue.secteurs = function (b) {
+        if (b && b._sceau) {
+            var max = Roue.maxP();
+            return Roue.personnes().map(function (h, i) {
+                return { nom: h.name(), initiale: h.name().charAt(0).toUpperCase(), couleur: TEINTES[i % TEINTES.length],
+                    cran: max === 0 ? 1 : Roue.cranP(b, h), max: Math.max(1, max), adapte: Roue.adapteP(b, h) };
+            });
+        }
+        return ARTS.map(function (a) {
+            return { nom: NOMS[a], initiale: NOMS[a][0], couleur: COULEURS[a], cran: Roue.cran(b, a), max: Roue.max(b), adapte: Roue.adapte(b, a) };
+        });
+    };
     Sprite_Roue.prototype.dessiner = function (b) {
-        var d = this._disque.bitmap, c = d._context, o = R + 4, max = Roue.max(b);
+        var d = this._disque.bitmap, c = d._context, o = R + 4, secteurs = Roue.secteurs(b), N = Math.max(1, secteurs.length);
         d.clear();
         c.save();
         c.beginPath(); c.arc(o, o, R, 0, Math.PI * 2); c.fillStyle = 'rgba(10,8,16,0.75)'; c.fill();
-        ARTS.forEach(function (a, i) {
-            var de = -Math.PI / 2 + i * Math.PI * 2 / 3, a2 = de + Math.PI * 2 / 3, n = Roue.cran(b, a);
+        secteurs.forEach(function (x, i) {
+            var de = -Math.PI / 2 + i * Math.PI * 2 / N, a2 = de + Math.PI * 2 / N, n = x.cran, max = x.max;
             for (var k = 1; k <= max; k++) {
                 if (k > n) continue;
                 var r1 = 8 + (R - 10) * (k - 1) / max, r2 = 8 + (R - 10) * k / max;
                 c.beginPath(); c.arc(o, o, r2, de + 0.05, a2 - 0.05); c.arc(o, o, r1, a2 - 0.05, de + 0.05, true); c.closePath();
-                c.fillStyle = n >= max ? '#ffffff' : COULEURS[a]; c.globalAlpha = 0.5 + 0.5 * k / max; c.fill();
+                c.fillStyle = x.adapte ? '#ffffff' : x.couleur; c.globalAlpha = 0.5 + 0.5 * k / max; c.fill();
             }
             c.globalAlpha = 1;
-            c.strokeStyle = COULEURS[a]; c.lineWidth = 2;
+            c.strokeStyle = x.couleur; c.lineWidth = 2;
             c.beginPath(); c.arc(o, o, R - 1, de + 0.05, a2 - 0.05); c.stroke();
         });
         // les huit rayons de la roue
@@ -744,13 +824,13 @@
             c.beginPath(); c.moveTo(o + Math.cos(t) * 6, o + Math.sin(t) * 6); c.lineTo(o + Math.cos(t) * (R + 3), o + Math.sin(t) * (R + 3)); c.stroke();
         }
         c.beginPath(); c.arc(o, o, 6, 0, Math.PI * 2); c.fillStyle = b._sceau ? '#ff2020' : b._bete ? '#ff5a3d' : '#e8c070'; c.fill();
-        // l'initiale de l'art au milieu de son secteur
+        // l'initiale de l'art (au Sceau : de la personne) au milieu de son secteur
         c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.9)';
-        ARTS.forEach(function (a, i) {
-            var m = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / 3, x = o + Math.cos(m) * (R * 0.6), y = o + Math.sin(m) * (R * 0.6);
-            c.strokeText(NOMS[a][0], x, y);
-            c.fillStyle = Roue.adapte(b, a) ? '#000000' : '#ffffff'; c.fillText(NOMS[a][0], x, y);
+        secteurs.forEach(function (s, i) {
+            var m = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / N, x = o + Math.cos(m) * (R * 0.6), y = o + Math.sin(m) * (R * 0.6);
+            c.strokeText(s.initiale, x, y);
+            c.fillStyle = s.adapte ? '#000000' : '#ffffff'; c.fillText(s.initiale, x, y);
         });
         c.restore();
         d._setDirty();

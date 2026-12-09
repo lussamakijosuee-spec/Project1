@@ -10,8 +10,12 @@
  *     épreuve : un ennemi ordinaire tombe ;
  *   ② sous 20 % le Sceau commence (la Bête comprise, ses actions) ; à 25 %,
  *     rien ;
- *   ③ chaque fin de tour du Sceau, la Roue tourne seule sur les trois arts et
- *     n'oublie plus ; contre-épreuve : en phase 2, un art pas vu perd un cran ;
+ *   ③ adapté à la personne (v4.3 ; JOKO : « complètement adapté, mais cette
+ *     fois pas à la technique, mais à la personne ») : au Sceau, l'Attaque et
+ *     une Parole ×0,1, adapté au premier coup, il répond à qui l'a frappé,
+ *     changer d'art ne sert à rien, la fin de tour ne tourne plus les arts, il
+ *     n'oublie personne ; contre-épreuves : avant le Sceau, la Roue suit l'art
+ *     (trois secteurs) ; en phase 2, un art pas vu perd un cran ;
  *   ④ YEP appelle endTurn plusieurs fois par tour : le Sceau ne compte qu'une
  *     fois (et la Roue n'oublie qu'un cran) ;
  *   ⑤ 7 fins de tour : il est encore là ; la 8ᵉ : scellé, à terre, la victoire ;
@@ -85,26 +89,62 @@ var erreurs = [];
         V('à 19 %, après une action : le Sceau commence, avec la Bête', r2.a19 && r2.bete);
         V('ses actions par tour (réglage)', r2.actions >= 2, r2.actions + ' actions, ' + r2.tours + ' tours à tenir');
 
-        // ③ la Roue tourne seule, il n'oublie plus
+        // ③ adapté à la personne (v4.3), plus aux arts
         var r3 = await page.evaluate(function () {
-            var b = boss, out = {};
-            b._roue = { mouvement: 0, parole: 1, ecrit: 0 }; b._roueVu = {};
+            var b = boss, out = {}, mr = Math.random; Math.random = function () { return 0.5; };
+            var forces = []; var _f = window.Interactions && Interactions.forcer;
+            if (window.Interactions) Interactions.forcer = function (s, id, i) { forces.push(id + '→' + i); };
+            function degats(heros, skillId) {
+                var a = new Game_Action(heros); a.setSkill(skillId); return a.makeDamageValue(b, false);
+            }
+            var vesper = $gameActors.actor(1), ael = $gameActors.actor(4);
+            out.artAttaque = LesTroisArts.art($dataSkills[1]); out.artParole = LesTroisArts.art($dataSkills[1186]);
+            // la base : les mêmes coups hors du Sceau, Roue des arts à zéro
+            var sc = b._sceau; b._sceau = null; b._roue = { mouvement: 0, parole: 0, ecrit: 0 };
+            var baseV = degats(vesper, 1), baseA = degats(ael, 1186);
+            b._sceau = sc; b._personnes = {}; b._personnesVues = {};
+            out.v = degats(vesper, 1) / baseV; out.a = degats(ael, 1186) / baseA;
+            // le premier coup de Vesper au Sceau : adapté, il lui répond
+            LaRoue.tourner(b, out.artAttaque, vesper);
+            out.adV = LaRoue.adapteP(b, vesper); out.forces1 = forces.slice();
+            // elle change d'art : ça ne sert à rien
+            b._roue = { mouvement: 0, parole: 0, ecrit: 0 };
+            LaRoue.tourner(b, 'parole', vesper);
+            out.roueArts = [b._roue.mouvement, b._roue.parole, b._roue.ecrit].join();
+            out.forces2 = forces.slice();
+            out.ligne = LaRoue.ligne(b);
+            out.secteurs = LaRoue.secteurs(b).map(function (x) { return x.initiale + (x.adapte ? '!' : ''); }).join();
+            out.debout = $gameParty.battleMembers().filter(function (h) { return h.isAlive(); }).length;
+            // une fin de tour : les arts ne tournent plus seuls, le Sceau compte, il n'oublie personne
             $gameTroop._turnCount++; BattleManager.endTurn();
             out.apres1 = [b._roue.mouvement, b._roue.parole, b._roue.ecrit].join();
             $gameTroop._turnCount++; BattleManager.endTurn();
-            out.apres2 = [b._roue.mouvement, b._roue.parole, b._roue.ecrit].join();
-            out.fait = b._sceau.fait;
-            out.adapte = LaRoue.arts.every(function (a) { return LaRoue.adapte(b, a); });
+            out.fait = b._sceau.fait; out.garde = LaRoue.adapteP(b, vesper);
+            // contre-épreuve : avant le Sceau, la Roue suit l'art, pas la personne
+            var e = new Game_Enemy(21, 0, 0); $gameTroop._enemies.push(e);
+            LaRoue.tourner(e, 'parole', vesper);
+            out.horsP = JSON.stringify(e._personnes); out.horsArt = e._roue.parole;
+            out.horsSect = LaRoue.secteurs(e).map(function (x) { return x.initiale; }).join();
+            out.horsLigne = LaRoue.ligne(e);
             // contre-épreuve : la Bête sans Sceau oublie ce qu'elle n'a pas vue
-            var e = new Game_Enemy(21, 0, 0); e._bete = true; e._roue = { mouvement: 0, parole: 2, ecrit: 0 }; e._roueVu = {};
-            $gameTroop._enemies.push(e); $gameTroop._turnCount++; BattleManager.endTurn();
-            out.oublie = e._roue.parole; $gameTroop._enemies.pop();
+            var f = new Game_Enemy(21, 0, 0); f._bete = true; f._roue = { mouvement: 0, parole: 2, ecrit: 0 }; f._roueVu = {};
+            $gameTroop._enemies.push(f); $gameTroop._turnCount++; BattleManager.endTurn();
+            out.oublie = f._roue.parole; $gameTroop._enemies.pop(); $gameTroop._enemies.pop();
+            if (window.Interactions) Interactions.forcer = _f; Math.random = mr;
+            out.idxV = vesper.index();
             return out;
         });
-        console.log('\n③ La Roue tourne seule');
-        V('une fin de tour : les trois arts montent d\'un cran (0,1,0 → 1,2,1)', r3.apres1 === '1,2,1', r3.apres1);
-        V('deux : tout est ADAPTÉ, rien n\'est oublié', r3.apres2 === '2,2,2' && r3.adapte, r3.apres2);
-        V('le Sceau compte : 2', r3.fait === 2, String(r3.fait));
+        console.log('\n③ Adapté à la personne');
+        V('au Sceau, l\'Attaque de Vesper (art : ' + (r3.artAttaque || 'aucun') + ') ne fait que ×0,1', Math.abs(r3.v - 0.1) < 0.02, r3.v.toFixed(3));
+        V('une Parole d\'Aël, ×0,1 aussi : c\'est la personne qui compte', Math.abs(r3.a - 0.1) < 0.02, r3.a.toFixed(3));
+        V('son premier coup : adapté à Vesper, et il lui répond', r3.adV && r3.forces1.length === 1 && r3.forces1[0] === '1325→' + r3.idxV, r3.forces1.join());
+        V('changer d\'art ne sert à rien : la Roue des arts ne bouge plus, il répond encore', r3.roueArts === '0,0,0' && r3.forces2.length === 2, r3.roueArts + ' · ' + r3.forces2.join());
+        V('sa ligne dit « ADAPTÉ À VOUS »', /ADAPTÉ À VOUS/.test(r3.ligne) && /LE SCEAU/.test(r3.ligne), r3.ligne);
+        V('la Roue : un secteur par héros debout (seiryu compris), son initiale', r3.secteurs.split(',').length === r3.debout && r3.debout >= 4, r3.secteurs);
+        V('une fin de tour : les arts ne tournent plus seuls', r3.apres1 === '0,0,0', r3.apres1);
+        V('le Sceau compte : 2, et il n\'oublie pas Vesper', r3.fait === 2 && r3.garde, String(r3.fait));
+        V('contre-épreuve : avant le Sceau, la Roue suit l\'art (Paroles 0 → 1), pas la personne', r3.horsArt === 1 && (r3.horsP === '{}' || r3.horsP === undefined), 'art ' + r3.horsArt + ', personnes ' + r3.horsP);
+        V('contre-épreuve : avant le Sceau, trois secteurs, les arts', r3.horsSect === 'V,P,R' && /Voies/.test(r3.horsLigne), r3.horsSect + ' · ' + r3.horsLigne);
         V('contre-épreuve : la Bête sans Sceau oublie l\'art pas vu (2 → 1)', r3.oublie === 1, String(r3.oublie));
 
         // ④ une seule fois par tour
