@@ -1,12 +1,14 @@
 //=============================================================================
-// MahoragaBoss.js — v3.0
-// Kevératus Vultric : la Roue des trois arts, et la Bête.
+// MahoragaBoss.js — v4.0
+// Kevératus Vultric : la Roue des trois arts, la Bête, et le Sceau.
 //=============================================================================
 /*:
  * @target MV
- * @plugindesc v3.0 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
+ * @plugindesc v4.0 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
  * trois arts — chaque art qui le touche tourne d'un cran ; adapté, il répond.
  * Sous 50 %, la Bête : deux actions par tour, la Roue tourne plus vite.
+ * Sous 20 %, le Sceau : il ne tombe plus, la Roue tourne seule ; tenir
+ * 8 tours, et il est scellé dans son Chapitre (la victoire).
  * @author pour JOKO
  *
  * @param crans
@@ -31,6 +33,51 @@
  * @type number
  * @min 1
  * @default 2
+ *
+ * @param seuilSceau
+ * @text Le Sceau sous (% de ses PV)
+ * @type number
+ * @min 1
+ * @max 99
+ * @desc La phase 3 : il ne peut plus tomber, la Roue tourne seule à chaque
+ * tour, et le Sceau se forme.
+ * @default 20
+ *
+ * @param toursSceau
+ * @text Le Sceau : tours à tenir
+ * @type number
+ * @min 1
+ * @desc Tenus jusqu'au bout, il est scellé dans son Chapitre : la victoire.
+ * @default 8
+ *
+ * @param actionsSceau
+ * @text Le Sceau : actions par tour
+ * @type number
+ * @min 1
+ * @max 9
+ * @default 2
+ *
+ * @param sonSceau
+ * @text Son — le Sceau commence
+ * @type file
+ * @dir audio/se/
+ * @require 1
+ * @default Earth5
+ *
+ * @param sonCoeur
+ * @text Son — chaque tour du Sceau
+ * @type file
+ * @dir audio/se/
+ * @require 1
+ * @desc Le cœur de la pompe qui bat encore.
+ * @default HeartBeat-1shot
+ *
+ * @param sonScelle
+ * @text Son — scellé
+ * @type file
+ * @dir audio/se/
+ * @require 1
+ * @default Key
  *
  * @param reponse
  * @text Sa Réponse (compétence)
@@ -92,6 +139,21 @@
  *  La Bible : « La Bête : l'instinct dévore la personne. » Il agit deux fois
  *  par tour, et sa Roue s'adapte en deux coups (×1, ×0,5, ADAPTÉ).
  *
+ * UNE FIN : LE SCEAU (sous 20 %, v4.0)
+ *  JOKO (2026-12-09) : « une troisième phase oui il s'adapte en continu la
+ *  roue tourne constamment le seule moyen de gagné et de durer assez
+ *  longtemps pour le scellé dans sont Chapitre a nouveau car si Donovano
+ *  l'avait battu c'est pas car il est plus fort mais car il a annulé son
+ *  pouvoir » — puis : phases par PV, puis le Sceau ; la Roue tourne seule en
+ *  phase 3 seulement.
+ *  Il ne tombe jamais sous 1 PV (avant le Sceau non plus : un très gros coup
+ *  l'y amène, il ne le tue pas). Sous 20 % : le Sceau. À chaque fin de tour,
+ *  la Roue tourne d'elle-même d'un cran sur les trois arts, et il n'oublie
+ *  plus rien — tout finit ADAPTÉ, chaque coup appelle sa Réponse. Frapper
+ *  sert encore à briser son élan (Déchaîné : la rupture compte les dégâts
+ *  portés, pas les PV perdus). Après 8 fins de tour, il est scellé : il
+ *  s'effondre, c'est la victoire.
+ *
  * SES COUPS (la base de données) : <Chasse> sur une compétence : elle va
  * sur le héros Traqué (l'état réglé), sinon sur le plus blessé.
  *
@@ -99,7 +161,8 @@
  * remplissent), sa ligne dans la barre du boss, et ce qui se passe au-dessus
  * de lui (« ☸ Paroles ×0,7 », « ☸ ADAPTÉ : Voies »).
  *
- * Pour un banc : window.LaRoue (cran, mult, adapte, ligne, tourner…).
+ * Pour un banc : window.LaRoue (cran, mult, adapte, ligne, tourner, sceau,
+ * sceauReste, sceller…).
  */
 
 (function () {
@@ -113,6 +176,12 @@
     var CRANS_BETE = nombres(P.cransBete, '1, 0.5, 0.1');
     var SEUIL_BETE = Number(P.seuilBete || 50) / 100;
     var ACTIONS_BETE = Number(P.actionsBete || 2);
+    var SEUIL_SCEAU = Number(P.seuilSceau || 20) / 100;
+    var TOURS_SCEAU = Math.max(1, Number(P.toursSceau || 8));
+    var ACTIONS_SCEAU = Number(P.actionsSceau || 2);
+    var SE_SCEAU = String(P.sonSceau || 'Earth5');
+    var SE_COEUR = String(P.sonCoeur || 'HeartBeat-1shot');
+    var SE_SCELLE = String(P.sonScelle || 'Key');
     var REPONSE = Number(P.reponse || 1325);
     var TRAQUE = Number(P.traque || 278);
     var RUPTURE = P.rupture === undefined || P.rupture === '' ? 3 : Number(P.rupture);
@@ -144,6 +213,8 @@
             this._roue = { mouvement: 0, parole: 0, ecrit: 0 };
             this._roueVu = {};
             this._bete = false;
+            this._sceau = null;      // la phase 3 : { fait, dernier }
+            this._scelle = false;
         }
     };
 
@@ -157,7 +228,7 @@
     Roue.ligne = function (b) {
         return '☸ ' + ARTS.map(function (a) {
             return NOMS[a] + ' ' + (Roue.adapte(b, a) ? 'ADAPTÉ' : '×' + virgule(Roue.mult(b, a)));
-        }).join(' · ') + (b._bete ? ' · LA BÊTE' : '');
+        }).join(' · ') + (b._sceau ? ' · ⛓ LE SCEAU ' + b._sceau.fait + '/' + TOURS_SCEAU : b._bete ? ' · LA BÊTE' : '');
     };
     Roue.boss = function () {
         return $gameTroop ? $gameTroop.members().filter(function (m) { return m.isMahoraga() && m.isAlive() && m._roue; })[0] || null : null;
@@ -189,7 +260,7 @@
     BattleManager.endAction = function () {
         _finAction.call(this);
         compter();
-        $gameTroop.members().forEach(function (b) { if (b.isMahoraga() && b._roue) Roue.bete(b); });
+        $gameTroop.members().forEach(function (b) { if (b.isMahoraga() && b._roue) { Roue.bete(b); Roue.sceau(b); } });
     };
     var _preparer = Game_Action.prototype.prepare;
     Game_Action.prototype.prepare = function () {
@@ -231,8 +302,12 @@
     BattleManager.endTurn = function () {
         compter();
         _finTour.call(this);
+        // YEP appelle endTurn plusieurs fois par tour : une seule fois par tour
+        var t = $gameTroop.turnCount();
         $gameTroop.members().forEach(function (b) {
-            if (!b.isMahoraga() || !b._roue) return;
+            if (!b.isMahoraga() || !b._roue || !b.isAlive() || b._roueFinTour === t) return;
+            b._roueFinTour = t;
+            if (b._sceau) { Roue.tourDuSceau(b); return; }
             ARTS.forEach(function (a) { if (!b._roueVu[a] && b._roue[a] > 0) b._roue[a]--; });
             b._roueVu = {};
         });
@@ -253,6 +328,8 @@
     };
     var _etat = Game_Battler.prototype.addState;
     Game_Battler.prototype.addState = function (stateId) {
+        // il ne meurt pas : on l'enferme (une mort d'état non plus, avant le Sceau tenu)
+        if (this.isEnemy() && this.isMahoraga() && this._roue && !this._scelle && stateId === this.deathStateId()) return;
         var st = $dataStates[stateId], qui = BattleManager._subject;
         if (this.isEnemy() && this.isMahoraga() && this._roue && Roue.gene(st) &&
             qui && qui.isActor && qui.isActor() && !this.isStateAffected(stateId)) {
@@ -282,11 +359,13 @@
     var _fois = Game_Battler.prototype.makeActionTimes;
     Game_Enemy.prototype.makeActionTimes = function () {
         var n = _fois.call(this);
-        return this.isMahoraga() && this._bete ? Math.max(ACTIONS_BETE, n) : n;
+        if (!this.isMahoraga()) return n;
+        if (this._sceau) return Math.max(ACTIONS_SCEAU, n);
+        return this._bete ? Math.max(ACTIONS_BETE, n) : n;
     };
     var _actions = Game_Enemy.prototype.makeActions;
     Game_Enemy.prototype.makeActions = function () {
-        if (this.isMahoraga() && this._roue) Roue.bete(this);
+        if (this.isMahoraga() && this._roue) { Roue.bete(this); Roue.sceau(this); }
         _actions.call(this);
         if (!this.isMahoraga() || !this._roue || this._actions.length < 2) return;
         // ses deux actions de la Bête sont choisies ensemble : une seule mise en
@@ -299,6 +378,58 @@
             vu = true;
         });
         if (window.LeMarqueSeLit) { LeMarqueSeLit.decide(this); }   // ce qui est annoncé arrive (YEP ne le rechoisit pas)
+    };
+
+    // ── le Sceau (phase 3) ──────────────────────────────────────────────────
+    // jamais sous 1 PV tant qu'il n'est pas scellé
+    var _setHp = Game_BattlerBase.prototype.setHp;
+    Game_BattlerBase.prototype.setHp = function (hp) {
+        if (hp < 1 && this.isEnemy && this.isEnemy() && this.isMahoraga() && this._roue && !this._scelle) hp = 1;
+        _setHp.call(this, hp);
+    };
+    Roue.sceauReste = function (b) { return b && b._sceau ? Math.max(0, TOURS_SCEAU - b._sceau.fait) : TOURS_SCEAU; };
+    Roue.toursSceau = TOURS_SCEAU;
+    Roue.sceau = function (b) {
+        if (b._sceau || b._scelle || !b.isAlive() || b.hpRate() > SEUIL_SCEAU) return;
+        if (!b._bete) { b._bete = true; }
+        b._sceau = { fait: 0 };
+        b._roueFinTour = $gameTroop.turnCount();   // le tour où il commence ne compte pas
+        ARTS.forEach(function (a) { b._roue[a] = Math.min(b._roue[a] || 0, Roue.max(b)); });
+        b.requestEffect('whiten');
+        $gameScreen.startShake(9, 9, 60);
+        $gameScreen.startFlash([255, 40, 20, 200], 50);
+        son(SE_SCEAU, 60); son(SE_BETE, 50); son(SE_COEUR, 80);
+        annoncer(b, '⛓ LE SCEAU', '#ff3030');
+        banniere('⛓ LE SCEAU', 'Il ne tombe plus : on ne le bat pas, on l\'enferme. La Roue tourne seule. Tenez ' + TOURS_SCEAU + ' tours.', '#ff3030');
+    };
+    // à chaque fin de tour du Sceau : la Roue tourne d'elle-même, il n'oublie plus, le Sceau se resserre
+    Roue.tourDuSceau = function (b) {
+        ARTS.forEach(function (a) { b._roue[a] = Math.min(Roue.max(b), (b._roue[a] || 0) + 1); });
+        b._roueTour = (b._roueTour || 0) + 1;
+        b._roueVu = {};
+        b._sceau.fait++;
+        son(SE_ROUE); son(SE_COEUR, 100 - Math.min(30, b._sceau.fait * 4));
+        $gameScreen.startFlash([255, 30, 30, 90 + 10 * b._sceau.fait], 30);
+        $gameScreen.startShake(3 + b._sceau.fait, 6, 20);
+        var reste = Roue.sceauReste(b);
+        if (reste <= 0) { Roue.sceller(b); return; }
+        annoncer(b, '⛓ Le Sceau · ' + b._sceau.fait + '/' + TOURS_SCEAU, '#ff6060');
+        if (reste === 1) banniere('⛓ ENCORE UN TOUR', 'Le Sceau est presque fermé. Tenez.', '#ff6060');
+    };
+    // scellé : de retour dans son Chapitre — la victoire
+    Roue.sceller = function (b) {
+        if (b._scelle) return;
+        b._scelle = true;
+        b._sceau.fait = TOURS_SCEAU;
+        b.clearActions();
+        $gameScreen.startFlash([255, 255, 255, 255], 60);
+        $gameScreen.startShake(9, 9, 50);
+        son(SE_SCELLE, 70); son('Close3', 60); son('Darkness3', 70);
+        annoncer(b, '⛓ SCELLÉ', '#ffffff');
+        banniere('⛓ SCELLÉ', 'De retour dans son Chapitre. Personne ne l\'a battu : vous avez tenu.', '#ffffff');
+        b.setHp(0);
+        b.addState(b.deathStateId());
+        b.performCollapse();
     };
 
     // ── la Chasse : le Traqué d'abord, sinon le plus blessé ─────────────────
@@ -355,6 +486,11 @@
         this._disque = new Sprite(new Bitmap(R * 2 + 8, R * 2 + 8));
         this._disque.anchor.x = 0.5; this._disque.anchor.y = 0.5;
         this.addChild(this._disque);
+        // le Sceau (phase 3) : un anneau de maillons qui se ferme, un par tour tenu
+        this._anneau = new Sprite(new Bitmap(R * 2 + 72, R * 2 + 72));
+        this._anneau.anchor.x = 0.5; this._anneau.anchor.y = 0.5;
+        this.addChild(this._anneau);
+        this._sigAnneau = '';
         this._sig = ''; this._tourVu = 0; this._angle = 0;
         this.opacity = 0;
     };
@@ -366,8 +502,19 @@
         if (this.opacity < 255) this.opacity += 17;
         // elle tourne d'un huitième à chaque cran, comme la roue de Mahoraga
         if ((b._roueTour || 0) !== this._tourVu) { this._tourVu = b._roueTour || 0; this._angle += Math.PI / 4; }
-        this._disque.rotation += (this._angle - this._disque.rotation) * 0.15;
-        var sig = ARTS.map(function (a) { return Roue.cran(b, a); }).join() + (b._bete ? 'B' : '');
+        if (b._sceau && !b._scelle) {
+            // la Roue tourne constamment : de plus en plus vite à mesure que le Sceau se ferme
+            this._angle += 0.03 + 0.012 * b._sceau.fait;
+            this._disque.rotation = this._angle;
+            var bat = Math.sin(Graphics.frameCount / 9);
+            this.scale.x = this.scale.y = 1.15 + 0.04 * bat;
+            this.x = R + 30; this.y = R + 36;
+        } else {
+            this._disque.rotation += (this._angle - this._disque.rotation) * 0.15;
+        }
+        var sa = b._sceau ? b._sceau.fait + (b._scelle ? 'S' : '') : '';
+        if (sa !== this._sigAnneau) { this._sigAnneau = sa; this.dessinerAnneau(b); }
+        var sig = ARTS.map(function (a) { return Roue.cran(b, a); }).join() + (b._bete ? 'B' : '') + (b._sceau ? 'S' : '');
         if (sig !== this._sig) { this._sig = sig; this.dessiner(b); }
     };
     Sprite_Roue.prototype.dessiner = function (b) {
@@ -393,7 +540,7 @@
             var t = k * Math.PI / 4;
             c.beginPath(); c.moveTo(o + Math.cos(t) * 6, o + Math.sin(t) * 6); c.lineTo(o + Math.cos(t) * (R + 3), o + Math.sin(t) * (R + 3)); c.stroke();
         }
-        c.beginPath(); c.arc(o, o, 6, 0, Math.PI * 2); c.fillStyle = b._bete ? '#ff5a3d' : '#e8c070'; c.fill();
+        c.beginPath(); c.arc(o, o, 6, 0, Math.PI * 2); c.fillStyle = b._sceau ? '#ff2020' : b._bete ? '#ff5a3d' : '#e8c070'; c.fill();
         // l'initiale de l'art au milieu de son secteur
         c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.9)';
@@ -402,6 +549,28 @@
             c.strokeText(NOMS[a][0], x, y);
             c.fillStyle = Roue.adapte(b, a) ? '#000000' : '#ffffff'; c.fillText(NOMS[a][0], x, y);
         });
+        c.restore();
+        d._setDirty();
+    };
+
+    Sprite_Roue.prototype.dessinerAnneau = function (b) {
+        var d = this._anneau.bitmap, c = d._context, o = R + 36, n = TOURS_SCEAU;
+        d.clear();
+        if (!b._sceau) { d._setDirty(); return; }
+        var fait = b._sceau.fait, ferme = b._scelle;
+        c.save();
+        for (var k = 0; k < n; k++) {
+            var de = -Math.PI / 2 + k * Math.PI * 2 / n + 0.06, a2 = de + Math.PI * 2 / n - 0.12;
+            c.beginPath(); c.arc(o, o, R + 13, de, a2); c.arc(o, o, R + 7, a2, de, true); c.closePath();
+            c.fillStyle = ferme ? '#ffffff' : k < fait ? '#ff3030' : 'rgba(80,10,10,0.75)'; c.fill();
+            c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1.5; c.stroke();
+        }
+        // ce qu'il reste à tenir, sous la Roue
+        var reste = Roue.sceauReste(b);
+        c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.95)';
+        var txt = ferme ? '⛓ SCELLÉ' : '⛓ ' + reste;
+        c.strokeText(txt, o, o + R + 26); c.fillStyle = ferme ? '#ffffff' : '#ff6060'; c.fillText(txt, o, o + R + 26);
         c.restore();
         d._setDirty();
     };
