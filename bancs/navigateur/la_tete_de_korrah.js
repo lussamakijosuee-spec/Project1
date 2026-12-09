@@ -143,6 +143,29 @@ var serveur = http.createServer(function (req, res) {
         v('hors combat, à 2 : pas de Maladresse', !hors.e24);
         v('contre-épreuve : la règle coupée, aucun de ses états', j.eteint === 0);
         v('les 15 % de la tête en l\'air : remplacés (0) ; la règle coupée, 15 %', j.rate === 0 && j.rateEteint === 0.15, j.rate + ' / ' + j.rateEteint);
+        // Méditation Profonde (JOKO, 2026-12-09, « comme tu veux ») : sa note, une action sur trois échoue — plus la restriction 4
+        var med = await page.evaluate(function () {
+            var k = $gameActors.actor(2), e = $gameTroop.members()[0], o = {}, dits = [], R = Math.random, _an = CombatTactique.annoncer;
+            CombatTactique.annoncer = function (b, t) { dits.push(t); };
+            KorrahTete.poser(1, '', true);
+            o.etat = k.isStateAffected(25); o.restriction = $dataStates[25].restriction; o.agit = k.canMove() && k.canInput();
+            var a = new Game_Action(k); a.setAttack();
+            Math.random = function () { return 0.1; };
+            o.rate = a.onPreDamageStateEffects(e, 500); var a2 = new Game_Action(k); a2.setAttack(); o.rate2 = a2.onPreDamageStateEffects(e, 500);
+            var b = new Game_Action(k); b.setAttack();
+            Math.random = function () { return 0.9; };
+            o.passe = b.onPreDamageStateEffects(e, 500);
+            KorrahTete.poser(5, '', true);
+            var c = new Game_Action(k); c.setAttack();
+            Math.random = function () { return 0.1; };
+            o.normal = c.onPreDamageStateEffects(e, 500);
+            Math.random = R; CombatTactique.annoncer = _an;
+            o.dits = dits.filter(function (t) { return /tête ailleurs/.test(t); }).length;
+            return o;
+        });
+        v('Méditation Profonde (à 1) : elle agit encore (restriction 0), comme le dit sa note', med.etat && med.restriction === 0 && med.agit, JSON.stringify(med));
+        v('… une action sur trois échoue (le tirage sous 33 % : 0 dégât), « 🌀 La tête ailleurs… rien » au-dessus d\'elle à chaque échec', med.rate === 0 && med.rate2 === 0 && med.dits === 2);
+        v('contre-épreuves : le tirage au-dessus, le coup part ; à 5 (Distraite), rien n\'échoue', med.passe === 500 && med.normal === 500);
 
         console.log('\n③ Ce qui la bouge');
         var jf = await tour("var k=$gameActors.actor(2); if(!k.isLearnedSkill(451)) k.learnSkill(451); k.action(0).setSkill(451); k.action(0).setTarget(k.index()); window._concVu=[]; var _p=KorrahTete.poser; KorrahTete._vu=[]; ");
