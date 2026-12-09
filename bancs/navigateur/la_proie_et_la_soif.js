@@ -123,6 +123,23 @@ var erreurs = [];
         console.log('\n③ Sa force');
         V('un multiplicateur sur ses coups les double', Math.abs(r3.ratio - 2) < 0.02, String(r3.ratio));
         V('contre-épreuve : les coups qu\'il reçoit ne bougent pas', Math.abs(r3.recu - 1) < 0.02, String(r3.recu));
+        // v4.2 (JOKO : « au début 7 […] après 13-12 […] phase 3 complètement libre ») : la force monte d'une phase à l'autre
+        var r3b = await page.evaluate(function () {
+            var b = boss, h = $gameActors.actor(2), mr = Math.random; Math.random = function () { return 0.5; };
+            var vb = b._bete, vs = b._sceau, vsoif = b._soif; b._soif = 0;
+            var a = new Game_Action(b, false); a.setSkill(1322);
+            var f = LaRoue.force; LaRoue.force = function () { return 1; };
+            b._bete = false; b._sceau = null; var base = a.makeDamageValue(h, false);
+            LaRoue.force = f;
+            var o = {};
+            b._bete = false; b._sceau = null; o.proie = a.makeDamageValue(h, false) / base;
+            b._bete = true; o.bete = a.makeDamageValue(h, false) / base;
+            b._sceau = { fait: 0 }; o.sceau = a.makeDamageValue(h, false) / base;
+            b._bete = vb; b._sceau = vs; b._soif = vsoif; Math.random = mr;
+            return o;
+        });
+        V('sa force monte : la Proie ×0,7, la Bête ×1,25, le Sceau ×1,7', Math.abs(r3b.proie - 0.7) < 0.02 && Math.abs(r3b.bete - 1.25) < 0.02 && Math.abs(r3b.sceau - 1.7) < 0.02, JSON.stringify(r3b));
+        V('contre-épreuve : la phase 1 frappe moins que la 2, la 2 moins que la 3', r3b.proie < r3b.bete && r3b.bete < r3b.sceau);
 
         // ④ sans prévenir
         var r4 = await page.evaluate(function () {

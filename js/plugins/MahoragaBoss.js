@@ -1,10 +1,10 @@
 //=============================================================================
-// MahoragaBoss.js — v4.1
+// MahoragaBoss.js — v4.2
 // Kevératus Vultric : la Proie, la Roue des trois arts, la Bête et sa Soif, le Sceau.
 //=============================================================================
 /*:
  * @target MV
- * @plugindesc v4.1 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
+ * @plugindesc v4.2 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
  * trois arts — chaque art qui le touche tourne d'un cran ; adapté, il répond.
  * Au-dessus de 50 %, la Proie : chaque tour il en choisit une, qui doit se
  * garder ou être frappée. Sous 50 %, la Bête, sans prévenir : deux actions par
@@ -81,12 +81,27 @@
  * @require 1
  * @default Key
  *
- * @param force
- * @text Sa force (% de ses dégâts)
+ * @param forceProie
+ * @text Sa force — phase 1, la Proie (%)
  * @type number
  * @min 1
- * @desc Tous ses coups sur les héros. 100 = la formule telle quelle ; 170 :
- * l'équipe du banc gagne 1 fois sur 3 au niveau 89 (mesuré, 2026-12-09).
+ * @desc Ses coups sur les héros au-dessus de 50 %. 100 = la formule telle
+ * quelle. JOKO (2026-12-09) : « au début 7 […] après 13-12 […] phase 3
+ * complètement libre » : 70.
+ * @default 70
+ *
+ * @param forceBete
+ * @text Sa force — phase 2, la Bête (%)
+ * @type number
+ * @min 1
+ * @desc Ses coups sur les héros sous 50 %, avant le Sceau (la Soif s'y ajoute).
+ * @default 125
+ *
+ * @param force
+ * @text Sa force — phase 3, le Sceau (%)
+ * @type number
+ * @min 1
+ * @desc Ses coups sur les héros pendant le Sceau : « complètement libre ».
  * @default 170
  *
  * @param proie
@@ -203,6 +218,15 @@
  *  la frappe aussitôt du Croc ×1,5, sans perdre son tour, une fois par tour.
  *  Une action forcée (une riposte) ne compte pas.
  *
+ * SA FORCE MONTE D'UNE PHASE À L'AUTRE (v4.2)
+ *  JOKO (2026-12-09), après l'avoir joué : « plus de 10 minutes […] j'ai
+ *  même pas réussi à passer la phase 1 […] il était juste plus sauvage […]
+ *  logiquement, ça va être l'inverse. Au début, il y avait 7 de base, ça va.
+ *  Après, 13-12, ok. Et en phase 3, il est complètement libre ». Ses coups
+ *  sur les héros : la Proie 70 % (forceProie), la Bête 125 % (forceBete, la
+ *  Soif par-dessus), le Sceau 170 % (force). La Proie reste : il est sauvage,
+ *  pas écrasant.
+ *
  * PHASE 2 : LA BÊTE (sous 50 %)
  *  La Bible : « La Bête : l'instinct dévore la personne. » Son texte : « sans
  *  prévenir, il se transforma en monstre » : à la bascule, trois griffures
@@ -264,7 +288,9 @@
     var SANS_PREVENIR = String(P.sansPrevenir || 'true') !== 'false';
     var SOIF = (P.soif === undefined || P.soif === '' ? 15 : Number(P.soif)) / 100;
     var SOIF_MAX = Number(P.soifMax || 10);
-    var FORCE = Number(P.force || 170) / 100;
+    var FORCE = Number(P.force || 170) / 100;                 // phase 3, le Sceau
+    var FORCE_PROIE = Number(P.forceProie || 70) / 100;       // phase 1, la Proie
+    var FORCE_BETE = Number(P.forceBete || 125) / 100;        // phase 2, la Bête
     var REPONSE = Number(P.reponse || 1325);
     var TRAQUE = Number(P.traque || 278);
     var RUPTURE = P.rupture === undefined || P.rupture === '' ? 3 : Number(P.rupture);
@@ -327,7 +353,7 @@
         var s = this.subject();
         // ses coups à lui : sa force (réglage), sa Soif, et la Proie punie
         if (v > 0 && s && s.isEnemy() && s.isMahoraga() && s._roue && target && target.isActor()) {
-            var m = FORCE * Roue.soifMult(s);
+            var m = Roue.force(s) * Roue.soifMult(s);
             if (this._forcing && s._proieCoup === target && this.item() && this.item().id === CROC) m *= PROIE_FORCE;
             return Math.max(1, Math.floor(v * m));
         }
@@ -463,6 +489,8 @@
     Roue.griffes = function () { if ($gameTroop) $gameTroop._griffes = Graphics.frameCount || 1; };
 
     // ── la Soif (phase 2) ───────────────────────────────────────────────────
+    /** Sa force selon la phase : la Proie, la Bête, le Sceau (« complètement libre »). */
+    Roue.force = function (b) { return b && b._sceau ? FORCE : (b && b._bete ? FORCE_BETE : FORCE_PROIE); };
     Roue.soifMult = function (b) { return 1 + SOIF * Math.min(SOIF_MAX, (b && b._soif) || 0); };
     Roue.soifMonte = function (b) {
         if (!b._bete || b._sceau || SOIF <= 0 || (b._soif || 0) >= SOIF_MAX) return;
