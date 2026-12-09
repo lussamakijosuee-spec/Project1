@@ -1,12 +1,14 @@
 //=============================================================================
-// MahoragaBoss.js — v4.0
-// Kevératus Vultric : la Roue des trois arts, la Bête, et le Sceau.
+// MahoragaBoss.js — v4.1
+// Kevératus Vultric : la Proie, la Roue des trois arts, la Bête et sa Soif, le Sceau.
 //=============================================================================
 /*:
  * @target MV
- * @plugindesc v4.0 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
+ * @plugindesc v4.1 ■ Kevératus Vultric (<Mahoraga>) : la Roue s'adapte aux
  * trois arts — chaque art qui le touche tourne d'un cran ; adapté, il répond.
- * Sous 50 %, la Bête : deux actions par tour, la Roue tourne plus vite.
+ * Au-dessus de 50 %, la Proie : chaque tour il en choisit une, qui doit se
+ * garder ou être frappée. Sous 50 %, la Bête, sans prévenir : deux actions par
+ * tour, la Roue plus vite, et sa Soif monte jusqu'à ce qu'on brise sa Charge.
  * Sous 20 %, le Sceau : il ne tombe plus, la Roue tourne seule ; tenir
  * 8 tours, et il est scellé dans son Chapitre (la victoire).
  * @author pour JOKO
@@ -79,6 +81,63 @@
  * @require 1
  * @default Key
  *
+ * @param force
+ * @text Sa force (% de ses dégâts)
+ * @type number
+ * @min 1
+ * @desc Tous ses coups sur les héros. 100 = la formule telle quelle ; 170 :
+ * l'équipe du banc gagne 1 fois sur 3 au niveau 89 (mesuré, 2026-12-09).
+ * @default 170
+ *
+ * @param proie
+ * @text La Proie (phase 1)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @default true
+ *
+ * @param etatProie
+ * @text État de la Proie
+ * @type state
+ * @default 284
+ *
+ * @param proieForce
+ * @text La Proie punie : force du Croc (%)
+ * @type number
+ * @min 1
+ * @default 150
+ *
+ * @param croc
+ * @text Le Croc (compétence)
+ * @type skill
+ * @default 1322
+ *
+ * @param sansPrevenir
+ * @text Sans prévenir (à 50 %)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc À la bascule, La Faim frappe tout le groupe tout de suite, sans lui coûter son tour.
+ * @default true
+ *
+ * @param faim
+ * @text La Faim (compétence)
+ * @type skill
+ * @default 1324
+ *
+ * @param soif
+ * @text La Soif : % de plus par tour (phase 2)
+ * @type number
+ * @min 0
+ * @desc Ses coups montent de ceci à chaque fin de tour de la Bête ; briser sa Charge la fait retomber. 0 = pas de Soif.
+ * @default 15
+ *
+ * @param soifMax
+ * @text La Soif : tours comptés au plus
+ * @type number
+ * @min 1
+ * @default 10
+ *
  * @param reponse
  * @text Sa Réponse (compétence)
  * @type skill
@@ -135,9 +194,23 @@
  *  tour perd un cran. Varier les arts, c'est la clé. Un objet, un coup sans
  *  art passent sans tourner la Roue.
  *
- * UNE BASCULE : LA BÊTE (sous 50 %)
- *  La Bible : « La Bête : l'instinct dévore la personne. » Il agit deux fois
- *  par tour, et sa Roue s'adapte en deux coups (×1, ×0,5, ADAPTÉ).
+ * PHASE 1 : LA PROIE (au-dessus de 50 %, v4.1)
+ *  Son texte : « le plus fort des chasseurs ». JOKO (2026-12-09) : « Bien
+ *  plus dur et Bien plus violent […] phase 1 et 2 c'e un combat ultra intense
+ *  et intéressant », puis : la Proie, la Soif monte, sans prévenir.
+ *  Chaque tour, il choisit sa proie (le Traqué, sinon le plus blessé ; jamais
+ *  seiryu) : l'état « 🎯 Sa proie ». Si elle agit — tout sauf la Garde —, il
+ *  la frappe aussitôt du Croc ×1,5, sans perdre son tour, une fois par tour.
+ *  Une action forcée (une riposte) ne compte pas.
+ *
+ * PHASE 2 : LA BÊTE (sous 50 %)
+ *  La Bible : « La Bête : l'instinct dévore la personne. » Son texte : « sans
+ *  prévenir, il se transforma en monstre » : à la bascule, trois griffures
+ *  traversent l'écran et La Faim frappe tout le groupe, sans lui coûter son
+ *  tour. Il agit deux fois par tour, sa Roue s'adapte en deux coups (×1,
+ *  ×0,5, ADAPTÉ), et SA SOIF MONTE : +15 % à ses coups à chaque fin de tour
+ *  (10 tours comptés au plus), jusqu'à ce qu'on brise sa ⚡ Charge — elle
+ *  retombe à zéro. Au Sceau, elle ne monte plus (la rupture la calme encore).
  *
  * UNE FIN : LE SCEAU (sous 20 %, v4.0)
  *  JOKO (2026-12-09) : « une troisième phase oui il s'adapte en continu la
@@ -162,7 +235,8 @@
  * de lui (« ☸ Paroles ×0,7 », « ☸ ADAPTÉ : Voies »).
  *
  * Pour un banc : window.LaRoue (cran, mult, adapte, ligne, tourner, sceau,
- * sceauReste, sceller…).
+ * sceauReste, sceller, choisirProie, finDeProie, soifMult, soifMonte,
+ * soifRetombe, sansPrevenir…).
  */
 
 (function () {
@@ -182,6 +256,15 @@
     var SE_SCEAU = String(P.sonSceau || 'Earth5');
     var SE_COEUR = String(P.sonCoeur || 'HeartBeat-1shot');
     var SE_SCELLE = String(P.sonScelle || 'Key');
+    var PROIE = String(P.proie || 'true') !== 'false';
+    var ETAT_PROIE = Number(P.etatProie || 284);
+    var PROIE_FORCE = Number(P.proieForce || 150) / 100;
+    var CROC = Number(P.croc || 1322);
+    var FAIM = Number(P.faim || 1324);
+    var SANS_PREVENIR = String(P.sansPrevenir || 'true') !== 'false';
+    var SOIF = (P.soif === undefined || P.soif === '' ? 15 : Number(P.soif)) / 100;
+    var SOIF_MAX = Number(P.soifMax || 10);
+    var FORCE = Number(P.force || 170) / 100;
     var REPONSE = Number(P.reponse || 1325);
     var TRAQUE = Number(P.traque || 278);
     var RUPTURE = P.rupture === undefined || P.rupture === '' ? 3 : Number(P.rupture);
@@ -215,6 +298,8 @@
             this._bete = false;
             this._sceau = null;      // la phase 3 : { fait, dernier }
             this._scelle = false;
+            this._soif = 0;          // phase 2 : +15 % par tour, retombe à la rupture
+            this._proie = null;      // phase 1 : la proie du tour
         }
     };
 
@@ -228,7 +313,8 @@
     Roue.ligne = function (b) {
         return '☸ ' + ARTS.map(function (a) {
             return NOMS[a] + ' ' + (Roue.adapte(b, a) ? 'ADAPTÉ' : '×' + virgule(Roue.mult(b, a)));
-        }).join(' · ') + (b._sceau ? ' · ⛓ LE SCEAU ' + b._sceau.fait + '/' + TOURS_SCEAU : b._bete ? ' · LA BÊTE' : '');
+        }).join(' · ') + (b._sceau ? ' · ⛓ LE SCEAU ' + b._sceau.fait + '/' + TOURS_SCEAU : b._bete ? ' · LA BÊTE' : '') +
+            (b._soif > 0 ? ' · 🩸 ×' + virgule(Roue.soifMult(b)) : '');
     };
     Roue.boss = function () {
         return $gameTroop ? $gameTroop.members().filter(function (m) { return m.isMahoraga() && m.isAlive() && m._roue; })[0] || null : null;
@@ -239,6 +325,12 @@
     Game_Action.prototype.makeDamageValue = function (target, critical) {
         var v = _degats.call(this, target, critical);
         var s = this.subject();
+        // ses coups à lui : sa force (réglage), sa Soif, et la Proie punie
+        if (v > 0 && s && s.isEnemy() && s.isMahoraga() && s._roue && target && target.isActor()) {
+            var m = FORCE * Roue.soifMult(s);
+            if (this._forcing && s._proieCoup === target && this.item() && this.item().id === CROC) m *= PROIE_FORCE;
+            return Math.max(1, Math.floor(v * m));
+        }
         if (v <= 0 || !target || !target.isEnemy() || !target.isMahoraga() || !target._roue || !s || !s.isActor()) return v;
         var a = Roue.artDe(this.item());
         if (ARTS.indexOf(a) < 0) return v;
@@ -260,7 +352,7 @@
     BattleManager.endAction = function () {
         _finAction.call(this);
         compter();
-        $gameTroop.members().forEach(function (b) { if (b.isMahoraga() && b._roue) { Roue.bete(b); Roue.sceau(b); } });
+        $gameTroop.members().forEach(function (b) { if (b.isMahoraga() && b._roue) { Roue.bete(b); Roue.sceau(b); Roue.sansPrevenir(b); } });
     };
     var _preparer = Game_Action.prototype.prepare;
     Game_Action.prototype.prepare = function () {
@@ -307,9 +399,11 @@
         $gameTroop.members().forEach(function (b) {
             if (!b.isMahoraga() || !b._roue || !b.isAlive() || b._roueFinTour === t) return;
             b._roueFinTour = t;
+            Roue.finDeProie(b);
             if (b._sceau) { Roue.tourDuSceau(b); return; }
             ARTS.forEach(function (a) { if (!b._roueVu[a] && b._roue[a] > 0) b._roue[a]--; });
             b._roueVu = {};
+            Roue.soifMonte(b);
         });
     };
 
@@ -350,11 +444,90 @@
         if (b._bete || !b.isAlive() || b.hpRate() > SEUIL_BETE) return;
         b._bete = true;
         ARTS.forEach(function (a) { b._roue[a] = Math.min(b._roue[a] || 0, Roue.max(b)); });
+        Roue.finDeProie(b);
         b.requestEffect('whiten');
-        $gameScreen.startShake(8, 8, 40);
-        son(SE_BETE, 70);
+        $gameScreen.startShake(9, 9, 50);
+        $gameScreen.startFlash([255, 30, 20, 220], 40);
+        son(SE_BETE, 70); son('Slash5', 70); son(SE_COEUR, 70);
+        if (SANS_PREVENIR) { b._sansPrevenir = 1; Roue.griffes(); }
         annoncer(b, '☸ LA BÊTE', '#ff5a3d');
-        banniere('☸ LA BÊTE', '« L\'instinct dévore la personne. » Il agit deux fois par tour, et sa Roue s\'adapte en deux coups.', '#ff5a3d');
+        banniere('☸ LA BÊTE', '« Sans prévenir, il se transforma en monstre. » Deux actions par tour, la Roue en deux coups, et sa Soif monte à chaque tour : brise sa ⚡ Charge pour la calmer.', '#ff5a3d');
+    };
+    // à 50 %, sans prévenir : La Faim sur tout le groupe, tout de suite, sans lui coûter son tour
+    Roue.sansPrevenir = function (b) {
+        if (b._sansPrevenir !== 1 || !b.isAlive() || !$dataSkills[FAIM]) return;
+        b._sansPrevenir = 2;
+        if (window.Interactions && Interactions.forcer) Interactions.forcer(b, FAIM, -1);
+        else if (BattleManager.queueForceAction) BattleManager.queueForceAction(b, FAIM, -1);
+    };
+    Roue.griffes = function () { if ($gameTroop) $gameTroop._griffes = Graphics.frameCount || 1; };
+
+    // ── la Soif (phase 2) ───────────────────────────────────────────────────
+    Roue.soifMult = function (b) { return 1 + SOIF * Math.min(SOIF_MAX, (b && b._soif) || 0); };
+    Roue.soifMonte = function (b) {
+        if (!b._bete || b._sceau || SOIF <= 0 || (b._soif || 0) >= SOIF_MAX) return;
+        b._soif = (b._soif || 0) + 1;
+        annoncer(b, '🩸 La Soif ×' + virgule(Roue.soifMult(b)), '#ff3030');
+        son(SE_COEUR, 110 - Math.min(40, b._soif * 4));
+        if (b._soif === 1) banniere('🩸 LA SOIF', 'Ses coups font +' + Math.round(SOIF * 100) + ' % à chaque tour. Briser sa ⚡ Charge la fait retomber.', '#ff3030');
+    };
+    Roue.soifRetombe = function (b) {
+        if (!b._soif) return;
+        b._soif = 0;
+        annoncer(b, '🩸 La Soif retombe', '#ffe066');
+    };
+
+    // ── la Proie (phase 1) ──────────────────────────────────────────────────
+    // chaque tour, il choisit sa proie ; si elle agit au lieu de se garder,
+    // il la frappe (le Croc ×1,5), sans perdre son tour — une fois par tour
+    Roue.choisirProie = function (b) {
+        if (!PROIE || b._bete || b._sceau || !b.isAlive() || !$dataStates[ETAT_PROIE]) return;
+        var t = $gameTroop.turnCount();
+        if (b._proieTour === t) return;
+        b._proieTour = t;
+        Roue.finDeProie(b);
+        var vivants = $gameParty.aliveMembers().filter(function (h) { return h.actorId() !== 6; });
+        if (!vivants.length) return;
+        var traque = vivants.filter(function (h) { return h.isStateAffected(TRAQUE); });
+        var p = traque[0] || vivants.slice().sort(function (x, y) { return x.hpRate() - y.hpRate(); })[0];
+        b._proie = p; b._proieVue = false; b._proieFrappe = false;
+        p.clearResult(); p.addState(ETAT_PROIE);
+        annoncer(p, '🎯 Sa proie', '#ff5a3d');
+        if (!b._proieDite) {
+            b._proieDite = true;
+            banniere('🎯 LA PROIE', 'Le plus fort des chasseurs choisit sa proie. Si elle agit au lieu de se garder, il la frappe sans perdre son tour.', '#ff5a3d');
+        }
+    };
+    Roue.finDeProie = function (b) {
+        $gameParty.members().forEach(function (h) { if (h.isStateAffected(ETAT_PROIE)) h.removeState(ETAT_PROIE); });
+        b._proie = null; b._proieCoup = null; b._proieVue = false;
+    };
+    // la proie agit (pas la Garde, pas un coup forcé) : il l'a vue
+    var _utiliser = Game_Battler.prototype.useItem;
+    Game_Battler.prototype.useItem = function (item) {
+        _utiliser.call(this, item);
+        if (!$gameParty.inBattle() || !this.isActor()) return;
+        var b = Roue.boss(), act = BattleManager._action;
+        if (!b || b._proie !== this || b._proieFrappe) return;
+        if (act && act._forcing) return;
+        if (DataManager.isSkill(item) && item.id === this.guardSkillId()) return;
+        b._proieVue = true;
+    };
+    var _tousFinis = Game_Battler.prototype.onAllActionsEnd;
+    Game_Battler.prototype.onAllActionsEnd = function () {
+        _tousFinis.call(this);
+        if (!$gameParty.inBattle()) return;
+        var b = Roue.boss();
+        if (!b) return;
+        Roue.bete(b); Roue.sceau(b); Roue.sansPrevenir(b);
+        if (b._proie === this && b._proieVue && !b._proieFrappe && this.isAlive() && b.canMove() && $dataSkills[CROC]) {
+            b._proieFrappe = true;
+            b._proieCoup = this;
+            annoncer(b, '🎯 Il voit le mouvement', '#ff5a3d');
+            son(SE_BETE, 120);
+            if (window.Interactions && Interactions.forcer) Interactions.forcer(b, CROC, this.index());
+            else if (BattleManager.queueForceAction) BattleManager.queueForceAction(b, CROC, this.index());
+        }
     };
     var _fois = Game_Battler.prototype.makeActionTimes;
     Game_Enemy.prototype.makeActionTimes = function () {
@@ -365,7 +538,7 @@
     };
     var _actions = Game_Enemy.prototype.makeActions;
     Game_Enemy.prototype.makeActions = function () {
-        if (this.isMahoraga() && this._roue) { Roue.bete(this); Roue.sceau(this); }
+        if (this.isMahoraga() && this._roue) { Roue.bete(this); Roue.sceau(this); Roue.choisirProie(this); }
         _actions.call(this);
         if (!this.isMahoraga() || !this._roue || this._actions.length < 2) return;
         // ses deux actions de la Bête sont choisies ensemble : une seule mise en
@@ -457,7 +630,9 @@
     MB.defs.roue = {
         ligne: function (b) { return b._roue ? Roue.ligne(b) : ''; },
         // ses chaînes ont tenu trente ans : son élan est plus dur à briser
-        rupture: function () { return RUPTURE > 0 ? RUPTURE : false; }
+        rupture: function () { return RUPTURE > 0 ? RUPTURE : false; },
+        // briser sa Charge calme sa Soif
+        rompu: function (b) { Roue.soifRetombe(b); }
     };
     var _charge = DataManager.isDatabaseLoaded;
     DataManager.isDatabaseLoaded = function () {
@@ -575,12 +750,51 @@
         d._setDirty();
     };
 
+    // trois griffures rouges traversent l'écran (la Bête, sans prévenir)
+    function Sprite_Griffes() { this.initialize.apply(this, arguments); }
+    Sprite_Griffes.prototype = Object.create(Sprite.prototype);
+    Sprite_Griffes.prototype.constructor = Sprite_Griffes;
+    Sprite_Griffes.prototype.initialize = function () {
+        Sprite.prototype.initialize.call(this, new Bitmap(Graphics.width, Graphics.height));
+        this._depart = 0;
+    };
+    Sprite_Griffes.prototype.update = function () {
+        Sprite.prototype.update.call(this);
+        var d = $gameTroop._griffes || 0;
+        if (d !== this._depart) { this._depart = d; this._t = 0; }
+        if (!this._depart) { this.visible = false; return; }
+        var t = this._t++, W = Graphics.width, H = Graphics.height;
+        if (t > 70) { this.visible = false; $gameTroop._griffes = 0; this._depart = 0; return; }
+        this.visible = true;
+        var p = Math.min(1, t / 10), bm = this.bitmap, c = bm.context;
+        bm.clear();
+        this.opacity = t < 30 ? 255 : Math.max(0, 255 - (t - 30) * 6.4);
+        for (var k = 0; k < 3; k++) {
+            var x0 = W * (0.62 + 0.14 * k), y0 = -20, x1 = W * (0.12 + 0.14 * k), y1 = H + 20;
+            var xe = x0 + (x1 - x0) * p, ye = y0 + (y1 - y0) * p;
+            var nx = (y1 - y0), ny = -(x1 - x0), n = Math.sqrt(nx * nx + ny * ny); nx /= n; ny /= n;
+            var mx = (x0 + xe) / 2, my = (y0 + ye) / 2, l = 9 - k * 1.5;
+            c.save();
+            c.beginPath();
+            c.moveTo(x0, y0); c.lineTo(mx + nx * l, my + ny * l); c.lineTo(xe, ye); c.lineTo(mx - nx * l * 0.4, my - ny * l * 0.4); c.closePath();
+            c.fillStyle = 'rgba(255,40,30,0.95)'; c.shadowColor = '#ff2010'; c.shadowBlur = 18; c.fill();
+            c.beginPath();
+            c.moveTo(x0, y0); c.lineTo(mx + nx * l * 0.35, my + ny * l * 0.35); c.lineTo(xe, ye); c.closePath();
+            c.fillStyle = 'rgba(255,235,220,0.9)'; c.shadowBlur = 0; c.fill();
+            c.restore();
+        }
+        bm._setDirty();
+    };
+    window.Sprite_Griffes = Sprite_Griffes;
+
     var _haut = Spriteset_Battle.prototype.createUpperLayer;
     Spriteset_Battle.prototype.createUpperLayer = function () {
         _haut.call(this);
         if ($gameTroop.members().some(function (m) { return m.isMahoraga(); })) {
             this._roue = new Sprite_Roue();
             this.addChild(this._roue);
+            this._griffes = new Sprite_Griffes();
+            this.addChild(this._griffes);
         }
     };
 })();
