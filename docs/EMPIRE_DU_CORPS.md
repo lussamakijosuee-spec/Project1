@@ -333,6 +333,13 @@ les effets, afin de survivre.
 > dégâts à chaque fois qu'il est touché. »*
 > *(Noté ici comme intention de conception. Rien n'est implémenté : cette page est un document.)*
 
+> ⚖ **Donovano et Kevératus, tranché par JOKO le 2026-12-09.** Sa phrase, écrite pour le Sceau de
+> Kevératus : *« si Donovano l'avait battu c'est pas car il est plus fort mais car il a annulé son
+> pouvoir »* — et, à la question « ta phrase ou ce texte ? » : *« ma phrase »*. Elle fait foi : si
+> Donovano l'a battu, c'est en **annulant son pouvoir**, pas en étant plus fort. Le reste de ce
+> texte (les 23 jours, l'empereur, la République des étoiles, le scellé) n'est pas contredit ; ni
+> le moment ni la façon dont Donovano l'a affronté ne sont écrits : à JOKO.
+
 ---
 
 ## 🎭 Les gens de l'Empire

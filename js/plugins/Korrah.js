@@ -849,8 +849,8 @@
  *       Focalisation +3, le geste juste +1 ; un coup raté −1, un gros coup
  *       encaissé (15 % de ses PV) −2 ; en fin de tour, un cran vers 5. Ses
  *       états, posés en combat, décident par leur propre condition :
- *       1 Méditation Profonde (son état ne la laisse pas agir — restriction
- *       4 — alors que sa note dit une action sur trois : à JOKO), 2-3 Maladresse
+ *       1 Méditation Profonde (une action sur trois échoue, comme le dit sa
+ *       note ; « 🌀 La tête ailleurs… rien » le dit), 2-3 Maladresse
  *       (un objet tombe une fois sur deux, un coup raté fait trembler la
  *       terre), 4-5 Distraite (−15 % de précision), 6-8 Normal, 9-10 Éveil du
  *       Génie (un coup physique sur deux dévié). Ce que sa note de Maladresse
