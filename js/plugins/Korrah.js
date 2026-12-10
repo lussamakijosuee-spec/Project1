@@ -1732,7 +1732,7 @@
         // (son meilleur coup sur CETTE cible, et il la garde les tours suivants),
         // « Soigne-le » (le soin qui sert : ni trop, ni trop peu ; le souffle long
         // si trois sont blessés). Étau, Unisson, Rends-le : exacts (« contrôle total »).
-        var intention = PENSE ? intentionDe(ordre.ordre) : null;
+        var intention = PENSE && !window.Seiryu._sansPenser ? intentionDe(ordre.ordre) : null;
         if (intention) {
             var mieux = intention === 'vise' ? meilleurSur(s, cible) : soinPour(s, cible);
             if (mieux) { skill = $dataSkills[mieux]; }

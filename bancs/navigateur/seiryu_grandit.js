@@ -87,6 +87,8 @@ var serveur = http.createServer(function (req, res) {
             BattleManager._phase = 'turn';
             $gameTroop.members().forEach(function (x) { x.addParam(0, 9999999); x.recoverAll(); });
             Seiryu.experience(60); Seiryu.posture('libre');
+            // ③ et ④ vérifient la liste de la v1.5 (toujours là : `ilPense` non) ; sa pensée (v1.6) a son banc, seiryu_pense
+            Seiryu._sansPenser = true;
             var hasard = Math.random; Math.random = function () { return 0.5; };
             function id(b) { var x = b.currentAction(); return x && x.item() ? x.item().id : 0; }
             function decide() { s.clearActions(); s.makeActions(); return id(s); }
@@ -121,6 +123,7 @@ var serveur = http.createServer(function (req, res) {
             pleins(); Seiryu.posture('agressif'); o.assaut = decide(); Seiryu.posture('libre');
 
             // ⑤ la ligne
+            Seiryu._sansPenser = false;
             $gameParty._seiryuBilan.encaisse = 0; o.ligne0 = FroidConfie.ligneKorrah();
             $gameParty._seiryuBilan.encaisse = 1240; o.ligne = FroidConfie.ligneKorrah();
             $gameParty._seiryuBilan.encaisse = 0;

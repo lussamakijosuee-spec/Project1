@@ -132,7 +132,12 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     //   « au début il est incontrôlable, voire complètement stupide » (JOKO).
     //   Ce qu'on vérifie ici, c'est le seiryu qui a appris : palier Dressé.
     //   Le Sauvage a son propre contrôle dans bancs/navigateur/lavatar_obeit.js.
-    await page.evaluate(function () { window.Seiryu.experience(window.Seiryu.seuils.dresse); });
+    await page.evaluate(function () {
+        window.Seiryu.experience(window.Seiryu.seuils.dresse);
+        // v1.6 (il pèse) : contre la troupe 1 telle quelle, au niveau 89, son Souffle du Nord tue tout
+        // d'un coup — finir le combat vaut mieux que soigner. Des ennemis d'un vrai combat (rang B ×5,8).
+        $gameTroop.members().forEach(function (x) { x.addParam(0, 20000); x.recoverAll(); });
+    });
     // v3 (JOKO : « un soutien réel ») : au complet et sans garde sur le
     // groupe, il COUVRE d'abord ; une fois le groupe couvert, il frappe.
     var libre = await page.evaluate(function () {
@@ -156,8 +161,9 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         $gameParty.members().forEach(function (m) { m.removeState(229); m.removeState(143); });
         return r;
     });
-    v('au complet et en posture LIBRE, il couvre d\'abord le groupe',
-        libre.skill === 'Le Souffle Qui Couvre', 'il choisit « ' + libre.skill + ' »');
+    // v1.6 : il pèse la garde et la Bénédiction l'une contre l'autre — l'une ou l'autre d'abord
+    v('au complet et en posture LIBRE, il soutient d\'abord le groupe (garde ou Bénédiction)',
+        libre.skill === 'Le Souffle Qui Couvre' || libre.skill === 'Bénédiction Stellaire', 'il choisit « ' + libre.skill + ' »');
     v('le groupe couvert, il le bénit (v1.5)', libre.benit === 'Bénédiction Stellaire', 'il choisit « ' + libre.benit + ' »');
     v('le groupe couvert et béni, il frappe avec SES techniques',
         libre.frappe && libre.ensuite !== 'Attaque', 'il choisit « ' + libre.ensuite + ' »');
