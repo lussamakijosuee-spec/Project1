@@ -442,6 +442,19 @@ combat (`encaisseDansLaLigne`), rien à 0. **Mesure** (`lequipe_a_chaque_niveau`
 (×10), sa part des dégâts 0,5 → 0,1 % (en « libre », il couvre, bénit et soigne avant de frapper ; « Assaut » le fait frapper), il encaisse 31 → 23 % des coups
 ennemis, tombé 3 → 2 fois ; 51 → 53 victoires sur 60, 3,47 → 3,35 tours ; boss 4/6 → 4/6. Banc : `navigateur/seiryu_grandit.js` (20 contrôles).
 
+**seiryu pense** (`Korrah.js` v1.6, 2026-12-10 ; JOKO : *« Même les odre donné. Il faut mettre beaucoup plus stratégique et intelligence »*, puis, sur
+les pistes : *« I1 Il pèse, I2 Il anticipe, I3 Ordres intelligents »* — pas pris : I4, l'intelligence liée aux paliers et un mot au-dessus de lui ; Sauvage reste
+comme avant). **I1, il pèse** (dès « Dressé ») : chaque technique qu'il peut payer, sur chaque cible, en vrais chiffres — le soin qui sert (jamais le surplus ;
+la vie d'après le coup qu'on voit venir : sous le quart ×4, sous 55 % ×1,6, à 95 % presque rien ; Korrah ×1,4, elle tombe il tombe), les dégâts de la formule
+(élément, défense), achever, l'ennemi qui fait le plus mal (sa mémoire), un bouclier qu'une faiblesse briserait, garder de quoi payer un soin d'urgence ; « Assaut » :
+ses coups seuls ; « Devant moi » : jamais un coup. **I2, il anticipe** : l'élan d'un ennemi (261), la ⚡ Charge d'un boss (207), la cible qu'un Marqué montre
+(LeMarqueSeLit) — il soigne avant le coup qui la mettrait au bord, la garde de groupe pèse plus, son blindage (Posture de Fer) aussi ; « Devant Vous » seulement
+quand quelqu'un est sous le quart (MV ne fait prendre le coup qu'à la place de qui est au bord). **I3, les ordres** : « Vise ça » (1255) prend son meilleur coup à
+une cible sur celle de Korrah (Vague Grand sur une faiblesse à l'eau ; plus toujours Poings Enchaînés) et la garde (×1,5, `focusOrdre`) jusqu'à ce qu'elle tombe ou
+que le combat finisse ; « Soigne-le » (1264) : le moins cher qui rend ce qui manque (Guérir pour 300 PV), sinon le plus fort, Le Souffle Long si trois sont blessés ;
+Étau, Unisson, Rends-le restent exacts (*« contrôle total »*). Réglages `ilPense` (non : la liste de la v1.5), `focusOrdre`, `ordreVise`, `ordreSoigne` ;
+`Seiryu.noter / menaces / penser / meilleurSur / soinPour / focus / _sansPenser`. Banc : `navigateur/seiryu_pense.js` (20 contrôles).
+
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
 une règle »*). **F1, fait** : `Vesper.js` réunit LePacteDeSang et LesStylesDeVesper, à la place du Pacte dans la liste (ils s'y suivaient) ;
