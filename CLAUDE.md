@@ -358,6 +358,22 @@ ni la limite de Pages ni les .m4a ; `VERSION_RACINE` : un autre projet), **le mo
 demandent l'auteur) — si une n'y est pas nommée, les listes entières sont jointes ; LISEZ-MOI.txt ; un .zip (tar sur Windows). Sans le moteur : le jeu est prêt dans `www`, sans Game.exe, et ça le dit
 (code 2). Une publication à la fois ; rien n'est écrit dans le projet (tout va dans `dist/`, ignoré par git). Pas essayée ici sur le vrai projet entier (le moteur n'est que sur le PC de JOKO) : la
 version web, elle, est celle qui est en ligne. Banc : `navigateur/publier.js` (25 contrôles, un faux RPG Maker, un faux Pages, un faux envoi ; le vrai `dist/pc` intact).
+**🏘 Les habitants** (`/habitants`, `studio/habitants.js`, 2026-12-10). Ce que disent les gens du village, sans toucher au code des fiches : la liste (par carte, cherchée ; ceux que l'outil
+laisse, avec leur raison — retiré, voulu, autre personne, repris : à JOKO dans RPG Maker), puis chaque texte d'une fiche (bonjour, discuter, les saisons, les moments, les paliers d'amitié, les
+confidences…, ~60 par habitant, rien d'autre : ni la carte, ni le nom, ni les commandes). **Retoucher** : le texte est gardé à part, dans **`bancs/outils/habitants/retouches.json`** (« carte:év » →
+chemin → texte), et `poser_les_habitants.js` le pose **par-dessus** la fiche (après le lot, les OC, la situation, la refonte) ; « ↺ » rend le texte d'origine ; refusé si le texte a changé depuis
+qu'on l'a ouvert, une liste vide, un habitant que l'outil laisse ; une retouche qui ne mène plus à un texte (la fiche a changé) est dite (« ⚠ retouches du Studio »), jamais appliquée. « 👁 » montre
+les boîtes telles que le jeu les montrera (le moteur des habitants : `|`, `~`, la coupe des lignes, le nom en tête). **🎮 Essayer** : la fiche est posée dans un dossier à part, le vrai jeu (servi par
+`/api/habitants/essai/`, ses cartes et System.json venus de là) s'ouvre sur sa carte, à l'heure choisie, à côté de lui, et il parle — rien n'est écrit. **📌 Poser** : refusé tant que `RPGMV.exe`
+tourne ; seule la carte de l'habitant change (et System.json s'il le faut), une copie avant (Sauvegardes du Studio\habitants), un lot que « ↶ Annuler » défait (ici ou dans le panneau). **✚ Une
+personne neuve** : sur un événement que JOKO a posé dans RPG Maker (son image, une page vide), un nom, ses heures, son rôle, sa première rencontre, ses bonjours, de quoi discuter, ses au revoir —
+la fiche va dans **`bancs/outils/habitants/studio_fiches.json`** (lot `habitants/studio.js`, `muet` : elle remplit la page vide la première fois), puis se retouche comme les autres ; refusé : un
+événement qui parle déjà, déjà pris, voulu, sans nom, rien à dire. Elle garde **le nom de l'événement à sa création** (`evenement`) : c'est elle tant qu'il le porte (`qui_est_la`). Un numéro dont
+la fiche est laissée (retiré par JOKO, autre personne) est libre ; une personne neuve du Studio y passe avant la vieille fiche (trouvé en le faisant : le numéro libre suivant de la Ville est le 59,
+celui de Petit-Louis, retiré). `poser_les_habitants.js` : `--json <fichier>` (ce qu'il poserait, fiche par fiche, avec son statut et sa raison ; rien n'est écrit). Sans retouche ni fiche du
+Studio, il pose exactement ce qu'il posait (vérifié : les mêmes cartes, octet pour octet). Banc : `navigateur/les_habitants_du_studio.js` (31 contrôles, sur une copie : la liste, une fiche, l'aperçu,
+retoucher et trois refus, l'essai sans rien écrire, poser — RPG Maker ouvert refusé, seule la carte 29 —, annuler à l'octet près, ↺, une retouche périmée, une personne neuve et trois refus, la
+vieille fiche qui lui laisse la place, la page — garder un texte, l'aperçu, Mathurin qui parle dans le vrai jeu ; le vrai projet intact).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes

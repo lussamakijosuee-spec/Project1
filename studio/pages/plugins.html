@@ -315,6 +315,7 @@ function enClair(c) {
     case 'desinscrire': return 'Retirer ' + c.plugin + ' de la liste (le fichier reste)';
     case 'note': return 'Note de ' + (c.nom || ('l\'ennemi ' + c.ennemi));
     case 'modele': return 'Modèle · ' + c.fichier + ' ' + c.id + (c.nom ? ' « ' + c.nom + ' »' : '') + (c.avant && c.avant.name ? '' : ' (créée)');
+    case 'habitants': return 'Habitants posés (' + (c.cles || []).join(', ') + ') · ' + c.fichier;
     case 'base': return (c.titre || c.fichier) + ' ' + c.id + (c.nom ? ' « ' + c.nom + ' »' : '') + ' › ' + (c.texteChamp || c.champ) + ' : ' + court(c.avant) + ' → ' + court(c.apres);
   }
   return c.type;

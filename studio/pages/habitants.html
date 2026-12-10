@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les habitants — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .liste { max-height: 76vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: 8px; }
+  .carte-titre { font-size: 11px; font-weight: 600; color: var(--accent); padding: 6px 10px 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .item { padding: 5px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; }
+  .item:hover, .item.choisi { background: var(--panneau); }
+  .item .nom { font-weight: 600; } .item .role { font-size: 11.5px; color: var(--discret); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.laisse { opacity: .55; }
+  .marque { font-size: 10.5px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--bord); margin-left: 4px; }
+  .marque.ret { color: #d9a400; border-color: #d9a400; }
+  .groupe > summary { font-weight: 600; margin: 8px 0 4px; cursor: pointer; }
+  .champ { border-left: 3px solid var(--bord); padding: 4px 8px; margin: 6px 0; }
+  .champ.retouche { border-left-color: #d9a400; }
+  .champ .etiquette { font-size: 12px; color: var(--discret); }
+  .champ textarea { width: 100%; box-sizing: border-box; font-size: 13px; }
+  .champ .outils { display: flex; gap: 4px; margin-top: 2px; }
+  .champ .outils button { padding: 1px 8px; font-size: 12px; }
+  .boites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .boite { background: #1d2333; color: #fff; border: 2px solid #8796c8; border-radius: 6px; padding: 6px 10px; font-family: 'GameFont', sans-serif; font-size: 13px; width: 360px; min-height: 60px; white-space: pre; overflow: hidden; }
+  .aide-syntaxe { font-size: 12.5px; }
+  .aide-syntaxe code { font-size: 12px; }
+  #modaleJeu .cadre { width: 860px; }
+  #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🏘 Les habitants</h1>
+  <span class="discret petit" id="compte"></span>
+  <span class="pastille" id="pastille">—</span>
+  <button id="btnNouveau">✚ Une personne neuve</button>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Ce que disent les gens du village. Chaque texte se modifie ici : ta retouche est gardée à part (<code>bancs/outils/habitants/retouches.json</code>) et posée par-dessus la fiche d'origine — « ↺ » rend le texte d'origine. <b>Essaie</b> pour leur parler dans le vrai jeu (rien n'est écrit), puis <b>pose</b> pour l'écrire dans la carte.</p>
+  <details class="bloc aide-syntaxe"><summary>✎ Comment s'écrit un texte</summary>
+    <p><code>|</code> passe à une nouvelle boîte de dialogue · <code>~</code> au début d'une boîte : un récit (ce qu'il fait, en gris), pas une parole · <code>\P[1]</code> le nom du héros en tête · une boîte trop longue est coupée toute seule sur plusieurs lignes et plusieurs boîtes.<br>
+    Une <b>liste de lignes</b> (une par ligne dans la case) : le jeu en choisit une au hasard à chaque fois. « 👁 » montre les boîtes telles que le jeu les montrera.</p>
+  </details>
+  <div class="deux" style="margin-top:10px">
+    <div>
+      <div class="rangee" style="margin-bottom:6px"><input id="recherche" placeholder="Chercher (nom, carte, rôle)"></div>
+      <div class="liste" id="liste"></div>
+    </div>
+    <div>
+      <div class="bloc" id="detail"><div class="vide">Choisis quelqu'un.</div></div>
+      <details class="bloc" style="margin-top:12px"><summary>↶ Ce qui a été posé dans les cartes</summary><div id="historique"></div></details>
+    </div>
+  </div>
+</div>
+
+<div class="modale" id="modaleNouveau"><div class="cadre" style="width:640px">
+  <h2 style="margin:0">✚ Une personne neuve</h2>
+  <p class="petit discret">Pose d'abord son événement dans RPG Maker (son image, une page vide : c'est ta carte), enregistre, puis choisis-le ici. Tu pourras ensuite tout modifier comme pour les autres.</p>
+  <div class="rangee"><select id="nCarte" style="flex:1"></select><select id="nEv" style="flex:1"></select></div>
+  <div class="rangee"><input id="nNom" placeholder="Son nom" style="flex:1"><input id="nHoraire" placeholder="Ses heures (« 8-18 », vide : toujours)" style="flex:1"></div>
+  <input id="nRole" placeholder="Son rôle (« la boulangère, rieuse »)" style="width:100%;box-sizing:border-box">
+  <input id="nVoix" placeholder="Sa voix (une note pour toi)" style="width:100%;box-sizing:border-box;margin-top:4px">
+  <textarea id="nPremiere" rows="2" placeholder="La première rencontre (ce qu'elle dit la toute première fois)" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea>
+  <textarea id="nBonjour" rows="2" placeholder="Bonjour — une ligne par façon de dire bonjour" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea>
+  <textarea id="nDiscuter" rows="3" placeholder="Discuter — une ligne par sujet" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea>
+  <textarea id="nAurevoir" rows="2" placeholder="Au revoir — une ligne par façon de dire au revoir" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea>
+  <div class="rangee" style="margin-top:6px"><button class="principal" id="nCreer">✚ Créer sa fiche</button><button id="nFermer">Fermer</button><span class="petit" id="nEtat"></span></div>
+</div></div>
+
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>🎮 Essai</b><span class="discret petit" id="etatEssai" style="flex:1"></span><button id="btnFermerEssai">Fermer</button></div>
+  <iframe id="jeu" title="Essai dans le jeu"></iframe>
+  <div class="discret petit">Le vrai jeu, avec la fiche telle qu'elle sera posée — <b>pas encore posée</b>. Rien n'est écrit.</div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, tous = [], choisi = null, editeurOuvert = false;
+var Essai = window.Essai = { W: null };
+function lignes(t) { return String(t).split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+
+function charger() {
+    return S.api('/api/habitants').then(function (r) {
+        tous = r.habitants;
+        $('compte').textContent = tous.filter(function (x) { return x.statut === 'posé' || /poser/.test(x.statut); }).length + ' habitants · ' + r.retouches + ' retouché(s)';
+        dessinerListe();
+        if (r.avertis.length) S.toast('⚠ ' + r.avertis[0], true);
+    }).catch(function (e) { S.toast(e.message, true); });
+}
+function dessinerListe() {
+    var q = $('recherche').value.toLowerCase(), el = S.vider($('liste')), parCarte = {};
+    tous.filter(function (x) { return !q || (x.nom + ' ' + x.nomCarte + ' ' + x.role + ' ' + x.cle).toLowerCase().indexOf(q) >= 0; })
+        .forEach(function (x) { (parCarte[x.carte] = parCarte[x.carte] || []).push(x); });
+    Object.keys(parCarte).sort(function (a, b) { return a - b; }).forEach(function (c) {
+        el.appendChild(h('div', { classe: 'carte-titre', texte: 'Carte ' + c + ' · ' + (parCarte[c][0].nomCarte || '') }));
+        parCarte[c].forEach(function (x) {
+            var actif = x.statut === 'posé' || /poser/.test(x.statut);
+            var it = h('div', { classe: 'item' + (actif ? '' : ' laisse') + (choisi === x.cle ? ' choisi' : ''), title: x.raison || x.role, onclick: function () { ouvrir(x.cle); } },
+                h('span', { classe: 'nom', texte: x.nom }), h('span', { classe: 'petit discret', texte: ' · év. ' + x.ev + (x.page > 1 ? ' p.' + x.page : '') }),
+                x.sources && x.sources.retouches ? h('span', { classe: 'marque ret', texte: '✎ ' + x.sources.retouches }) : null,
+                !actif ? h('span', { classe: 'marque', texte: x.statut }) : /poser/.test(x.statut) ? h('span', { classe: 'marque', texte: 'pas encore posé' }) : null,
+                h('span', { classe: 'role', texte: x.role || x.raison || '' }));
+            it.dataset.cle = x.cle;
+            el.appendChild(it);
+        });
+    });
+}
+$('recherche').oninput = dessinerListe;
+
+function ouvrir(cle) {
+    choisi = cle;
+    document.querySelectorAll('.item.choisi').forEach(function (x) { x.classList.remove('choisi'); });
+    var it = document.querySelector('.item[data-cle="' + cle + '"]'); if (it) it.classList.add('choisi');
+    var el = S.vider($('detail')); el.appendChild(h('div', { classe: 'discret', texte: 'Lecture…' }));
+    S.api('/api/habitants/fiche?cle=' + encodeURIComponent(cle)).then(function (f) { dessinerFiche(f); }).catch(function (e) { S.vider(el).appendChild(h('div', { classe: 'vide', texte: e.message })); });
+}
+function dessinerFiche(f) {
+    var x = f.habitant, el = S.vider($('detail'));
+    el.appendChild(h('h2', { style: 'margin:0', texte: x.nom }));
+    el.appendChild(h('div', { classe: 'petit discret', texte: 'Carte ' + x.carte + ' · événement ' + x.ev + (x.page > 1 ? ' · page ' + x.page : '') + ' · ' + x.statut + (x.lot ? ' · fiche : ' + x.lot : '') + (f.studio ? ' (créée dans le Studio)' : '') }));
+    if (x.raison) { el.appendChild(h('p', { classe: 'petit', texte: '⚑ ' + x.raison + '. L\'outil n\'y touche pas : il est à toi dans RPG Maker.' })); return; }
+    f.avertis.forEach(function (a) { el.appendChild(h('div', { classe: 'etiq alerte', texte: a })); });
+    el.appendChild(h('div', { classe: 'rangee', style: 'margin:8px 0' },
+        h('label', { classe: 'petit' }, 'À ', h('input', { id: 'heure', type: 'number', min: 0, max: 23, valeur: '12', style: 'width:60px' }), ' h'),
+        h('button', { texte: '🎮 Essayer dans le jeu', onclick: function () { essayer(x); } }),
+        h('button', { classe: 'principal', texte: '📌 Poser dans la carte', onclick: function () { poser([x.cle]); } })));
+    var groupes = {};
+    f.champs.forEach(function (c) { var g = c.nom.split(' › ')[0]; (groupes[g] = groupes[g] || []).push(c); });
+    Object.keys(groupes).forEach(function (g, i) {
+        var d = h('details', { classe: 'groupe' }, h('summary', { texte: g + ' (' + groupes[g].length + ')' }));
+        if (i < 6 || groupes[g].some(function (c) { return c.retouche; })) d.open = true;
+        groupes[g].forEach(function (c) { d.appendChild(champ(x, c)); });
+        el.appendChild(d);
+    });
+}
+function champ(x, c) {
+    var valeur = c.lignes ? c.valeur.join('\n') : c.valeur;
+    var ta = h('textarea', { rows: Math.min(10, Math.max(c.lignes ? c.valeur.length : 1, Math.ceil(valeur.length / 80))) }); ta.value = valeur;
+    var boites = h('div', { classe: 'boites' });
+    var b = h('div', { classe: 'champ' + (c.retouche ? ' retouche' : '') },
+        h('div', { classe: 'etiquette', texte: c.nom.split(' › ').slice(1).join(' › ') || c.nom }), ta,
+        h('div', { classe: 'outils' },
+            h('button', { texte: '💾 Garder', title: 'Garder ce texte (une retouche, posée par-dessus la fiche)', onclick: function () {
+                var v = c.lignes ? lignes(ta.value) : ta.value;
+                S.api('/api/habitants/retoucher', { cle: x.cle, chemin: c.chemin, valeur: v, avant: c.valeur }).then(function (f) { S.toast('Gardé. « Essayer » ou « Poser » pour le voir dans le jeu.'); dessinerFiche(f); charger(); }).catch(function (e) { S.toast(e.message, true); });
+            } }),
+            h('button', { texte: '👁', title: 'Les boîtes telles que le jeu les montrera', onclick: function () {
+                var t = c.lignes ? lignes(ta.value) : [ta.value]; S.vider(boites);
+                Promise.all(t.slice(0, 6).map(function (u) { return S.api('/api/habitants/apercu', { nom: x.nom, texte: u }); })).then(function (rs) {
+                    rs.forEach(function (r, k) { if (k) boites.appendChild(h('div', { classe: 'petit discret', style: 'width:100%', texte: 'ou :' })); r.boites.forEach(function (bx) { boites.appendChild(h('div', { classe: 'boite', texte: bx.join('\n') })); }); });
+                }).catch(function (e) { S.toast(e.message, true); });
+            } }),
+            c.retouche ? h('button', { texte: '↺ Texte d\'origine', onclick: function () {
+                S.api('/api/habitants/retoucher', { cle: x.cle, chemin: c.chemin, valeur: null }).then(function (f) { S.toast('Le texte d\'origine revient.'); dessinerFiche(f); charger(); }).catch(function (e) { S.toast(e.message, true); });
+            } }) : null),
+        boites);
+    return b;
+}
+
+// ── essayer ──
+function attendreQue(f, ms) {
+    return new Promise(function (ok, ko) {
+        var t0 = Date.now();
+        (function v() { var r = false; try { r = f(); } catch (e) {} if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })();
+    });
+}
+function essayer(x) {
+    var heure = Math.max(0, Math.min(23, Number(($('heure') || {}).value) || 12)), W, e;
+    $('modaleJeu').className = 'modale ouverte'; $('etatEssai').textContent = 'La fiche se pose dans un dossier à part…';
+    S.api('/api/habitants/essayer', { cle: x.cle }).then(function (r) {
+        e = r; $('etatEssai').textContent = 'Le jeu démarre…';
+        $('jeu').src = '/api/habitants/essai/index.html?essai=' + Date.now();
+        return attendreQue(function () { W = $('jeu').contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000);
+    }).then(function () {
+        Essai.W = W;
+        W.DataManager.setupNewGame();
+        W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+        if (W.$gameSystem.set_hour) { W.$gameSystem.set_hour(heure); W.$gameSystem.set_minute(0); }
+        W.$gamePlayer.reserveTransfer(e.carte, e.x, e.y + 1, 8, 0);
+        W.SceneManager.goto(W.Scene_Map);
+        return attendreQue(function () { var s = W.SceneManager._scene; return s && s.constructor === W.Scene_Map && s.isActive() && !W.SceneManager.isSceneChanging() && W.$gameMap.mapId() === e.carte; }, 30000);
+    }).then(function () {
+        var ev = W.$gameMap.event(e.ev);
+        if (ev && ev.page()) { ev.start(); $('etatEssai').textContent = x.nom + ' parle (carte ' + e.carte + ', ' + heure + ' h). Clique dans le jeu, puis parle-lui encore (Entrée face à lui).'; }
+        else $('etatEssai').textContent = 'À ' + heure + ' h, ' + x.nom + ' n\'est pas là (ses heures, sa journée). Essaie une autre heure.';
+        $('jeu').focus();
+    }).catch(function (er) { $('etatEssai').textContent = er.message; });
+}
+$('btnFermerEssai').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; Essai.W = null; };
+
+// ── poser, l'historique ──
+function poser(cles) {
+    if (editeurOuvert) { S.toast('RPG Maker est ouvert : ferme-le d\'abord (il réécrirait la carte en enregistrant).', true); return; }
+    if (!confirm('Poser ' + cles.join(', ') + ' dans la carte ? Une copie de la carte est gardée, et « ↶ Annuler » la rend.')) return;
+    S.api('/api/habitants/poser', { cles: cles }).then(function (r) {
+        S.toast(r.ecrit ? 'Posé : ' + r.changements.join(', ') : 'Rien n\'a changé : la carte était déjà ainsi.'); historique(); charger();
+    }).catch(function (e) { S.toast(e.message, true); });
+}
+function historique() {
+    S.api('/api/panneau/historique').then(function (hh) {
+        var el = S.vider($('historique')), lots = (hh.lots || []).filter(function (l) { return l.changements.length && l.changements[0].type === 'habitants'; }).slice(-10).reverse();
+        if (!lots.length) { el.appendChild(h('div', { classe: 'vide', texte: 'Rien encore.' })); return; }
+        lots.forEach(function (l) {
+            el.appendChild(h('div', { classe: 'rangee', style: 'padding:4px 0;border-bottom:1px solid var(--bord)' },
+                h('b', { texte: 'Lot ' + l.id }), h('span', { classe: 'petit', texte: (l.motif || '') + ' · ' + l.changements.map(function (c) { return c.fichier; }).join(', ') }),
+                l.annule ? h('span', { classe: 'etiq', texte: 'annulé' }) : h('button', { style: 'margin-left:auto', texte: '↶ Annuler', onclick: function () {
+                    if (!confirm('Annuler le lot ' + l.id + ' ? Les cartes redeviennent comme avant la pose.')) return;
+                    S.api('/api/panneau/annuler', { lot: l.id }).then(function () { S.toast('Lot ' + l.id + ' annulé.'); historique(); }).catch(function (e) { S.toast(e.message, true); });
+                } })));
+        });
+    }).catch(function () {});
+}
+
+// ── une personne neuve ──
+function evenements() {
+    var c = $('nCarte').value; S.vider($('nEv'));
+    if (!c) return;
+    S.api('/api/habitants/evenements?carte=' + c).then(function (r) {
+        var libres = r.evenements.filter(function (e) { return e.muette && !e.habitant && !e.voulu; });
+        if (!libres.length) $('nEv').appendChild(h('option', { value: '', texte: 'Aucun événement à page vide sur cette carte' }));
+        libres.forEach(function (e) { $('nEv').appendChild(h('option', { value: e.ev, texte: 'év. ' + e.ev + ' « ' + e.nom + ' » (' + e.x + ', ' + e.y + ')' + (e.image ? ' · ' + e.image : '') })); });
+    }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnNouveau').onclick = function () {
+    $('modaleNouveau').className = 'modale ouverte'; $('nEtat').textContent = '';
+    if ($('nCarte').options.length) return;
+    S.api('/api/habitants/cartes').then(function (r) {
+        $('nCarte').appendChild(h('option', { value: '', texte: 'La carte…' }));
+        r.cartes.forEach(function (c) { $('nCarte').appendChild(h('option', { value: c.id, texte: c.id + ' · ' + c.nom })); });
+    });
+};
+$('nCarte').onchange = evenements;
+$('nFermer').onclick = function () { $('modaleNouveau').className = 'modale'; };
+$('nCreer').onclick = function () {
+    var o = { carte: Number($('nCarte').value), ev: Number($('nEv').value), nom: $('nNom').value, horaire: $('nHoraire').value, role: $('nRole').value, voix: $('nVoix').value,
+        premiere: $('nPremiere').value, bonjourTous: lignes($('nBonjour').value), discuter: lignes($('nDiscuter').value), aurevoir: lignes($('nAurevoir').value) };
+    S.api('/api/habitants/nouveau', o).then(function (f) {
+        $('modaleNouveau').className = 'modale'; S.toast('Sa fiche est faite. « Essayer », puis « Poser ».');
+        return charger().then(function () { ouvrir(f.habitant.cle); });
+    }).catch(function (e) { $('nEtat').textContent = e.message; });
+};
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Les habitants', mesure: choisi || '' }, 'Une demande sur un habitant' + (choisi ? ' (' + choisi + ')' : '') + '.'); };
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
+charger(); historique();
+</script>
+</body>
+</html>

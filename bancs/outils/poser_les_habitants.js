@@ -24,6 +24,8 @@
  *   … --fiches 29:28,43:3                                  → ne pose que ces fiches
  *   … --ecarts                                             → montre, sans rien
  *     écrire, ce qui a été retouché à la main dans chaque page
+ *   … --json <fichier>                                     → le Studio : chaque fiche
+ *     fusionnée (et ses retouches), et si elle est posée ou laissée ; n'écrit rien
  *   … --ecrire --sortie <dossier>                          → écrit les cartes
  *     dans ce dossier, pas dans data/ (les bancs regardent ce que l'outil
  *     ferait, sans rien toucher)
@@ -54,6 +56,9 @@ var iSeul = process.argv.indexOf('--seulement'), SEULEMENT = iSeul >= 0 ? proces
 var iFi = process.argv.indexOf('--fiches'), FICHES = iFi >= 0 ? String(process.argv[iFi + 1]).split(',') : null;
 var ECARTS = process.argv.indexOf('--ecarts') >= 0;
 var iSo = process.argv.indexOf('--sortie'), SORTIE = iSo >= 0 ? path.resolve(process.argv[iSo + 1]) : null;
+// --json <fichier> (le Studio, 🏘 Les habitants) : chaque fiche telle qu'elle sera posée (lot + oc + situation + refonte
+// + retouches), et si elle l'est ou pourquoi elle est laissée ; rien n'est écrit dans les cartes
+var iJs = process.argv.indexOf('--json'), JSON_OUT = iJs >= 0 ? path.resolve(process.argv[iJs + 1]) : null, SORTIE_JSON = [];
 var VOULU = require('./voulu.js');
 var D = require('./recettes/dsl.js');
 var H = require('./habitants/moteur.js');
@@ -63,7 +68,7 @@ var A = D.A, C = D.C, si = D.si, cat = D.cat;
 // chaque fichier de habitants/ (sauf le moteur) est un lot : { carte, fiches, tableau?, NOMS_SW? }
 var LOTS = fs.readdirSync(path.join(__dirname, 'habitants')).filter(function (x) { return /\.js$/.test(x) && x !== 'moteur.js' && x.charAt(0) !== '_'; }).sort()
     .filter(function (x) { return !SEULEMENT || x === SEULEMENT; })
-    .map(function (x) { return require('./habitants/' + x); });
+    .map(function (x) { var l = require('./habitants/' + x); l._fichier = x; return l; });
 if (SEULEMENT && !LOTS.length) { console.log('   ✗ aucun lot « ' + SEULEMENT + ' » dans habitants/'); process.exit(1); }
 var BAR = LOTS.filter(function (l) { return l.carte === 46; })[0];
 // les personnages, comme des OC (2026-10-30) : habitants/oc/*.js, une entrée « carte:événement » (« /2 » : sa page 2)
@@ -107,6 +112,28 @@ function refonteDe(f) {
     var est = (f.tags || []).map(function (t) { return /<Est:\s*(\d+:\d+)\s*>/i.exec(t); }).filter(Boolean)[0];
     return est ? REFONTE[est[1]] || null : null;
 }
+// les retouches du Studio (🏘 Les habitants, 2026-12-10) : habitants/retouches.json, « carte:événement[/page] » →
+// { '["discuter",1]': "le texte", '["oc","aime"]': [...] } ; posées PAR-DESSUS tout le reste (lot, oc, situation,
+// refonte). Un chemin qui ne mène plus à rien (la fiche a changé) est dit et sauté.
+var FRET = path.join(__dirname, 'habitants', 'retouches.json');
+var RETOUCHES = fs.existsSync(FRET) ? JSON.parse(fs.readFileSync(FRET, 'utf8')) : {};
+function cleDe(f) { return f.carte + ':' + f.ev + ((f.page || 1) > 1 ? '/' + f.page : ''); }
+function retoucher(fiche, cle, avertir) {
+    var r = RETOUCHES[cle]; if (!r) return fiche;
+    Object.keys(r).forEach(function (ch) {
+        var chemin; try { chemin = JSON.parse(ch); } catch (e) { return avertir(cle + ' : chemin illisible ' + ch); }
+        var o = fiche, ok = true;
+        for (var i = 0; i < chemin.length - 1; i++) {
+            if (!o || typeof o[chemin[i]] !== 'object') { ok = false; break; }
+            o[chemin[i]] = Array.isArray(o[chemin[i]]) ? o[chemin[i]].slice() : Object.assign({}, o[chemin[i]]);   // copie : la fiche du lot ne change pas
+            o = o[chemin[i]];
+        }
+        var der = chemin[chemin.length - 1];
+        if (!ok || !o || (typeof o[der] !== 'string' && !Array.isArray(o[der]))) return avertir(cle + ' : la retouche ' + ch + ' ne mène plus à un texte (la fiche a changé), sautée');
+        o[der] = Array.isArray(r[ch]) ? r[ch].slice() : r[ch];
+    });
+    return fiche;
+}
 var NOMS_DE = {};
 LOTS.forEach(function (lot) { lot.fiches.forEach(function (f) { NOMS_DE[(f.carte || lot.carte) + ':' + f.ev + ((f.page || 1) > 1 ? '/' + f.page : '')] = f.nom; }); });
 // le crieur annonce les anniversaires (P6) : ceux de toutes les fiches OC
@@ -126,7 +153,7 @@ LOTS.forEach(function (lot) {
     var ids = lot.fiches.map(function (f) { return [f.carte, f.ev]; }).concat(lot.tableau ? [[lot.carte, 49]] : []);
     ids.filter(function (x) { return existe(x[0]); }).forEach(function (x) { var k = x[0] + ':' + x[1], e = carteDe(x[0]).events[x[1]]; if (e && !snap[k]) { snap[k] = JSON.parse(JSON.stringify(e)); nouveauxClichés++; } });
 });
-if (nouveauxClichés) { fs.writeFileSync(FSNAP, JSON.stringify(snap, null, 1)); console.log('   instantané : ' + nouveauxClichés + ' événement(s) d\'origine photographié(s) dans ' + path.relative(RACINE, FSNAP)); }
+if (nouveauxClichés && !JSON_OUT) { fs.writeFileSync(FSNAP, JSON.stringify(snap, null, 1)); console.log('   instantané : ' + nouveauxClichés + ' événement(s) d\'origine photographié(s) dans ' + path.relative(RACINE, FSNAP)); }
 function original(carte, ev) { var e = snap[carte + ':' + ev]; if (!e) throw new Error('pas d\'instantané pour ' + carte + ':' + ev); return e; }
 
 /* ── extraire un morceau d'une liste MV → commandes du vocabulaire ───── */
@@ -197,7 +224,14 @@ function memeTexte(a, b) { return a.code === b.code && String(a.parameters[0]) =
  *    La règle est dans qui_est_la.js : les bancs du village la lisent aussi. ── */
 var Q = require('./qui_est_la.js');
 var norme = Q.norme, quiEst = Q.quiEst;
-function cestLui(q, f) { var orig = snap[f.carte + ':' + f.ev]; return Q.cestLui(q, f.nom, orig ? orig.name : undefined); }  // « ◆ HABITANT · Yvon — Edwin Bramble… » : c'est bien Edwin
+function cestLui(q, f) {
+    // une personne créée dans le Studio (2026-12-10) : l'événement porte encore le nom qu'il avait quand JOKO l'a choisi
+    if (f.evenement !== undefined && q.sur === 'nom' && norme(q.nom) === norme(f.evenement)) return true;
+    var orig = snap[f.carte + ':' + f.ev]; return Q.cestLui(q, f.nom, orig ? orig.name : undefined);
+}
+// une personne neuve du Studio passe avant une vieille fiche (laissée, d'un lot) sur le même événement : JOKO a repris le numéro pour elle
+var DU_STUDIO = {};
+(function () { var f = path.join(__dirname, 'habitants', 'studio_fiches.json'); if (fs.existsSync(f)) JSON.parse(fs.readFileSync(f, 'utf8')).forEach(function (x) { DU_STUDIO[x.carte + ':' + x.ev] = x; }); })();  // « ◆ HABITANT · Yvon — Edwin Bramble… » : c'est bien Edwin
 
 /* ── poser ────────────────────────────────────────────────────────────── */
 var defauts = [], poses = 0, lignes = 0;
@@ -220,31 +254,38 @@ function controle(nom, liste) {
     });
     if (pile) defauts.push(nom + ' : bloc non refermé');
 }
-var repris = [];
+var repris = [], avertis = [];
+function laisse(f, statut, texte) {
+    repris.push(texte);
+    if (JSON_OUT) SORTIE_JSON.push({ cle: cleDe(f), carte: f.carte, ev: f.ev, page: f.page || 1, nom: f.nom, lot: f._lot, statut: statut, raison: texte });
+}
 LOTS.forEach(function (lot) {
     lot.fiches.forEach(function (f) {
+        f._lot = f._lot || lot._fichier;
         if (FICHES && FICHES.indexOf(f.carte + ':' + f.ev) < 0) return;
-        if (!existe(f.carte)) { repris.push('carte ' + f.carte + ' (' + f.nom + ') : la carte n\'existe plus'); return; }
+        if (!existe(f.carte)) { laisse(f, 'carte retirée', 'carte ' + f.carte + ' (' + f.nom + ') : la carte n\'existe plus'); return; }
         var m = carteDe(f.carte), e = m.events[f.ev];
+        var duStudio = DU_STUDIO[f.carte + ':' + f.ev];
+        if (duStudio && f._lot !== 'studio.js' && (f.page || 1) === 1) { laisse(f, 'autre personne', 'carte ' + f.carte + ' év. ' + f.ev + ' (fiche ' + f.nom + ') : c\'est maintenant « ' + duStudio.nom + ' » (créée dans le Studio), pas réécrit'); return; }
         // ⚠ 2026-10-02 : JOKO a retiré Gaston (carte 29, év. 27) et repris deux
         //   habitants du bar (év. 28 « vesper », év. 48 « colidia »). Un
         //   événement retiré, ou une page qui ne porte plus la marque
         //   « ◆ HABITANT », est à JOKO : on ne la réécrit jamais, on le dit.
-        if (!e) { repris.push('carte ' + f.carte + ' év. ' + f.ev + ' (' + f.nom + ') : retiré par JOKO'); return; }
+        if (!e) { laisse(f, 'retiré', 'carte ' + f.carte + ' év. ' + f.ev + ' (' + f.nom + ') : retiré par JOKO'); return; }
         // ⚠ 2026-11-09 : ce qu'il a voulu tel quel (voulu.js) — même si c'est toujours cette personne
-        if (VOULU.est(f.carte, f.ev)) { repris.push('carte ' + f.carte + ' év. ' + f.ev + ' (' + f.nom + ') : voulu tel quel par JOKO (' + VOULU.quand + '), pas réécrit'); return; }
+        if (VOULU.est(f.carte, f.ev)) { laisse(f, 'voulu', 'carte ' + f.carte + ' év. ' + f.ev + ' (' + f.nom + ') : voulu tel quel par JOKO (' + VOULU.quand + '), pas réécrit'); return; }
         // ⚠ 2026-11-01 (« FGFG ») : JOKO réutilise des numéros — 30:16 est devenu sa Fanchon, 30:26 une marque « kaze »,
         //   46:49 une marque « colette ». On n'écrit que dans un événement qui est toujours CETTE personne.
         var qui = quiEst(e, f.page || 1);
-        if (qui && !cestLui(qui, f)) { repris.push('carte ' + f.carte + ' év. ' + f.ev + ' (fiche ' + f.nom + ') : c\'est maintenant « ' + qui.nom + ' », pas réécrit'); return; }
-        var page = f.page || 1, orig = original(f.carte, f.ev);
+        if (qui && !cestLui(qui, f)) { laisse(f, 'autre personne', 'carte ' + f.carte + ' év. ' + f.ev + ' (fiche ' + f.nom + ') : c\'est maintenant « ' + qui.nom + ' », pas réécrit'); return; }
+        var page = f.page || 1, orig = JSON_OUT ? null : original(f.carte, f.ev);
         if (!e.pages[page - 1]) { defauts.push(f.nom + ' : pas de page ' + page); return; }
         // une fiche « muet: true » vise une page qui n'avait encore rien à dire : elle peut la remplir la première fois
         var muette = f.muet && e.pages[page - 1].list.every(function (c) { return c.code === 0 || c.code === 108 || c.code === 408; });
         // ⚠ 2026-11-09 : « accord » — JOKO a dit de faire de SON événement un habitant (le Pêcheur, 33:31, « tout »).
         //   Seulement la première fois, et seulement s'il porte toujours son nom : ensuite, la page a sa marque « ◆ HABITANT ».
         var accord = f.accord && String(e.name || '').trim() === f.accord.nom;
-        if (!muette && !accord && !e.pages[page - 1].list.some(function (c) { return c.code === 108 && /^◆ HABITANT ·/.test(c.parameters[0]); })) { repris.push('carte ' + f.carte + ' év. ' + f.ev + ' « ' + e.name + ' » (fiche ' + f.nom + ') : repris par JOKO, pas réécrit'); return; }
+        if (!muette && !accord && !e.pages[page - 1].list.some(function (c) { return c.code === 108 && /^◆ HABITANT ·/.test(c.parameters[0]); })) { laisse(f, 'repris', 'carte ' + f.carte + ' év. ' + f.ev + ' « ' + e.name + ' » (fiche ' + f.nom + ') : repris par JOKO, pas réécrit'); return; }
         var fiche = Object.assign({}, f);
         var oc = ocDe(f);
         if (oc) Object.keys(oc).forEach(function (k) {
@@ -263,6 +304,13 @@ LOTS.forEach(function (lot) {
             else if (j === 'options') fiche.options = (fiche.options || []).filter(function (o) { return o.garder; }).concat(R.options);
             else fiche[j] = R[j];
         });
+        retoucher(fiche, cleDe(f), function (t) { avertis.push(t); });
+        if (JSON_OUT) {
+            SORTIE_JSON.push({ cle: cleDe(f), carte: f.carte, ev: f.ev, page: page, nom: f.nom, lot: f._lot, statut: muette ? 'à poser (page vide)' : 'posé',
+                sources: { oc: !!ocDe(f), situation: situationDe(f).length, refonte: !!R, retouches: Object.keys(RETOUCHES[cleDe(f)] || {}).length },
+                evenement: { nom: e.name, x: e.x, y: e.y }, fiche: fiche });
+            return;
+        }
         if (fiche.annonceAnniversaires && ANNIVERSAIRES.length) fiche.apresAccueil = cat(f.apresAccueil || [], cat.apply(null, ANNIVERSAIRES.map(function (a) {
             return si(C.js("Habitants.anniversaire('" + a.md + "')"), H.unParmi(f.nom, [].concat(f.annonceAnniversaires === true ? ['Oyez ! Aujourd\'hui, c\'est l\'anniversaire de %1 ! Un sourire, un mot gentil, ça ne coûte rien !'] : f.annonceAnniversaires).map(function (t) { return t.replace('%1', a.nom); })));
         })));
@@ -324,7 +372,7 @@ LOTS.forEach(function (lot) {
     var t49 = lot.tableau ? carteDe(lot.carte).events[49] : null;
     if (lot.tableau && t49 && !/tableau|^ev\d+$/i.test(String(t49.name).trim()) && !t49.pages[0].list.some(function (c) { return c.code === 108 && /^◆ HABITANT · le tableau/.test(c.parameters[0]); })) {
         repris.push('carte ' + lot.carte + ' év. 49 (le tableau d\'affichage) : c\'est maintenant « ' + String(t49.name).trim() + ' », pas réécrit');
-    } else if (lot.tableau && !FICHES && !ECARTS) {
+    } else if (lot.tableau && !FICHES && !ECARTS && !JSON_OUT) {
         var m = carteDe(lot.carte), t = m.events[49], tl = [];
         tl = tl.concat(D.note('◆ HABITANT · le tableau d\'affichage du bar — une affiche de saison, puis une vieille.'));
         tl = tl.concat(A.js('Habitants.prep(this);'), A.se('Book2'));
@@ -338,10 +386,16 @@ LOTS.forEach(function (lot) {
     }
 });
 
+if (JSON_OUT) {
+    fs.writeFileSync(JSON_OUT, JSON.stringify({ habitants: SORTIE_JSON, avertis: avertis }));
+    console.log('   ' + SORTIE_JSON.length + ' fiches écrites dans ' + JSON_OUT);
+    process.exit(0);
+}
 var parCarte = {};
 LOTS.forEach(function (lot) { lot.fiches.forEach(function (f) { parCarte[f.carte] = (parCarte[f.carte] || 0) + 1; }); });
 console.log('   ' + poses + ' habitants posés (' + Object.keys(parCarte).map(function (k) { return 'carte ' + k + ' : ' + parCarte[k]; }).join(' · ') + ') · ' + lignes + ' lignes de dialogue');
 if (repris.length) console.log('   ⚑ laissés à JOKO :\n     ' + repris.join('\n     '));
+if (avertis.length) console.log('   ⚠ retouches du Studio :\n     ' + avertis.join('\n     '));
 if (defauts.length) { console.log('   ✗ ' + defauts.length + ' défaut(s) :\n     ' + defauts.slice(0, 40).join('\n     ')); process.exit(1); }
 console.log('   ✓ blocs refermés, scripts et conditions valides, sons présents, lignes à la bonne largeur');
 if (!ECRIRE || ECARTS) process.exit(0);
