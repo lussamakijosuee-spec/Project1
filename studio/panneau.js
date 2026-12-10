@@ -676,6 +676,8 @@ function demander(d) {
     if (c.ennemi) lignes.push('- Ennemi : ' + c.ennemi);
     if (c.mesure) lignes.push('- Dernière mesure : ' + c.mesure);
     if (c.brouillon && c.brouillon.length) lignes.push('- Pas encore enregistré : ' + c.brouillon.slice(0, 12).join(' ; '));
+    var details = c.details ? String(c.details).slice(0, 4000).trim() : '';   // ce que l'outil regardait (une erreur, une fiche…)
+    if (details) { lignes.push('- Ce qu\'il regardait :'); lignes.push(''); lignes.push('```'); lignes.push(details.replace(/```/g, "'''")); lignes.push('```'); }
     lignes.push('');
     var bloc = lignes.join('\n') + '\n';
     var f = F('docs', 'DEMANDES.md');
@@ -686,7 +688,8 @@ function demander(d) {
         + (c.plugin ? 'Plugin : ' + c.plugin + '.js' + (c.param ? ', réglage « ' + (c.texteParam || c.param) + ' » (' + c.param + ') = ' + c.valeur : '') + '\n' : '')
         + (c.ennemi ? 'Ennemi : ' + c.ennemi + '\n' : '')
         + (c.mesure ? 'Dernière mesure : ' + c.mesure + '\n' : '')
-        + (c.brouillon && c.brouillon.length ? 'Pas encore enregistré : ' + c.brouillon.slice(0, 12).join(' ; ') + '\n' : '');
+        + (c.brouillon && c.brouillon.length ? 'Pas encore enregistré : ' + c.brouillon.slice(0, 12).join(' ; ') + '\n' : '')
+        + (details ? details + '\n' : '');
     return { fichier: 'docs/DEMANDES.md', message: message };
 }
 function lesDemandes() {

@@ -290,6 +290,21 @@ le jeu ne le fait pas, **où le corriger dans RPG Maker** (« Base de données (
 la formule de **« Relève-toi. » (98)** est `return ();` — elle ne se compile pas (à JOKO). Les ordres de seiryu (8, 219, 297, 298, type 1 jamais ouvert pour la classe 5) sont « voulu » : Korrah.js le joue. Un fichier `_…` de `bancs/` qui
 exporte (`module.exports`) est une aide, pas un banc : le panneau ne le propose pas. Banc : `navigateur/le_medecin.js` (31 contrôles : la vraie base, cinq défauts plantés trouvés puis réparés, la contre-épreuve d'un type ouvert par une arme,
 « C'est voulu », les bancs rapides — connu / nouveau —, la chasse, la page ; le vrai projet intact).
+**🧯 Les erreurs du jeu** (`/erreurs`, `studio/erreurs.js`, et **`LeMouchard.js` v1.3**). Le jeu note ses plantages : le message, où (carte, combat), l'événement qui tournait
+(« carte 29 « Ville » · év. 12 « Mado » · page 1 · ligne 4 · Script (355) », un événement commun, une page de troupe — l'interpréteur en cours est retenu à chaque commande), l'action du combat
+et la pile (« ↳ Fonction (js/plugins/X.js:12:5) ») — dans `mouchard.txt` sur PC, dans le navigateur partout ; **l'écran d'erreur ajoute le coupable** au message (« — LaSagesse.js, ligne 147 »,
+ou l'événement pour un script) : une capture suffit. Le coupable = le haut de la pile, le moteur sauté (un plugin l'a appelé), LeMouchard sauté (il enveloppe), et du code sans fichier (un
+script, une formule) n'accuse aucun plugin. **Les erreurs silencieuses** : Yanfly attrape les erreurs d'environ 70 endroits (`Yanfly.Util.displayError` : un script d'événement, une condition,
+une variable par script, le code d'une note — `<Custom Passive Condition>`, Lunatic —, des formules) ; le jeu continue, la chose ne fait rien, la console seule le dit — comme la note de
+Maladresse (24). Le mouchard les note (« SILENCIEUSE … · SCRIPT CALL ERROR », le code en « ⌨ »), une fois par session chacune. Le Studio lit `mouchard.txt` et la mémoire du navigateur (le jeu
+joué par « 🎮 Jouer ici » est à la même adresse), ou une erreur collée, et explique : le message en français (les deux formes de Chrome), le code autour de la ligne, et ce qui la cause, **cherché
+dans le projet** — la fonction ou le nom défini nulle part, seulement dans un plugin éteint ou pas inscrit, ou dans un plugin placé après celui qui l'appelle ; le fichier absent, présent, ou aux
+majuscules différentes (et les noms proches) ; la formule ou le script de RPG Maker (`eval at …`) ; le plugin qui ne se compile pas ; la boucle sans fin et le plugin inscrit deux fois ; les pièges
+déjà rencontrés (la bulle GALV sans événement, l'action vide, MOG_EventText, `clone`, une entrée de la base vide) ; pour une silencieuse, **où vit le code** (la note ou la formule d'une fiche, une
+commande d'une carte, d'un événement commun, d'une troupe) — et où cliquer dans RPG Maker. Les mêmes erreurs de plusieurs sessions sont comptées ; les gels du mouchard expliqués ; « Vider »
+garde une copie (Sauvegardes du Studio\mouchard). Le « 📝 Demander » de tous les outils envoie ce qu'il regardait (`details`, écrit en bloc de code dans `docs/DEMANDES.md`). Banc :
+`navigateur/les_erreurs_du_jeu.js` (41 contrôles : le vrai jeu — un script qui rate, noté une seule fois, le jeu continue ; un vrai plantage, l'écran —, `mouchard.txt` relu, l'analyse et ses
+contre-épreuves, la note de Maladresse retrouvée, vider, la page).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
@@ -1497,6 +1512,11 @@ dans la troupe 33 : le banc attend encore Dono — à JOKO de dire où vit le du
 - une page de troupe en portée **« Moment »** se relance dès qu'elle finit (depuis CombatFluide v1.2, une fois par étape du combat) : avec un texte, le combat ne
   commence jamais ;
 - « Soigner l'ennemi » (334) **retire aussi tous ses états** (Immortel compris) : les reposer après.
+- **Yanfly attrape les erreurs** d'un script d'événement, d'une condition « Script », du code d'une note (passifs, Lunatic) et de
+  certaines formules (`Yanfly.Util.displayError`, ~70 endroits) : rien ne plante, la chose ne fait rien, seule la console (F8) le dit.
+  Le mouchard (v1.3) les note comme « silencieuses » ;
+- deux `var` du même nom dans une même fonction n'en font qu'une : une enveloppe posée plus bas (`var _exec = …executeCommand`) prend
+  la place de celle d'au-dessus, qui s'appelle alors elle-même (LeMouchard v1.3, attrapé par son banc : « Maximum call stack ») ;
 - dans NW.js (le test de RPG Maker), **`require('inspector')` et une session du profileur de V8 ferment le jeu**, sans message ni
   erreur : le jeu « sort » (LeMouchard v1.1, 2026-12-07). Le navigateur ne le montre pas (il n'a pas `require`).
 
