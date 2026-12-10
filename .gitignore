@@ -70,3 +70,6 @@ Desktop.ini
 #  bug : corrige la ligne, ne « débogue » pas en supprimant le fichier.
 # ─────────────────────────────────────────────────────────────────────────────
 ressources_internet/PRET_POUR_MV/audio/.fait.json
+
+# ── Le Studio : les mesures brutes du panneau des plugins (gros, refaits à chaque mesure) ──
+studio/mesures/*.brut.json

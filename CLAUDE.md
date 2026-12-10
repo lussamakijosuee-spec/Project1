@@ -255,6 +255,29 @@ en une planche MV 576×288 (une autre taille est refusée, jamais redimensionné
 tant que `RPGMV.exe` tourne (`STUDIO_EDITEUR` change le programme cherché, pour les bancs). Banc :
 `navigateur/la_planche_dexpressions.js`.
 
+**Le panneau des plugins** (Studio → 🧩 Plugins, `/plugins` ; `studio/panneau.js`, `studio/pages/plugins.html`, 2026-12-10 ; JOKO : *« un panneau pour
+[les] plugins qui se met à jour à chaque plugin ajouté et permet de gérer, organiser, modifier les plugins et paramètres des perso, boss ou jeu […] pour
+que je sois beaucoup plus autonome et si je peux pas, te demander »*, puis il a tout pris : la liste et l'édition, par héros / boss / jeu, les balises
+des boss, l'historique ; Mesurer, Vérifier, Essayer en jeu ; et pour me demander, *« les deux »*). **La liste** : `js/plugins.js` lu tel quel (relu et
+réécrit, octet pour octet), rangé par ses sections « ▬▬▬ » ; allumer / éteindre, glisser pour l'ordre, ▲ ▼, une section neuve ; un fichier de `js/plugins`
+qui n'est pas inscrit est dans « Nouveaux fichiers » (la page se relit quand on y revient : un plugin ajouté apparaît seul) et s'inscrit avec ses valeurs
+par défaut. **Les réglages** : lus dans les annotations de chaque plugin (`@param`, `@text`, `@desc`, `@type` — nombre min/max, oui/non et ses deux mots,
+liste, combo, une fiche de la base par son nom, interrupteur, variable, fichier, note, struct, tableau —, `@default`, `@parent` en groupes) ; ↺ revient au
+défaut ; un réglage que le plugin ne décrit plus est montré à part. Avec chaque plugin : son aide, **ce que CLAUDE.md en dit** (les paragraphes qui le
+nomment), **ses bancs** (par son nom de fichier et ses API ; un plugin qui porte le nom d'un héros, par son fichier seulement) avec « 🔎 Vérifier ». **Les
+fiches** (`studio/fiches.json`, que « Fiche : … » range) : chaque héros, chaque boss (Kevératus, Ardélia, ordo, le Percepteur, Dono, les boss du
+Chapitre 1, tous les boss), les parties du jeu — leurs réglages ensemble, CLAUDE.md, « Mesurer » déjà réglé ; « Le reste », par section. **Les balises des
+boss** (`data/Enemies.json`) : chaque balise d'une note, sa valeur, ce qu'elle fait (un texte pour ~26, sinon les plugins allumés qui la lisent),
+ajouter / retirer, la note entière. **Le brouillon** : rien n'est écrit avant « 💾 Enregistrer » (gardé dans le navigateur) ; « 🎮 Essayer en jeu » lance
+le vrai jeu avec le brouillon (`/essai`, la carte de départ ou une troupe à un niveau) ; « 📊 Mesurer » (le simulateur, bridé, une tâche à la fois, un
+mode troupe ou niveaux, avec ou sans le brouillon ; `studio/mesures/`, deux mesures côte à côte). **Écrire** : refusé tant que `RPGMV.exe` tourne, et si
+le fichier a changé depuis qu'on l'a ouvert (la valeur d'avant est envoyée) ; une copie avant chaque écriture (Sauvegardes du Studio\plugins,
+\ennemis) ; chaque enregistrement est un lot de `studio/historique.json`, que « ↶ Annuler » défait. **Me demander** (« 📝 Demander à Claude », sur un
+plugin, un réglage, une fiche, un ennemi) : la demande est ajoutée à **`docs/DEMANDES.md`**, avec ce qu'il regardait, et un message prêt à copier.
+**Au début de chaque session, je lis `docs/DEMANDES.md`** : une case `- [ ]` est à faire (les règles d'ici valent toujours : proposer d'abord ce qui
+le demande) ; faite, je la coche `- [x]` et j'écris en dessous ce qui a été fait. Banc : `navigateur/le_panneau_des_plugins.js` (83 contrôles, sur une
+copie du projet dans un dossier temporaire ; le vrai `plugins.js` et `Enemies.json` comparés octet pour octet à la fin).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

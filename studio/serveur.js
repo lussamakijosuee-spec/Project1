@@ -16,6 +16,8 @@
 //                                RPG Maker ne lit pas ce dossier, il peut rester
 //                                ouvert. Avant de réécrire une partition, sa
 //                                version d'avant part dans Sauvegardes du Studio\rythmes
+//    · js/plugins.js et data/Enemies.json — le panneau des plugins (🧩 Plugins,
+//                                studio/panneau.js : ce qu'il lit et écrit y est dit)
 //  Avant chaque écriture : une copie de CommonEvents.json dans
 //  Documents\RPG Maker\Sauvegardes du Studio. Et rien ne s'écrit tant que
 //  RPG Maker est ouvert : en enregistrant, l'éditeur écraserait la scène.
@@ -28,11 +30,12 @@ var execFile = require('child_process').execFile;
 var os = require('os');
 
 var PORT = Number(process.env.STUDIO_PORT) || 8765;
-var RACINE = path.resolve(__dirname, '..');            // le projet
+var RACINE = process.env.STUDIO_RACINE ? path.resolve(process.env.STUDIO_RACINE) : path.resolve(__dirname, '..');   // le projet
 var DATA = path.join(RACINE, 'data');
 var PAGES = path.join(__dirname, 'pages');
 var SCENES = path.join(__dirname, 'scenes');
-var SAUVEGARDES = path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
+var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
+var panneau = require('./panneau.js');
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
@@ -124,6 +127,7 @@ function editeurOuvert(rappel) {
         rappel(!err && String(sortie).toLowerCase().indexOf(EDITEUR.toLowerCase()) >= 0);
     });
 }
+panneau.configurer({ racine: RACINE, sauvegardes: SAUVEGARDES, port: PORT, editeurOuvert: editeurOuvert });
 
 // ── écriture d'une scène ────────────────────────────────────────────────────
 function ecrireCE(tableau, eol) {
@@ -439,6 +443,49 @@ function lireCorps(req, rappel) {
     });
 }
 
+
+// ── le panneau des plugins ──────────────────────────────────────────────────
+function routePanneau(req, res, sous, url) {
+    function ko(e) { envoyerJSON(res, typeof e.code === 'number' ? e.code : 500, { erreur: e.message }); }
+    function avecCorps(f) {
+        lireCorps(req, function (err, d) {
+            if (err) return envoyerJSON(res, 400, { erreur: 'Demande illisible.' });
+            try { f(d); } catch (e) { ko(e); }
+        });
+    }
+    function rappel(err, r) { if (err) return ko(err); envoyerJSON(res, 200, r); }
+    var q = url.searchParams;
+    try {
+        if (req.method === 'GET') {
+            if (sous === '' || sous === '/') return envoyerJSON(res, 200, panneau.etat());
+            if (sous === '/base') return envoyerJSON(res, 200, panneau.base());
+            if (sous === '/plugin') return envoyerJSON(res, 200, panneau.detail(q.get('nom')));
+            if (sous === '/fichiers') return envoyerJSON(res, 200, panneau.fichiersDe(q.get('dossier')));
+            if (sous === '/historique') return envoyerJSON(res, 200, panneau.lireHistorique());
+            if (sous === '/ennemis') return envoyerJSON(res, 200, panneau.ennemis(q.get('tous') === '1'));
+            if (sous === '/balises') return envoyerJSON(res, 200, panneau.catalogueBalises());
+            if (sous === '/taches') return envoyerJSON(res, 200, panneau.lesTaches());
+            if (sous === '/tache') return envoyerJSON(res, 200, panneau.tache(Number(q.get('id')), Number(q.get('depuis')) || 0));
+            if (sous === '/mesures') return envoyerJSON(res, 200, panneau.lesMesures());
+            if (sous === '/demandes') return envoyerJSON(res, 200, panneau.lesDemandes());
+            if (sous === '/bancs') return envoyerJSON(res, 200, panneau.bancsTous());
+            if (sous === '/extraits') return envoyerJSON(res, 200, panneau.extraits((q.get('mots') || '').split(',')));
+        }
+        if (req.method === 'POST') {
+            if (sous === '/enregistrer') return avecCorps(function (d) { panneau.ecrirePlugins(d.changements, d.motif, rappel); });
+            if (sous === '/annuler') return avecCorps(function (d) { panneau.annuler(Number(d.lot), rappel); });
+            if (sous === '/note') return avecCorps(function (d) { panneau.ecrireNotes(d.notes || [d], d.motif, rappel); });
+            if (sous === '/fiche') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.rangerDans(d.plugin, d.groupe)); });
+            if (sous === '/brouillon') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.poserBrouillon(d.plugins === undefined ? null : d.plugins)); });
+            if (sous === '/mesurer') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.mesurer(d)); });
+            if (sous === '/verifier') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.verifier(d)); });
+            if (sous === '/arreter') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.arreterTache(Number(d.id))); });
+            if (sous === '/demander') return avecCorps(function (d) { envoyerJSON(res, 200, panneau.demander(d)); });
+        }
+        res.writeHead(404); res.end();
+    } catch (e) { ko(e); }
+}
+
 var serveur = http.createServer(function (req, res) {
     var url = new URL(req.url, 'http://localhost');
     var chemin = decodeURIComponent(url.pathname);
@@ -449,6 +496,16 @@ var serveur = http.createServer(function (req, res) {
         if (chemin === '/planche') return servirFichier(res, PAGES, 'planche.html');
         if (chemin === '/rythmes') return servirFichier(res, PAGES, 'rythmes.html');
         if (chemin.indexOf('/pages/') === 0) return servirFichier(res, PAGES, chemin.slice(7));
+        // ── le panneau des plugins (studio/panneau.js) ──
+        if (chemin === '/plugins') return servirFichier(res, PAGES, 'plugins.html');
+        if (chemin === '/essai/js/plugins.js') {
+            var corpsEssai = Buffer.from(panneau.pluginsDeLEssai());
+            res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Content-Length': corpsEssai.length, 'Cache-Control': 'no-store' });
+            return res.end(corpsEssai);
+        }
+        if (chemin.indexOf('/essai/') === 0) return servirFichier(res, RACINE, chemin.slice(7));
+        if (chemin.indexOf('/api/panneau') === 0) return routePanneau(req, res, chemin.slice(12), url);
+
         if (chemin.indexOf('/jeu/') === 0) return servirFichier(res, RACINE, chemin.slice(5));
         if (chemin.indexOf('/bibliotheque/') === 0) return servirFichier(res, BIBLIO, chemin.slice(14));
 
@@ -522,9 +579,10 @@ serveur.on('error', function (e) {
     throw e;
 });
 serveur.listen(PORT, '127.0.0.1', function () {
+    panneau.configurer({ port: serveur.address().port });
     console.log('Studio prêt : http://localhost:' + PORT + '/');
     console.log('Laisse cette fenêtre ouverte tant que tu utilises le Studio.');
 });
 }
 
-module.exports = { enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };
+module.exports = { serveur: serveur, panneau: panneau, enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };
