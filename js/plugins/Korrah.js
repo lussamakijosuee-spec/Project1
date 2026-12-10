@@ -2,7 +2,7 @@
 // Korrah.js
 //=============================================================================
 /*:
- * @plugindesc v1.4 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé ; sa tête (la jauge de concentration, elle tient, le coup d'avance, le bras de fer avec Vesper). Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
+ * @plugindesc v1.5 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien ; il grandit avec elle, ce qu’il encaisse se voit), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé ; sa tête (la jauge de concentration, elle tient, le coup d'avance, le bras de fer avec Vesper). Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ SeiryuLeFamilier ════
@@ -99,6 +99,23 @@
  * @default 6, 21
  * @desc Numéros des types de compétence, séparés par des virgules.
  * 6 = hiver · 21 = avatar (ses ordres : sans lui, personne pour obéir).
+ *
+ * @param === IL GRANDIT (v1.5) ===
+ * @default
+ *
+ * @param partKorrah
+ * @text Sa part de Korrah (%)
+ * @type number
+ * @min 0
+ * @max 200
+ * @default 75
+ * @desc Chaque statistique de seiryu vaut au moins ce % de celle de Korrah (sa base et son équipement). 0 = sa classe seule, comme avant.
+ *
+ * @param encaisseDansLaLigne
+ * @text Ce qu'il encaisse, dans la ligne de Korrah
+ * @type boolean
+ * @default true
+ * @desc « 🛡 1 240 » : les dégâts qu'il a pris pour l'équipe ce combat (tous les coups qui l'ont touché).
  *
  * @param ════ AvatarDeKorrah ════
  * @text ════ AvatarDeKorrah ════
@@ -653,6 +670,25 @@
  * et 85 — les paliers qu'AvatarSpirituel avait fixés. Comme son niveau suit
  * celui de Korrah, il grandit avec elle.
  *
+ * v1.5 (2026-12-10 ; JOKO, à « il est inutile honnêtement ? » et aux pistes
+ * S1-S3 : « Oui a tout même la classe », puis « Les deux ») :
+ *   · SA CLASSE — le 2026-11-27 (« IUUH »), JOKO lui a donné cinq Paroles
+ *     (Guérir, Souffle du Nord, Vague Grand, Flux de Mana, Bénédiction
+ *     Stellaire) à la place de ses techniques d'Avatar : depuis, chaque ordre
+ *     de Korrah répondait « Ne sait pas encore » et son IA ne trouvait rien
+ *     (MV jouait pour lui). Les deux : ses Paroles au niveau 1, ses techniques
+ *     d'Avatar rendues (1, 25, 50, 85). Une partie déjà commencée les apprend
+ *     en entrant au combat. Son IA se sert des Paroles : Guérir après Ce Que
+ *     Le Dragon Rend, Vague Grand et Souffle du Nord en tête de ses coups
+ *     (la zone d'abord contre trois ennemis ou plus), la Bénédiction Stellaire
+ *     si personne ne la porte, le Flux de Mana à qui a moins de la moitié de
+ *     ses PM — sauf en « Assaut ».
+ *   · IL GRANDIT AVEC ELLE — chaque statistique vaut au moins `partKorrah`
+ *     (75 %) de celle de Korrah (base + équipement) : un plancher, sa classe
+ *     n'est pas touchée. Au niveau 1, 571 PV → 5 520.
+ *   · SA GARDE SE VOIT — « 🛡 1 240 » dans la ligne de Korrah : les dégâts
+ *     qu'il a pris ce combat (`encaisseDansLaLigne`).
+ *
  * Mesuré : ses coups les plus forts font ~110 dégâts là où les héros en font
  * 2 000 à 3 200. Il ne tuera rien. Ce n'est pas un défaut — c'est ce que JOKO
  * a demandé. Sa valeur est ailleurs : il soigne, il couvre, et il encaisse à
@@ -1026,12 +1062,41 @@
             s._level = n;
             s.initSkills();
         }
+        // v1.5 : une partie déjà commencée, au même niveau, apprend ce que sa
+        // classe lui donne depuis (JOKO, 2026-12-10 : ses techniques d'Avatar
+        // rendues à côté de ses Paroles) — on ajoute, on n'oublie rien.
+        (s.currentClass().learnings || []).forEach(function (l) {
+            if (l.level <= n && $dataSkills[l.skillId] && !s.isLearnedSkill(l.skillId)) { s.learnSkill(l.skillId); }
+        });
         s.recoverAll();
 
         $gameParty._seiryuEntre = true;
         $gameParty.addActor(FAMILIER);
         return true;
     }
+
+    // v1.5 — IL GRANDIT AVEC ELLE (JOKO, 2026-12-10 : « Oui a tout même la
+    // classe », sur « S1, il grandit avec Korrah »). Mesuré avant : au niveau 1,
+    // 571 PV et 18 d'ATQ contre 7 360 et 245 pour Korrah ; au niveau 89, sa
+    // classe le rattrape à peu près. Chaque statistique vaut donc au moins
+    // `partKorrah` % de celle de Korrah (sa base et son équipement, sans ses
+    // bonus de combat). Sa classe n'est pas touchée : c'est un plancher.
+    var PART_K = Math.max(0, Number(P['partKorrah'] === undefined || P['partKorrah'] === '' ? 75 : P['partKorrah']) || 0) / 100;
+    function partDeKorrah(s, id) {
+        if (!PART_K || !s || s.actorId() !== FAMILIER || !$gameActors) { return 0; }
+        var k = $gameActors.actor(PORTEUSE);
+        if (!k || k === s) { return 0; }
+        var sienne = s.paramBase(id) + _paramPlusS.call(s, id);
+        var celle = k.paramBase(id) + k.paramPlus(id);
+        return Math.max(0, Math.floor(celle * PART_K) - sienne);
+    }
+    var _paramPlusS = Game_Actor.prototype.paramPlus, enCalcul = false;
+    Game_Actor.prototype.paramPlus = function (paramId) {
+        var v = _paramPlusS.call(this, paramId);
+        if (this.actorId() !== FAMILIER || enCalcul) { return v; }
+        enCalcul = true;                          // jamais deux fois l'un dans l'autre
+        try { return v + partDeKorrah(this, paramId); } finally { enCalcul = false; }
+    };
 
     function faireSortir() {
         if (!$gameParty || !$gameParty._seiryuEntre) { return; }
@@ -1112,9 +1177,19 @@
     }
 
     /** Les identifiants de son répertoire, rangés par usage. */
-    var SOIN_UN = [1259], SOIN_TOUS = [1260];
+    // v1.5 : les Paroles que JOKO lui a données (« IUUH », le 2026-11-27) y
+    // entrent à côté de ses techniques d'Avatar — Guérir, Vague Grand, Souffle
+    // du Nord, Bénédiction Stellaire, Flux de Mana. Le plus fort d'abord.
+    var SOIN_UN = [1259, 8], SOIN_TOUS = [1260];
     var COUVRIR = [1261], GARDE_GROUPE = [1262, 471, 1252];
-    var COUPS = [1253, 1254, 1251, 1250, 469, 470, 1249];
+    var COUPS_UN = [219, 1251, 1250, 469, 1249], COUPS_ZONE = [925, 1253, 1254, 470];
+    var COUPS = COUPS_UN.concat(COUPS_ZONE);
+    var BENIR = [298], ETAT_BENI = 143, FLUX = [297], ETAT_FLUX = 130;
+    /** Ses coups dans l'ordre où il les essaie : la zone d'abord s'ils sont trois ou plus. */
+    function coupsRanges() {
+        var n = $gameTroop ? $gameTroop.aliveMembers().length : 1;
+        return n >= 3 ? COUPS_ZONE.concat(COUPS_UN) : COUPS_UN.concat(COUPS_ZONE);
+    }
 
     // ⚠ L'index d'un allié se compte dans `members()`, pas dans
     //   `aliveMembers()` : MV vise `members()[index]`. La v1 comptait dans les
@@ -1204,6 +1279,22 @@
             var deja = $gameParty.aliveMembers().some(function (m) { return m.isStateAffected(229); });
             if (!deja) { return poser(a, gg[0]); }
         }
+        // v1.5 — ses Paroles de soutien, hors « Assaut » : la Bénédiction
+        // Stellaire (MAG et DÉF M. ×1,3 pour tous) si personne ne la porte, le
+        // Flux de Mana à qui n'a plus que la moitié de ses PM.
+        if (p !== 'agressif') {
+            var benir = utilisables(a, BENIR);
+            if (benir.length && !$gameParty.aliveMembers().some(function (m) { return m.isStateAffected(ETAT_BENI); })) {
+                return poser(a, benir[0]);
+            }
+            var flux = utilisables(a, FLUX);
+            if (flux.length) {
+                var sec = $gameParty.aliveMembers().filter(function (m) {
+                    return m.actorId() !== FAMILIER && m.mmp > 0 && m.mp / m.mmp < 0.5 && !m.isStateAffected(ETAT_FLUX);
+                }).sort(function (x, y) { return x.mp / x.mmp - y.mp / y.mmp; });
+                if (sec.length) { return poser(a, flux[0], indexAllie(sec[0])); }
+            }
+        }
         // En garde, il ne frappe pas. Jamais.
         if (p === 'garde') {
             if (soinUn.length && faibles.length) {
@@ -1213,7 +1304,7 @@
         }
         // Sinon il frappe, du plus fort qu'il puisse payer — ou, Lié, de celui
         // qu'il sait marcher contre CET ennemi.
-        var coups = utilisables(a, COUPS);
+        var coups = utilisables(a, coupsRanges());
         if (coups.length) {
             var cible = cibleEnnemie();
             return poser(a, meilleurCoup(coups, cible), cible);
@@ -2164,7 +2255,7 @@
     // l'engourdi et le froid annoncés. Rien ne change au combat : on montre.
     //=========================================================================
     function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
-    var LIGNE_K = oui('ligneKorrah'), SIGNES_K = oui('signesKorrah');
+    var LIGNE_K = oui('ligneKorrah'), SIGNES_K = oui('signesKorrah'), ENCAISSE_LIGNE = oui('encaisseDansLaLigne');
     var ENGOURDI_VOIT = oui('engourdiSeVoit'), FROID_ANNONCE = oui('froidAnnonce');
     function virgule(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
     function mvt() { return window.LeMouvement || null; }
@@ -2217,6 +2308,9 @@
                 }
                 // JOKO, le 2026-12-06 : « pas utiliser trop d'indications sur l'écran » — le chiffre et ses crans
                 m.push({ t: '❄ ' + j, c: j >= CHARGE ? '#9ad0ff' : '#ffffff', barre: j });
+                // v1.5 (S3) : ce qu'il a pris pour l'équipe, ce combat
+                var bil = $gameParty._seiryuBilan;
+                if (ENCAISSE_LIGNE && bil && bil.encaisse > 0) { m.push({ t: '🛡 ' + bil.encaisse, c: '#c8d8ff' }); }
                 if (fr && j >= coutFroid(fr) && pretAPartir(k, fr)) { m.push({ t: fr.name + ' prêt', c: '#80e0ff' }); }
             }
         }

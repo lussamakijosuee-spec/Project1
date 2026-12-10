@@ -86,9 +86,11 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     v('son niveau suit celui de Korrah', dedans.niveau === dedans.niveauKorrah,
         'seiryu niveau ' + dedans.niveau + ' · Korrah niveau ' + dedans.niveauKorrah);
     // Korrah porte de l'équipement légendaire, seiryu est nu : on compare donc
-    // « nettement plus fragile » et « presque aussi rapide », pas l'égalité.
+    // « plus fragile » et « presque aussi rapide », pas l'égalité. Depuis la
+    // v1.5 (il grandit avec elle), chaque statistique vaut au moins 75 % de la
+    // sienne : plus fragile, pas « nettement » (avant : sous 60 %).
     v('il est plus fragile qu\'elle, et presque aussi rapide',
-        dedans.stats.def < dedans.statsK.def * 0.6 && dedans.stats.agi >= dedans.statsK.agi * 0.85,
+        dedans.stats.def < dedans.statsK.def && dedans.stats.agi >= dedans.statsK.agi * 0.85,
         'DÉF ' + dedans.stats.def + ' contre ' + dedans.statsK.def + ' (' + Math.round(dedans.stats.def / dedans.statsK.def * 100) + ' %)' +
         ' · AGI ' + dedans.stats.agi + ' contre ' + dedans.statsK.agi + ' (' + Math.round(dedans.stats.agi / dedans.statsK.agi * 100) + ' %)');
     v('il connaît son répertoire', dedans.competences.length >= 10, dedans.competences.length + ' : ' + dedans.competences.slice(0, 5).join(', ') + '…');
@@ -141,16 +143,23 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         var a = s.currentAction();
         var r = { posture: window.Seiryu.posture(), skill: a && a.item() ? a.item().name : null };
         $gameParty.members().forEach(function (m) { m.addState(229); });
+        // v1.5 (Korrah.js, 2026-12-10) : la garde posée, il bénit le groupe
+        // (la Bénédiction Stellaire de JOKO) ; béni et couvert, il frappe.
+        s.clearActions(); s.makeActions();
+        var c = s.currentAction();
+        r.benit = c && c.item() ? c.item().name : null;
+        $gameParty.members().forEach(function (m) { m.addState(143); });
         s.clearActions(); s.makeActions();
         var b = s.currentAction();
         r.ensuite = b && b.item() ? b.item().name : null;
         r.frappe = b && b.item() ? b.item().damage.type === 1 : false;
-        $gameParty.members().forEach(function (m) { m.removeState(229); });
+        $gameParty.members().forEach(function (m) { m.removeState(229); m.removeState(143); });
         return r;
     });
     v('au complet et en posture LIBRE, il couvre d\'abord le groupe',
         libre.skill === 'Le Souffle Qui Couvre', 'il choisit « ' + libre.skill + ' »');
-    v('le groupe couvert, il frappe avec SES techniques',
+    v('le groupe couvert, il le bénit (v1.5)', libre.benit === 'Bénédiction Stellaire', 'il choisit « ' + libre.benit + ' »');
+    v('le groupe couvert et béni, il frappe avec SES techniques',
         libre.frappe && libre.ensuite !== 'Attaque', 'il choisit « ' + libre.ensuite + ' »');
 
     var soigne = await page.evaluate(function () {

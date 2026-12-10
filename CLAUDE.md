@@ -162,7 +162,7 @@ Une pièce qui n'a plus sa place dans un système est **renommée et redécrite*
 
 | | |
 |---|---|
-| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
+| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas sans lui (le 2026-12-10, il l'a permis une fois : « Il grandit », plus bas). Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
 | **Les ennemis** | JOKO a dit de les laisser hors des passes d'équilibrage joueur. |
 | **Les sprites, les images et les sons** | je n'ajoute **jamais** d'asset externe de moi-même. Le 2026-10-04, JOKO a installé lui-même ~5 600 ressources d'internet (préfixe `Z_Net_`, dans `img/` et `audio/`) : elles sont à lui, et leurs licences sont dans `ressources_internet/INSTALLES.md` et `INSTALLES_SONS.md` — les CC-BY demandent l'auteur dans les crédits. |
 | **Les formules « à caractère »** | pourcentage de PV max, aléatoire, dépendant d'une variable : c'est l'identité d'une compétence, pas son équilibre. |
@@ -425,6 +425,20 @@ cible), gagné, la rupture (`MecaBoss.rompre`) ; **1335 « Défi : Bras de fer �
 partie commencée les apprend au premier combat. Une jauge qui n'a pas commencé (0 : un banc sans `BattleManager.setup`) ne pose aucun état. `KorrahTete._eteint = true` rend la v1.3 ; `la_tete_en_lair` l'éteint pour tester K1 seule. ⚠ YEP appelle
 `endTurn` plusieurs fois par tour : le retour vers 5 est gardé par tour (`$gameTroop._concTour`). Banc : `navigateur/la_tete_de_korrah.js` (46 contrôles, avec
 les contre-épreuves).
+
+**seiryu grandit** (`Korrah.js` v1.5, 2026-12-10 ; JOKO : *« Ok juste pour l'avatar de korrah il est inutile honnêtement ? »*, puis, sur les pistes
+S1-S3 : *« Oui a tout même la classe »*, et, sur sa classe : *« Les deux »*). **Mesuré avant** (66 combats, niveaux 20-89) : ~1 % des dégâts de l'équipe,
+9 347 PV soignés, 29 % des coups ennemis encaissés ; au niveau 1, 571 PV et 18 d'ATQ contre 7 360 et 245 pour Korrah (les héros ont les mêmes
+statistiques à tous les niveaux, lui suivait sa classe). **Trouvé en le faisant** : le 2026-11-27 (« IUUH »), JOKO a remplacé ce que la classe 5 lui apprenait
+par cinq Paroles (Guérir 8, Souffle du Nord 925, Vague Grand 219, Flux de Mana 297, Bénédiction Stellaire 298) — depuis, **chaque ordre de Korrah répondait
+« Ne sait pas encore »** et son IA (`choisir`) ne trouvait rien : MV jouait pour lui en combat auto. **S2, sa classe, « les deux »** : ses cinq Paroles au niveau 1,
+en tête, et ses techniques d'Avatar d'avant IUUH rendues (469, 470, 471, 1259, 1261 au niveau 1 ; 1249, 1250, 1260 au 25 ; 1251, 1252, 1262 au 50 ; 1253, 1254 au
+85 — 13 entrées) ; une partie déjà commencée les apprend en entrant au combat (rien n'est oublié). Son IA s'en sert : l'urgent Ce Que Le Dragon Rend puis
+Guérir (5 PM), ses coups Vague Grand (un ennemi) et Souffle du Nord (la zone, d'abord contre trois ou plus) devant ses poings, hors « Assaut » la Bénédiction
+Stellaire (143) si personne ne la porte et le Flux de Mana (130) à qui a moins de la moitié de ses PM. **S1, il grandit avec elle** : chaque statistique vaut au
+moins `partKorrah` **75 %** de celle de Korrah (base + équipement, sans ses bonus de combat) — un plancher, sa classe n'est pas touchée : au niveau 1, 571 → 5 520 PV,
+18 → 183 d'ATQ ; au niveau 89, ses PV restent ceux de sa classe (7 067). **S3, sa garde se voit** : « 🛡 1 240 » dans la ligne de Korrah, ce qu'il a encaissé ce
+combat (`encaisseDansLaLigne`), rien à 0. Banc : `navigateur/seiryu_grandit.js` (20 contrôles).
 
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
