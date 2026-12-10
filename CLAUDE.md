@@ -327,6 +327,17 @@ l'enregistrement. ⚠ Le héros qui frappe doit être celui de l'équipe (`$game
 `navigateur/la_base_en_tableaux.js` (34 contrôles : lire, écrire deux fiches et rien d'autre, six refus, annuler à l'octet près, la page — la case, la sélection × 2, enregistrer, annuler, une formule
 cassée —, le calculateur contre le moteur à la main, le brouillon qui double, sans lui comme avant, les niveaux, une formule plantée).
 Trouvé en le faisant : dans le panneau, le banc d'un plugin à son nom (`la_sagesse.js` pour LaSagesse) passe d'abord (un banc qui le cite plus souvent le doublait).
+**🧱 Les modèles** (`/modeles`, `studio/modeles.js`, 2026-12-10). Un formulaire pour **une compétence** (son art — Mouvement : PT, ATQ ; Parole : PM, MAG ; Rune : `<HP Cost: n%>`, l'écrit ;
+Soin —, la puissance, la formule ratio du jeu `Math.floor(a.atk * K * 200 / (200 + b.def))` ou une à la main, la portée, l'élément, le type, l'icône, l'animation, `<Cooldown:>`, apprise par une
+classe à un niveau — jamais la 5, seiryu), **un ennemi** (rang D-S : ses chiffres sont la **médiane des fiches de son rang**, en % ; l'image, la teinte, l'instinct, le monde, le peuple, une faiblesse
+×1,6, une résistance ×0,6, ce qu'il fait, `<Desc:>`, `<Breathing>`, et sa troupe de 1 à 4) ou **un boss** (la médiane des boss, `<Rang: S>` + `<Boss>`, ses mécaniques cochées parmi les balises de boss
+que le panneau décrit, une troupe « BOSS · nom »). **« 🎮 Essayer »** joue la fiche proposée dans le vrai jeu (un combat contre lui, ou le héros qui a la compétence, l'équipe au niveau dit) : le jeu
+de l'essai est servi par `/api/modeles/essai/`, ses `data/` portent la fiche proposée, **rien n'est écrit**. **« ✚ Créer »** : une **place libre** (sans nom, sans note — sans description ni effet pour
+une compétence —, que rien ne cite : une troupe pour un ennemi, une classe ou un ennemi pour une compétence ; la première après la dernière fiche nommée, sinon la première, sinon au bout) — jamais une
+fiche existante ; refusé tant que `RPGMV.exe` tourne, ou si les places ont changé depuis l'aperçu ; une copie avant (Sauvegardes du Studio\modeles) ; un lot que « ↶ Annuler » défait (les places
+redeviennent vides, la classe perd l'apprentissage). Banc : `navigateur/les_modeles.js` (29 contrôles : les médianes, une place piégée — citée par une troupe, apprise par une classe — jamais prise,
+la rune, le mouvement, le boss et sa troupe, trois refus, l'essai servi sans rien écrire, créer, deux refus, une seconde création ailleurs, annuler à l'octet près, la page : un boss essayé dans le vrai
+jeu puis créé, une compétence essayée).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes

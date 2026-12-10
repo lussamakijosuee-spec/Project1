@@ -37,7 +37,7 @@ var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
-var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js') };
+var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js') };
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
