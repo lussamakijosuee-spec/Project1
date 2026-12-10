@@ -442,12 +442,12 @@ ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs 
 coup et s'additionnaient — le Style Sang (20 %), la Voie du Sang (MaitriseVoies, 45 %), le Berserker (25 %), le drain de la fiche (100 %) : un coup en Sang
 rendait 66 %, la Pluie de Flèches 168 %, sous le Berserker et le Masque 193 %. Pendant un coup sur un ennemi, chacune dit ce qu'elle rendrait
 (`PacteDeSang.vol`), et à la fin du coup **seule la plus forte de celles qui passent** rend (en Garde, la Voie et la fiche ne passent pas : le Berserker
-rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). L'Attaque en Sang 66 → 46 %, Première Entaille sous le Berserker 92 → 46 %,
+rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). Lame Liquide en Sang 66 → 46 % (l'Attaque aussi, jusqu'au retrait de sa Voie par défaut : plus bas), Première Entaille sous le Berserker 92 → 46 %,
 la Pluie 168 → 100 % ; la ligne dit « 🩸 Sang · rend 25 % » sous le Berserker (« rend 20 % +25 % » avant). Mesuré avant de choisir (simulateur, 16 combats
 par niveau, 28-89, Vesper en Sang) : dans le bruit. **La riposte la plus forte reste** (`LeMouvement`) : `<Riposte>` arme `Math.max` du Reflux déjà armé —
 Posture de Parade, un art de l'Onde, remettait à ×1 le Reflux ×2 qu'elle venait d'armer ; les gardes du Miroir gardent leurs deux ripostes (Reflux ×1
 et Renvoi : le Renvoi part au 1er coup, le Reflux au suivant). **Korrah** : Change et `<APlace>` sont déjà une règle (l'état 245, le même
-`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (18 contrôles, avec les
+`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (20 contrôles, avec les
 contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). La ligne « boit le sang de la blessure » ne s'écrit
 que pour la part qui rend ; `la_regle_pour_tous` compte la part offerte par la Voie (Ouvrir, un drain de fiche, la couvre) et joue Vesper dans son action ;
 `les_verbes` accepte un Reflux ×2 sur Contre-Éclat (ses deux échecs d'avant restent : les balises 1145, 1117, 1179 ; Cloison). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
@@ -833,7 +833,7 @@ plancher du Mana Pur de `7_trois_sources` passe à 43. Mesure (6 parties de chaq
 l4 »*, puis *« Montre-moi d'abord »* pour la Garde et le Sang). Mesuré avant : en Lame, 19 de ses 22 mouvements prenaient la
 Voie du Sang (sa `<VoieDefaut: sang>`) — le Style « ni sang » drainait, et son flux ne montait presque jamais ; ses 18 arts
 n'avaient aucun verbe. **L1** — en Lame, un mouvement sans Voie à lui prend celle de l'arme tenue (`voiesDesArmes` : épée
-Miroir, dague Éclair, hache Forge, lance Vide, distance Flash, poings Onde ; sans famille, le fouet : le Sang), par un crochet de
+Miroir, dague Éclair, hache Forge, lance Vide, distance Flash, poings Onde ; sans famille, le fouet : le Sang — aucune depuis le 2026-12-09, plus bas), par un crochet de
 MaitriseVoies (`Voies.voieDuGeste`) ; une Voie écrite reste la sienne ; changer de Style change de Voie, donc le flux monte.
 **L2** — un verbe du corps par art, tiré de sa description, avec sa ligne : épée Ouvre / Entre / Premier (Iaï), dague Premier /
 Ouvre / Sur, hache Ouvre / Entre / Lâche (Couperet), lance Sur / Ouvre / Finit (Saut du Héron), distance Premier / Reprise /
@@ -844,6 +844,13 @@ chaque côté) : 2,00 → 1,95 tours, boss 31 → 30 sur 40, sa part des dégât
 plus (Iaï 6-7 → 10-13 %, Couperet 2 → 5-6 %, Communion des Quatre 47 → 33 %) ; l'équipe (3 parties contre 6) : 2,76 → 2,75 tours,
 boss 42 → 44 sur 60. Bancs : `navigateur/la_lame_de_vesper.js` ; `les_signatures` joue le contre-temps en Garde, `la_regle_pour_tous` la Voie
 par défaut en Sang (en Lame, c'est celle de l'arme).
+**Vesper n'a plus de Voie par défaut** (JOKO, commit « O?O?O? », 2026-12-09 : `<VoieDefaut: sang>` retiré de sa fiche ; à « c'est voulu ? » : *« Oui »*).
+Une Voie ne vient plus que d'une `<Voie:>` écrite (ses 27 techniques `<Voie: sang>` — Lame Liquide, Ouvrir… — la gardent) ou, en Lame, de l'arme tenue.
+En Sang et en Garde, ses mouvements sans Voie écrite (l'Attaque, Double et Triple Attaque, Tranche-Néant et ses variantes, les duos, le Bras de fer)
+n'ont plus de Voie : ni posture, ni flux, ni drain de la Voie du Sang — l'Attaque en Sang ne rend plus que les 20 % du Style (46 % avant) ; au fouet (aucune
+famille), aucune Voie. Les bancs suivent : `la_regle_pour_tous` (l'Attaque de Vesper ne prend aucune Voie, Ouvrir boit toujours), `la_lame_de_vesper` (29 :
+le fouet et l'Attaque en Sang / Garde sans Voie, Lame Liquide garde la sienne, le flux monte de la Lame à Lame Liquide), `un_coup_un_vol` (20 : « la plus
+forte seule » sur Lame Liquide, l'Attaque en Sang 20 %).
 
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang

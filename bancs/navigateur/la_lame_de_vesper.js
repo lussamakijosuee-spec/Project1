@@ -15,8 +15,9 @@
  *
  * Ce banc vérifie, dans le vrai moteur et dans les deux sens :
  *   1. la Voie selon l'arme, en Lame seulement ; une Voie écrite reste la
- *      sienne ; sans famille (le fouet), la Voie du Sang ; en Sang et en Garde,
- *      la Voie du Sang ;
+ *      sienne ; sans famille (le fouet), aucune ; en Sang et en Garde, l'Attaque
+ *      n'en prend aucune, une technique à <Voie: sang> garde la sienne (JOKO a
+ *      retiré <VoieDefaut: sang> de sa fiche le 2026-12-09 — voulu) ;
  *   2. passer de la Lame au Sang fait monter le flux ; rester dans le Sang, non ;
  *   3. les 18 arts portent leur verbe et sa ligne ; quatre verbes jouent pour
  *      de vrai (Iaï part le premier, le Couperet lâche la garde, Percée ne
@@ -83,17 +84,17 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         o.voies = ARMES.map(function (x) { tenir(x[1]); return { arme: x[0], art: voie(x[2]), attaque: voie(1), tn: voie(445) }; });
         tenir(5); o.fouet = voie(1);
         tenir(2); o.ecrite = { fil: voie(128), chirurgie: voie(129), contre: voie(131) };
-        PacteDeSang.changerStyle('saignee'); o.enSang = voie(1);
-        PacteDeSang.changerStyle('garde'); o.enGarde = voie(1);
+        PacteDeSang.changerStyle('saignee'); o.enSang = voie(1); o.enSangEcrite = voie(1139);
+        PacteDeSang.changerStyle('garde'); o.enGarde = voie(1); o.enGardeEcrite = voie(1139);
         // 2 · changer de Style, c'est changer de Voie
         PacteDeSang.changerStyle('lame'); tenir(2); remettre();
         jouer(action(1281)); o.apresLame = { voie: M.posture(ves), flux: M.flux(ves) };
         PacteDeSang.changerStyle('saignee');
-        jouer(action(1)); o.apresSang = { voie: M.posture(ves), flux: M.flux(ves) };
+        jouer(action(1139)); o.apresSang = { voie: M.posture(ves), flux: M.flux(ves) };   // Lame Liquide, <Voie: sang>
         // en Garde : rester dans la Voie du Sang ne fait rien monter (en Sang, depuis la v1.3, « le sang se manie » :
         // une autre technique de sang est un pas du flux — le_sang_et_la_garde)
         PacteDeSang.changerStyle('garde');
-        remettre(); jouer(action(1139)); jouer(action(1)); o.resteSang = { voie: M.posture(ves), flux: M.flux(ves) };
+        remettre(); jouer(action(1139)); jouer(action(1130)); o.resteSang = { voie: M.posture(ves), flux: M.flux(ves) };
 
         // 3 · les verbes des arts
         PacteDeSang.changerStyle('lame'); tenir(2);
@@ -157,13 +158,14 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
         var a = ATT[x.arme];
         v(x.arme + ' → ' + a + ' (son art, l\'Attaque, Tranche-Néant)', (x.arme === 'mains nues' || x.art === a) && x.attaque === a && x.tn === a, JSON.stringify(x));
     });
-    v('au fouet (aucune famille) : la Voie du Sang', r.fouet === 'sang', r.fouet);
+    v('au fouet (aucune famille) : aucune Voie (plus de Voie par défaut)', r.fouet === '', r.fouet || '« »');
     v('une Voie écrite reste la sienne (Fil Clair Éclair, Chirurgie du Vide, la contre-attaque du Flow Onde)', r.ecrite.fil === 'eclair' && r.ecrite.chirurgie === 'vide' && r.ecrite.contre === 'onde', JSON.stringify(r.ecrite));
-    v('contre-épreuve : en Sang et en Garde, la Voie du Sang', r.enSang === 'sang' && r.enGarde === 'sang', r.enSang + ' · ' + r.enGarde);
+    v('contre-épreuve : en Sang et en Garde, l\'Attaque ne prend aucune Voie', r.enSang === '' && r.enGarde === '', (r.enSang || '« »') + ' · ' + (r.enGarde || '« »'));
+    v('contre-épreuve : en Sang et en Garde, Lame Liquide (<Voie: sang> écrite) garde la sienne', r.enSangEcrite === 'sang' && r.enGardeEcrite === 'sang', r.enSangEcrite + ' · ' + r.enGardeEcrite);
 
     console.log('\n2) Changer de Style, c\'est changer de Voie');
     v('un art d\'épée : posture du Miroir', r.apresLame.voie === 'miroir', JSON.stringify(r.apresLame));
-    v('puis en Sang, l\'Attaque : posture du Sang, et le flux monte', r.apresSang.voie === 'sang' && r.apresSang.flux === r.apresLame.flux + 1, JSON.stringify(r.apresSang));
+    v('puis en Sang, Lame Liquide : posture du Sang, et le flux monte', r.apresSang.voie === 'sang' && r.apresSang.flux === r.apresLame.flux + 1, JSON.stringify(r.apresSang));
     v('contre-épreuve : rester dans la Voie du Sang, en Garde, ne fait rien monter', r.resteSang.voie === 'sang' && r.resteSang.flux === 0, JSON.stringify(r.resteSang));
 
     console.log('\n3) Chaque art a son verbe');
