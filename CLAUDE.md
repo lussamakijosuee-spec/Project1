@@ -438,7 +438,9 @@ Guérir (5 PM), ses coups Vague Grand (un ennemi) et Souffle du Nord (la zone, d
 Stellaire (143) si personne ne la porte et le Flux de Mana (130) à qui a moins de la moitié de ses PM. **S1, il grandit avec elle** : chaque statistique vaut au
 moins `partKorrah` **75 %** de celle de Korrah (base + équipement, sans ses bonus de combat) — un plancher, sa classe n'est pas touchée : au niveau 1, 571 → 5 520 PV,
 18 → 183 d'ATQ ; au niveau 89, ses PV restent ceux de sa classe (7 067). **S3, sa garde se voit** : « 🛡 1 240 » dans la ligne de Korrah, ce qu'il a encaissé ce
-combat (`encaisseDansLaLigne`), rien à 0. Banc : `navigateur/seiryu_grandit.js` (20 contrôles).
+combat (`encaisseDansLaLigne`), rien à 0. **Mesure** (`lequipe_a_chaque_niveau`, mêmes 60 combats, niveaux 20-89) : ses soins **7 549 → 78 562 PV**
+(×10), sa part des dégâts 0,5 → 0,1 % (en « libre », il couvre, bénit et soigne avant de frapper ; « Assaut » le fait frapper), il encaisse 31 → 23 % des coups
+ennemis, tombé 3 → 2 fois ; 51 → 53 victoires sur 60, 3,47 → 3,35 tours ; boss 4/6 → 4/6. Banc : `navigateur/seiryu_grandit.js` (20 contrôles).
 
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
