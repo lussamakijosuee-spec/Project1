@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publier — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .avant li { margin: 4px 0; font-size: 13.5px; }
+  .avant .ok { color: #2e9d4f; } .avant .alerte { color: var(--alerte); } .avant .moyen { color: #d9a400; }
+  .grand { font-size: 15px; padding: 8px 16px; }
+  #suivi { margin-top: 14px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🚀 Publier</h1>
+  <span class="pastille" id="pastille">—</span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Donner le jeu à jouer : <b>en ligne</b> (une adresse, rien à installer, mise à jour pour tout le monde) ou <b>sur PC</b> (un dossier, ou un .zip, avec Game.exe, à envoyer aux potes). Les deux ne prennent que ce que le jeu utilise vraiment, et ne changent rien au projet (ils écrivent dans <code>dist/</code>).</p>
+
+  <div class="bloc">
+    <h2 style="margin:0 0 6px">✔ Avant de publier</h2>
+    <ul class="avant" id="avant"><li class="discret">Lecture…</li></ul>
+  </div>
+
+  <div class="deux" style="margin-top:12px">
+    <div class="bloc">
+      <h2 style="margin:0 0 6px">🌐 En ligne</h2>
+      <p class="petit">L'adresse : <a id="adresse" target="_blank" rel="noopener"></a></p>
+      <p class="petit" id="enLigne"></p>
+      <p class="petit discret">Ce que fait le bouton : la version web des fichiers de ce PC tels qu'ils sont, envoyée sur GitHub (Project1-jeu), puis l'attente que GitHub Pages la serve. Environ 5 à 10 minutes. Il faut que ce PC puisse envoyer sur GitHub (comme pour « ⬆ Envoyer » dans 🕓 Les versions).</p>
+      <button class="principal grand" id="btnEnLigne">🌐 Mettre le jeu en ligne</button>
+    </div>
+    <div class="bloc">
+      <h2 style="margin:0 0 6px">💻 Sur PC, pour les potes</h2>
+      <p class="petit" id="pc"></p>
+      <p class="petit" id="moteur"></p>
+      <div class="rangee" id="choixMoteur" style="display:none;margin-bottom:6px"><input id="rpgmv" placeholder="Le dossier de RPG Maker MV (celui qui a RPGMV.exe et nwjs-win)" style="flex:1"></div>
+      <p class="petit discret">Ce que fait le bouton : le jeu (seulement ce qu'il cite, ~750 Mo au lieu de plus de 4 Go), le moteur de ton RPG Maker MV (Game.exe), <b>CREDITS.txt</b> (RPG Maker, l'auteur de chaque plugin, les auteurs des ressources d'internet — les licences CC-BY le demandent) et un .zip. Dans <code>dist/pc</code>.</p>
+      <div class="rangee"><button class="principal grand" id="btnPC">💻 Faire la version PC</button><button id="btnOuvrir">📂 Ouvrir le dossier</button></div>
+    </div>
+  </div>
+  <div id="suivi"></div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, E = null;
+function date(ms) { return new Date(ms).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }); }
+function charger() {
+    return S.api('/api/publier').then(function (e) {
+        E = e;
+        $('adresse').textContent = e.adresse; $('adresse').href = e.adresse;
+        var l = e.enLigne || {};
+        $('enLigne').textContent = !l.joignable ? 'En ligne : pas de réponse (' + (l.erreur || 'hors connexion ?') + ').'
+            : !l.version ? 'En ligne : la version ne se lit pas.'
+            : (e.aJour ? '✅ En ligne, la version du projet (' + l.version.slice(0, 9) + ')' : '⚠ En ligne, une version plus ancienne (' + l.version.slice(0, 9) + ', le projet est à ' + (e.tete || '?').slice(0, 9) + ')')
+              + (l.construite ? ' · faite le ' + date(Date.parse(l.construite)) : '');
+        $('pc').textContent = e.pc ? 'Dernière version PC : ' + date(e.pc.date) + (e.pc.jeu ? ', avec Game.exe' : ', sans le moteur') + (e.pc.zip ? ' · .zip ' + Math.round(e.pc.zip.taille / 1048576) + ' Mo' : '') + '.' : 'Pas encore de version PC.';
+        $('moteur').textContent = e.moteur ? 'RPG Maker MV trouvé : ' + e.moteur : '⚠ RPG Maker MV n\'est pas trouvé tout seul : indique son dossier ci-dessous (sinon, le jeu sera prêt sans Game.exe).';
+        $('choixMoteur').style.display = e.moteur ? 'none' : '';
+        var li = S.vider($('avant'));
+        function point(classe, texte) { li.appendChild(h('li', { classe: classe, html: texte })); }
+        point(e.editeurOuvert ? 'moyen' : 'ok', e.editeurOuvert ? '⚠ RPG Maker est ouvert : <b>enregistre le projet</b> (Ctrl+S) avant — ce qui n\'y est pas enregistré ne sera pas publié.' : '✓ RPG Maker est fermé.');
+        if (e.changements !== null && e.changements !== undefined) point(e.changements ? 'moyen' : 'ok', e.changements ? '⚠ ' + e.changements + ' fichier(s) pas encore enregistré(s) en version : ils seront publiés quand même, mais pense à <a href="/versions">🕓 enregistrer une version</a> pour pouvoir revenir en arrière.' : '✓ Tout est enregistré dans une version.');
+        point('', '🩺 Un examen du <a href="/medecin">médecin du jeu</a> avant de publier : il trouve ce qui plante.');
+        if (e.taches && e.taches.length) e.taches.forEach(function (t) { if (t.etat === 'en cours' || t.etat === 'attente') point('moyen', '⏳ ' + S.echapper(t.titre) + ' : ' + t.etat + '. <a href="#" data-t="' + t.id + '">Suivre</a>'); });
+        li.querySelectorAll('a[data-t]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); suivre(Number(a.dataset.t)); }; });
+        if (!e.outils.enLigne) $('btnEnLigne').disabled = true;
+        if (!e.outils.pc) $('btnPC').disabled = true;
+    }).catch(function (e) { S.toast(e.message, true); });
+}
+function suivre(id) { S.suivreTache(id, $('suivi'), function () { charger(); }); $('suivi').scrollIntoView({ behavior: 'smooth' }); }
+$('btnEnLigne').onclick = function () {
+    if (E && E.editeurOuvert && !confirm('RPG Maker est ouvert : ce qui n\'y est pas enregistré ne sera pas publié. Continuer ?')) return;
+    if (!confirm('Mettre en ligne la version de ce PC, telle qu\'elle est ? Tous ceux qui ouvrent l\'adresse l\'auront.')) return;
+    S.api('/api/publier/enligne', {}).then(function (t) { suivre(t.id); }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnPC').onclick = function () {
+    S.api('/api/publier/pc', { rpgmv: $('rpgmv').value }).then(function (t) { suivre(t.id); }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnOuvrir').onclick = function () { S.api('/api/publier/ouvrir', {}).then(function () { S.toast('Ouvert.'); }).catch(function (e) { S.toast(e.message, true); }); };
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Publier' }, 'Une demande sur la publication du jeu.'); };
+S.pastilleEditeur($('pastille'), function () { charger(); });
+charger();
+</script>
+</body>
+</html>

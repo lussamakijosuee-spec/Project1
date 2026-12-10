@@ -349,6 +349,15 @@ version de plus — l'historique ne s'efface jamais ; les fichiers venus après 
 ouvert (sauf Enregistrer, qui prévient) ; défaire, revenir, récupérer refusés tant qu'il y a des changements pas enregistrés ; une opération git à la fois ; git lancé sans shell, un chemin hors du
 projet, `.git/` ou une « version » qui n'est pas un identifiant : refusés. Sur PC, git est cherché dans le PATH, puis Git for Windows, puis GitHub Desktop (`STUDIO_GIT` pour un autre). Banc :
 `navigateur/les_versions.js` (53 contrôles, sur un vrai dépôt d'essai, un « GitHub » nu et un second PC qui pousse ; le vrai dépôt intact).
+**🚀 Publier** (`/publier`, `studio/publier.js`, 2026-12-10). **Avant** : la version en ligne (`version.txt` de Pages) contre celle du projet (« ✅ à jour » / « ⚠ plus ancienne »),
+RPG Maker ouvert (« enregistre d'abord »), ce qui n'est pas enregistré en version, le médecin. **🌐 Mettre en ligne** : `tools/publier_en_ligne.js` (ce que fait `PUBLIER_EN_LIGNE.bat`) lancé comme une
+tâche du Studio, sa sortie suivie dans la page. **💻 La version PC** (`tools/version_pc.js`, nouveau) : le jeu dans `dist/pc/www` par `version_web.js` (seulement ce qu'il cite, ~750 Mo ; `VERSION_PC=1` :
+ni la limite de Pages ni les .m4a ; `VERSION_RACINE` : un autre projet), **le moteur de RPG Maker MV de JOKO** (son dossier `nwjs-win`, celui que le Déploiement copie — cherché par `tools/rpgmv.js` :
+`RPGMV_DIR`, Steam et ses autres bibliothèques, KADOKAWA ; sinon la page demande le dossier) avec `nw.exe` → `Game.exe` et le `package.json` du jeu (`main: www/index.html`, son titre, son icône) ;
+**CREDITS.txt** : RPG Maker MV, l'auteur (`@author`) de chaque plugin **allumé**, et chaque ressource d'internet du jeu (`Z_Net_…`) avec sa ligne de `ressources_internet/INSTALLES*.md` (les CC-BY
+demandent l'auteur) — si une n'y est pas nommée, les listes entières sont jointes ; LISEZ-MOI.txt ; un .zip (tar sur Windows). Sans le moteur : le jeu est prêt dans `www`, sans Game.exe, et ça le dit
+(code 2). Une publication à la fois ; rien n'est écrit dans le projet (tout va dans `dist/`, ignoré par git). Pas essayée ici sur le vrai projet entier (le moteur n'est que sur le PC de JOKO) : la
+version web, elle, est celle qui est en ligne. Banc : `navigateur/publier.js` (25 contrôles, un faux RPG Maker, un faux Pages, un faux envoi ; le vrai `dist/pc` intact).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
