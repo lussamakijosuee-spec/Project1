@@ -453,7 +453,7 @@ quand quelqu'un est sous le quart (MV ne fait prendre le coup qu'à la place de 
 une cible sur celle de Korrah (Vague Grand sur une faiblesse à l'eau ; plus toujours Poings Enchaînés) et la garde (×1,5, `focusOrdre`) jusqu'à ce qu'elle tombe ou
 que le combat finisse ; « Soigne-le » (1264) : le moins cher qui rend ce qui manque (Guérir pour 300 PV), sinon le plus fort, Le Souffle Long si trois sont blessés ;
 Étau, Unisson, Rends-le restent exacts (*« contrôle total »*). Réglages `ilPense` (non : la liste de la v1.5), `focusOrdre`, `ordreVise`, `ordreSoigne` ;
-`Seiryu.noter / menaces / penser / meilleurSur / soinPour / focus / _sansPenser`. Banc : `navigateur/seiryu_pense.js` (20 contrôles).
+`Seiryu.noter / menaces / penser / meilleurSur / soinPour / focus / _sansPenser`. **Mesure** (`lequipe_a_chaque_niveau`, les mêmes 60 combats que la v1.5, niveaux 20-89) : 53 victoires sur 60, 3,35 tours ; ses soins 78 562 → 80 597 PV ; sa part des dégâts 0,1 → 0,2 % (il frappe quand personne n'a besoin de lui : le Souffle Qui Couvre, puis Souffle du Nord contre trois et plus) ; il encaisse 21 % des coups, tombé 2 fois ; boss niveau 89 3/3 en 3 tours ; niveau 70 0/3 à la première série, 1/3 (20,7 tours) à la seconde — comme la v1.5 (1/3) : du bruit. Banc : `navigateur/seiryu_pense.js` (20 contrôles).
 
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
