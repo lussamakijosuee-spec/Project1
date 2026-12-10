@@ -245,11 +245,13 @@ function bancsDe(nom) {
     apiDe(nom).forEach(function (m) { motifs.push(new RegExp('(^|[^A-Za-z0-9_$])' + esc(m) + '(?=[^A-Za-z0-9_]|$)', 'g')); });
     var res = cacheBancs.liste.map(function (b) {
         var n = 0; motifs.forEach(function (re) { n += (b.texte.match(re) || []).length; });
+        if (n && norme(path.basename(b.nom, '.js')) === norme(nom)) n += 1000;   // son banc à lui (la_sagesse.js pour LaSagesse) d'abord
         return { nom: b.nom, chemin: b.chemin, navigateur: b.navigateur, score: n };
     }).filter(function (b) { return b.score > 0; }).sort(function (a, b) { return b.score - a.score || a.nom.localeCompare(b.nom); });
     cacheBancs.par[nom] = res;
     return res;
 }
+function norme(t) { return String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }
 function nomsHerosListe() { var f = F('data', 'Actors.json'); return fs.existsSync(f) ? lireJSON(f).filter(Boolean).map(function (a) { return a.name; }) : []; }
 
 // ── l'état du panneau ───────────────────────────────────────────────────────
@@ -376,7 +378,10 @@ function noterHistorique(journal, motif) {
     fs.writeFileSync(F('studio', 'historique.json'), JSON.stringify(h, null, 1) + '\n');
     return lot.id;
 }
+// les autres outils du Studio inscrivent leurs changements ici (la base en tableaux…) : { inverse(c), ecrire(liste, motif, rappel) }
+var annulateurs = {};
 function inverse(c) {
+    if (annulateurs[c.type]) return annulateurs[c.type].inverse(c);
     switch (c.type) {
         case 'param': return { type: 'param', plugin: c.plugin, param: c.param, avant: c.apres, valeur: c.avant };
         case 'statut': return { type: 'statut', plugin: c.plugin, valeur: c.avant };
@@ -399,6 +404,8 @@ function annuler(lotId, rappel) {
         if (l2 && res && res.lot) { l2.annule = res.lot; fs.writeFileSync(F('studio', 'historique.json'), JSON.stringify(h2, null, 1) + '\n'); }
         rappel(null, res);
     }
+    var autres = inv.filter(function (c) { return annulateurs[c.type]; });
+    if (autres.length) return annulateurs[autres[0].type].ecrire(autres.filter(function (c) { return c.type === autres[0].type; }), motif, fini);
     if (notes.length) return ecrireNotes(notes.map(function (n) { return { ennemi: n.ennemi, note: n.note, avant: n.avant }; }), motif, fini);
     ecrirePlugins(plug, motif, fini);
 }
@@ -712,7 +719,8 @@ module.exports = {
     lireHistorique: lireHistorique, annuler: annuler, ennemis: ennemis, catalogueBalises: catalogueBalises, ecrireNotes: ecrireNotes,
     lireFiches: lireFiches, rangerDans: rangerDans, extraits: extraits, bancsDe: bancsDe, apiDe: apiDe,
     poserBrouillon: poserBrouillon, pluginsDeLEssai: pluginsDeLEssai, differences: differences, aBrouillon: function () { return !!brouillon; },
-    DESCRIPTIONS: DESCRIPTIONS, lancerTache: lancerTache, mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
+    DESCRIPTIONS: DESCRIPTIONS, annulateurs: annulateurs, noterHistorique: noterHistorique, copieDeSecours: copieDeSecours, quandFerme: quandFerme,
+    lancerTache: lancerTache, mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
     tache: function (id, depuis) { var t = taches[id]; if (!t) throw erreur('Tâche introuvable.', 404); return resumeTache(t, depuis); },
     demander: demander, lesDemandes: lesDemandes,
     bancsTous: function () { return bancs().map(function (b) { return { nom: b.nom, chemin: b.chemin, navigateur: b.navigateur }; }); }

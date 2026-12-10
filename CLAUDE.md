@@ -314,6 +314,19 @@ des événements (cartes, événements communs, troupes : ~150 mots) et le plugi
 (voulu) n'ont aucun lecteur allumé. **Le guide** : CLAUDE.md article par article (un titre = une ligne qui commence par « **Titre** (… » ou « : »), le sommaire, la recherche surlignée. Banc :
 `navigateur/le_manuel.js` (23 contrôles : les vraies balises, une balise et une commande plantées, lues par personne puis par un plugin allumé, puis éteint, une balise disponible, un mot seulement
 cité qui n'est pas un lecteur, un article ajouté à CLAUDE.md, un faux titre, la page).
+**🗃 La base en tableaux** (`/base`, `studio/base.js`, 2026-12-10). Compétences, objets, armes, armures, ennemis, états, héros, classes en tableaux : trier (un clic sur un titre),
+filtrer, choisir ses colonnes ; les listes (type, élément, portée, restriction…) lues dans System.json ; le rang et l'instinct d'un ennemi lus dans sa note (en lecture). **Modifier** : double-clic sur
+une case (la formule vérifiée avant d'entrer au brouillon), ou cocher des fiches et « Modifier la sélection » (= remplacer, × multiplier — arrondi à l'entier si les valeurs l'étaient —, + ajouter) ;
+tout va dans un **brouillon** (jaune, gardé dans le navigateur ; une fiche changée ailleurs depuis devient rouge) ; « 💾 Enregistrer » écrit comme le panneau : refusé tant que `RPGMV.exe` tourne
+ou si une valeur d'avant ne correspond plus (rien n'est écrit si un seul changement est faux), une formule qui ne se compile pas refusée, une copie avant (Sauvegardes du Studio\base), le fichier
+réécrit dans la forme de RPG Maker (une fiche par ligne : seules les lignes changées bougent), un lot dans `studio/historique.json` que « ↶ Annuler » défait (ici ou dans le panneau : `panneau.annulateurs`,
+où chaque outil inscrit comment défaire ses changements). **Le calculateur** (🧮) : qui frappe (un héros à un niveau, ou un ennemi), avec quoi, sur qui — calculé par **le vrai moteur**, dans une page
+cachée du jeu (`Math.random` fixé : le minimum, la moyenne, le maximum, le critique ; la réussite, l'esquive, l'élément, les coups pour le mettre à terre, le coût), la même chose à chaque niveau, avec
+ou sans le brouillon (posé sur les fiches du jeu le temps du calcul, puis remis). Ce qui ne joue qu'en combat (postures, auras, états du moment) n'y est pas, et une note changée n'est relue qu'après
+l'enregistrement. ⚠ Le héros qui frappe doit être celui de l'équipe (`$gameActors`) : un plugin lit `$gameActors.actor(1)` — un second Vesper à côté frappait ×1,65. Banc :
+`navigateur/la_base_en_tableaux.js` (34 contrôles : lire, écrire deux fiches et rien d'autre, six refus, annuler à l'octet près, la page — la case, la sélection × 2, enregistrer, annuler, une formule
+cassée —, le calculateur contre le moteur à la main, le brouillon qui double, sans lui comme avant, les niveaux, une formule plantée).
+Trouvé en le faisant : dans le panneau, le banc d'un plugin à son nom (`la_sagesse.js` pour LaSagesse) passe d'abord (un banc qui le cite plus souvent le doublait).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
