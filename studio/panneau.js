@@ -712,7 +712,7 @@ module.exports = {
     lireHistorique: lireHistorique, annuler: annuler, ennemis: ennemis, catalogueBalises: catalogueBalises, ecrireNotes: ecrireNotes,
     lireFiches: lireFiches, rangerDans: rangerDans, extraits: extraits, bancsDe: bancsDe, apiDe: apiDe,
     poserBrouillon: poserBrouillon, pluginsDeLEssai: pluginsDeLEssai, differences: differences, aBrouillon: function () { return !!brouillon; },
-    lancerTache: lancerTache, mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
+    DESCRIPTIONS: DESCRIPTIONS, lancerTache: lancerTache, mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
     tache: function (id, depuis) { var t = taches[id]; if (!t) throw erreur('Tâche introuvable.', 404); return resumeTache(t, depuis); },
     demander: demander, lesDemandes: lesDemandes,
     bancsTous: function () { return bancs().map(function (b) { return { nom: b.nom, chemin: b.chemin, navigateur: b.navigateur }; }); }

@@ -305,6 +305,15 @@ commande d'une carte, d'un événement commun, d'une troupe) — et où cliquer 
 garde une copie (Sauvegardes du Studio\mouchard). Le « 📝 Demander » de tous les outils envoie ce qu'il regardait (`details`, écrit en bloc de code dans `docs/DEMANDES.md`). Banc :
 `navigateur/les_erreurs_du_jeu.js` (41 contrôles : le vrai jeu — un script qui rate, noté une seule fois, le jeu continue ; un vrai plantage, l'écran —, `mouchard.txt` relu, l'analyse et ses
 contre-épreuves, la note de Maladresse retrouvée, vider, la page).
+**📚 Le manuel** (`/manuel`, `studio/manuel.js`) : relu à chaque visite (le cache suit `plugins.js`, `js/plugins`, `data/`, CLAUDE.md), ~0,4 s. **Les balises** : chaque balise des notes (héros, classes,
+compétences, objets, armes, armures, ennemis, états, tilesets, cartes ; « <Nom: valeur> », « <Nom> », les blocs « <Nom> … </Nom> ») — combien de fois, sur quelles fiches, les valeurs les plus écrites,
+des exemples réels, **quel plugin allumé la lit** (chaque plugin est lu une fois : ses « <Nom », `meta.Nom`, `meta['Nom']` et chaînes citées), sinon « ⚠ lue par aucun plugin allumé » (mesuré le
+2026-12-10 : environ 60 des 267 balises écrites — Danger, Famille, Camp, NomOrigine, Image d'arme, ButinBoss… : des mémos ou des restes), les lignes de l'aide du plugin (`@help`) qui la décrivent,
+les phrases de CLAUDE.md qui la citent, le texte du panneau des boss ; et les balises **disponibles** (décrites par un plugin allumé, écrites dans aucune note : ~300). **Les commandes de plugin**
+des événements (cartes, événements communs, troupes : ~150 mots) et le plugin qui les teste (`command === 'X'`, `case 'X':`) ; « FUSION » (20, FusionMana éteint) et celles d'EvenementsUtiles
+(voulu) n'ont aucun lecteur allumé. **Le guide** : CLAUDE.md article par article (un titre = une ligne qui commence par « **Titre** (… » ou « : »), le sommaire, la recherche surlignée. Banc :
+`navigateur/le_manuel.js` (23 contrôles : les vraies balises, une balise et une commande plantées, lues par personne puis par un plugin allumé, puis éteint, une balise disponible, un mot seulement
+cité qui n'est pas un lecteur, un article ajouté à CLAUDE.md, un faux titre, la page).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
