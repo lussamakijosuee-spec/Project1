@@ -217,7 +217,7 @@ cinquième combattant.
 
 | Héros | Sa branche | Ce qui la porte |
 |---|---|---|
-| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
+| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — sa **Colère** (la Vanne de ludwing), et **son pouvoir** (le sang versé entre au Pacte, la riposte inscrit la Dette, « 🩸 Manier le sang » : Lame, Bouclier, Fouet, Rendre le Sang sur eux) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
 | Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié ; **sa tête** (v1.4) : la jauge de concentration vit en combat, elle tient à 1 PV une fois, « 🧠 Prévoir » un coup d'avance, le **bras de fer** avec Vesper | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
 | ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js`, `LesJeuxDeLudwing.js` (le jeu d'ombres, le Pari) |
 | Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) ; chaque page a son **mot**, l'ultime lue les porte, pour eux ou pour elle (v3.0) | `LaBibliothequeDAel.js`, `CielDAel.js` |
@@ -851,6 +851,26 @@ n'ont plus de Voie : ni posture, ni flux, ni drain de la Voie du Sang — l'Atta
 famille), aucune Voie. Les bancs suivent : `la_regle_pour_tous` (l'Attaque de Vesper ne prend aucune Voie, Ouvrir boit toujours), `la_lame_de_vesper` (29 :
 le fouet et l'Attaque en Sang / Garde sans Voie, Lame Liquide garde la sienne, le flux monte de la Lame à Lame Liquide), `un_coup_un_vol` (20 : « la plus
 forte seule » sur Lame Liquide, l'Attaque en Sang 20 %).
+
+**Son pouvoir** (`Vesper.js` v1.2, 2026-12-10 ; JOKO : *« J'aimerais que tu développer beaucoup plus son pouvoir »*, puis, sur les pistes : *« P1 Le sang
+versé, P2 La riposte inscrit, P3 Manier le sang, P4 Rendre le Sang sur eux »*). La Bible : *« ce sang se manie par les voies d'art »*, *« une attaque de sang n'a
+pas de formule »*, *« le sang se paie en sang »*, *« elle inscrit une Dette de sang sur l'ennemi, l'absorbe en Pacte, frappe sous le Masque Rouge »*. Aucune fiche
+ne change. **P1, le sang versé** : la vie qu'elle paie pour une technique de son don (branches sang et Berserk, types 10 et 5, ou une `<Voie: sang>`) entre dans son
+Pacte (`sangVerse` 100 %), « 🩸 Le sang versé · Pacte 7 % » — pas en Lame (pas de Pacte), pas une technique hors de son don. **P2, la riposte inscrit** : en Sang,
+chaque riposte (Reflux, Renvoi, contre-temps : `LeMouvement.riposte`) inscrit la Dette sur l'ennemi qu'elle frappe, « 🩸 Dette inscrite » au-dessus de lui
+(`riposteInscrit`) — pas en Garde ni en Lame. **P3, manier le sang** : sous le Masque (Sang ou Garde), « 🩸 Manier le sang » juste avant la Garde — ne prend pas son
+tour, une fois par tour, avant sa 1re action ; coûte **20 % de ses PV max pris au Pacte** (`coutManier`, le Masque peut tomber : l'aide le dit) ; trois formes :
+**🗡 Lame** (son prochain coup sur un ennemi +50 %, toute l'action, puis elle s'en va ; `manierLame`), **🛡 Bouclier** (le prochain coup d'un ennemi, tout entier ;
+`manierBouclier` 0 = tout, sinon n % de ses PV max ; un allié qui la touche ne l'use pas), **〰 Fouet** (chaque porteur de la Dette prend 200 % du prix, sans
+absorber la Dette ; grisé sans porteur ; `manierFouet`) ; l'ordre devient « 🩸 Sang manié », grisé ; la forme qui attend se lit dans sa ligne (« 🩸 60 % · MASQUE ·
+🗡 +50 % ») ; le son Absorb1 du jeu (`sonManier`). **P4, Rendre le Sang sur eux** (1143) : chaque ennemi qui porte la Dette prend la moitié du Pacte
+(`rendreSurEux` 50), sa Dette est reprise, et ce qui est pris s'ajoute au soin (`rendreSoinSurEux` 100) ; sans porteur, le soin d'avant (Pacte ÷ 2 + ATQ × 1,5).
+Choix faits en le faisant (à JOKO) : la Dette reprise par P4 ne se ré-absorbe pas sur la cible de Rendre le Sang dans le même coup (avant : Pacte à 0, puis +65 %) ;
+le Fouet n'absorbe pas la Dette ; le Bouclier prend tout le coup. Pas mesuré au simulateur (`lequipe_a_chaque_niveau` ne passe ni par les ordres ni par les ripostes).
+`PacteDeSang.manier / peutManier / montrerManier / formes / forme / aideForme / coutManier / porteurs / duDon / riposte / reglages`. Banc :
+`navigateur/le_pouvoir_de_vesper.js` (39 contrôles). Adaptés à P1 (ils faisaient payer la vraie technique : le sang versé entre maintenant au Pacte) :
+`vesper_et_ael` (l'inscription ne laisse au Pacte que le sang versé, l'absorption +65 % par-dessus, Rendre le Sang compte le Pacte une fois son prix payé), `un_coup_un_vol`
+(le Pacte brûlé se compte après le prix).
 
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang

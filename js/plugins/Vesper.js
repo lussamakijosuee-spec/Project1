@@ -2,7 +2,7 @@
 // Vesper.js
 //=============================================================================
 /*:
- * @plugindesc v1.1 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
+ * @plugindesc v1.2 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang, le sang versé, la riposte qui inscrit, Manier le sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ LePacteDeSang ════
@@ -102,6 +102,70 @@
  * @type animation
  * @default 435
  * @desc Joué sur Vesper quand elle passe en Saignée (0 : rien). 435 = Drain de vie · Rose.
+ *
+ * @param === SON POUVOIR (v1.2) ===
+ * @default
+ *
+ * @param sangVerse
+ * @text P1 · Le sang versé entre dans le Pacte (%)
+ * @type number
+ * @default 100
+ * @desc La vie qu'elle paie pour une technique de son don (branches sang et Berserk, ou <Voie: sang>), en Sang ou en Garde, entre dans son Pacte : 100 = tout ce qu'elle a payé. 0 = éteint.
+ *
+ * @param riposteInscrit
+ * @text P2 · En Sang, la riposte inscrit la Dette
+ * @type boolean
+ * @default true
+ * @desc En Sang, chaque riposte (Reflux, Renvoi, une <Riposte> armée) pose la Dette de Sang sur l'ennemi qu'elle frappe.
+ *
+ * @param manier
+ * @text P3 · « Manier le sang »
+ * @type boolean
+ * @default true
+ * @desc Sous le Masque Rouge, un ordre qui ne prend pas son tour (une fois par tour, avant sa 1re action) : elle dépense du Pacte pour donner une forme à son sang — lame, bouclier ou fouet.
+ *
+ * @param nomManier
+ * @text P3 · Nom de l'ordre
+ * @default 🩸 Manier le sang
+ *
+ * @param nomManie
+ * @text P3 · Nom de l'ordre, déjà fait ce tour
+ * @default 🩸 Sang manié
+ *
+ * @param coutManier
+ * @text P3 · Ce que coûte une forme (% PV max, pris au Pacte)
+ * @type number
+ * @default 20
+ *
+ * @param manierLame
+ * @text P3 · Lame : son prochain coup (+%)
+ * @type number
+ * @default 50
+ *
+ * @param manierBouclier
+ * @text P3 · Bouclier : ce qu'il encaisse au plus (% PV max ; 0 = tout le coup)
+ * @type number
+ * @default 0
+ *
+ * @param manierFouet
+ * @text P3 · Fouet : dégâts à chaque ennemi qui porte la Dette (% du Pacte dépensé)
+ * @type number
+ * @default 200
+ *
+ * @param sonManier
+ * @text P3 · Son
+ * @default Absorb1
+ *
+ * @param rendreSurEux
+ * @text P4 · Rendre le Sang sur eux : dégâts à chaque porteur de la Dette (% du Pacte)
+ * @type number
+ * @default 50
+ * @desc Rendre le Sang reprend le sang sur ceux qui portent la Dette : chacun prend cette part du Pacte en dégâts, et sa Dette est reprise. 0 = éteint.
+ *
+ * @param rendreSoinSurEux
+ * @text P4 · Ce qui est repris s'ajoute au soin (%)
+ * @type number
+ * @default 100
  *
  * @param ════ LesStylesDeVesper ════
  * @text ════ LesStylesDeVesper ════
@@ -351,6 +415,31 @@
  *  un ennemi, seul le plus fort de ceux qui passent rend. Le Pacte brûlé sous le
  *  Masque rend à côté. Pour un banc : PacteDeSang.vol, PacteDeSang.dernierVol().
  *
+ *  v1.2, SON POUVOIR (JOKO, 2026-12-10 : « développer beaucoup plus son
+ *  pouvoir », puis P1 à P4). La Bible : « son don change son mana en sang, et
+ *  ce sang se manie par les voies d'art », « une attaque de sang n'a pas de
+ *  formule », « le sang se paie en sang ».
+ *    P1 LE SANG VERSÉ — la vie qu'elle paie pour une technique de son don
+ *       (branches sang et Berserk, ou <Voie: sang>) entre dans son Pacte, en
+ *       Sang ou en Garde (sangVerse, 100 %). Payer, c'est accumuler.
+ *    P2 LA RIPOSTE INSCRIT — en Sang, chaque riposte (Reflux, Renvoi, une
+ *       <Riposte> armée) pose la Dette sur l'ennemi qu'elle frappe
+ *       (riposteInscrit). Le contre-temps nourrit le Pacte.
+ *    P3 MANIER LE SANG — sous le Masque, l'ordre « 🩸 Manier le sang » (juste
+ *       avant la Garde) ne prend pas son tour, une fois par tour, avant sa 1re
+ *       action ; une forme coûte 20 % de ses PV max, pris au Pacte (coutManier) :
+ *         🗡 Lame     — son prochain coup +50 % (manierLame) ;
+ *         🛡 Bouclier — il encaisse le prochain coup qu'elle reçoit (tout le coup,
+ *                       manierBouclier) ;
+ *         〰 Fouet    — il frappe tout de suite chaque ennemi qui porte la Dette,
+ *                       200 % du Pacte dépensé chacun (manierFouet), sans
+ *                       absorber la Dette.
+ *    P4 RENDRE LE SANG SUR EUX — en rendant le sang, elle le reprend sur ceux
+ *       qui portent la Dette : chacun prend 50 % du Pacte (rendreSurEux), sa
+ *       Dette est reprise, et ce qui est pris s'ajoute au soin (rendreSoinSurEux).
+ *       La cible de Rendre le Sang n'absorbe plus sa Dette dans le même coup.
+ *  Pour un banc : PacteDeSang.manier(forme), formes(), forme(), peutManier().
+ *
  * ═══════════════════════════════════════════════════════════════════════════
  *  LePacteDeSang
  * ═══════════════════════════════════════════════════════════════════════════
@@ -565,6 +654,17 @@
     var NOM_STYLE = { lame: '⚔ Lame', garde: '🛡 Garde', saignee: '🩸 Sang' };
     var TYPES_MASQUE = [10, 5];                   // sang, BERSEK
     var RESERVE_MAX = 0.30;                       // de ses PV max
+    // v1.2, son pouvoir (JOKO, 2026-12-10 : P1 à P4)
+    function nb(k, d) { var v = P[k]; return (v === undefined || v === '') ? d : Number(v); }
+    function vrai(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
+    var SANG_VERSE = nb('sangVerse', 100) / 100;
+    var RIPOSTE_INSCRIT = vrai('riposteInscrit');
+    var MANIER = vrai('manier');
+    var NOM_MANIER = String(P['nomManier'] || '🩸 Manier le sang'), NOM_MANIE = String(P['nomManie'] || '🩸 Sang manié');
+    var COUT_MANIER = nb('coutManier', 20) / 100, MANIER_LAME = nb('manierLame', 50) / 100;
+    var MANIER_BOUCLIER = nb('manierBouclier', 0) / 100, MANIER_FOUET = nb('manierFouet', 200) / 100;
+    var SON_MANIER = String(P['sonManier'] === undefined ? 'Absorb1' : P['sonManier']);
+    var RENDRE_SUR_EUX = nb('rendreSurEux', 50) / 100, RENDRE_SOIN = nb('rendreSoinSurEux', 100) / 100;
 
     // ── outils ──────────────────────────────────────────────────────────────
     function estVesper(b) { return !!(b && b.isActor && b.isActor() && b.actorId() === VESPER); }
@@ -628,7 +728,10 @@
         if (vesper && tag(it, 'RendreLeSang') && !this._sangRendu) {
             this._sangRendu = true;
             var p = pacte(u);
-            var soin = Math.floor(p * 0.5 + u.atk * 1.5);
+            // P4 (v1.2) : elle le reprend sur ceux qui portent la Dette — leur Dette est reprise, ce qui est pris s'ajoute au soin
+            var repris = reprendreSurEux(u, p);
+            if (repris.porteurs > 0) { avaitDette = false; }
+            var soin = Math.floor(p * 0.5 + u.atk * 1.5 + repris.pris * RENDRE_SOIN);
             poserPacte(u, 0);
             soigner(u, soin);
             journal('\\C[2]🩸 ' + u.name() + ' rend le sang : +' + soin + ' PV. Le Pacte est effacé.\\C[0]');
@@ -839,6 +942,7 @@
     function remettre(a) {
         if (!a) { return; }
         a._pacte = 0; a._reserve = 0;
+        a._lameDeSang = 0; a._bouclierDeSang = 0; a._sangManie = false;
         STYLES.forEach(function (x) { if (a.isStateAffected(ETAT_STYLE[x])) { a.eraseState(ETAT_STYLE[x]); } });
     }
     var _debut = BattleManager.startBattle;
@@ -854,6 +958,247 @@
     BattleManager.endBattle = function (result) {
         remettre($gameActors.actor(VESPER));
         return _fin.call(this, result);
+    };
+
+    // ══ v1.2 · SON POUVOIR ═══════════════════════════════════════════════════
+    // JOKO, 2026-12-10 : « J'aimerais que tu développes beaucoup plus son pouvoir », puis, sur les pistes :
+    // P1, P2, P3 et P4. La Bible : « son don change son mana en sang, et ce sang se manie par les voies
+    // d'art », « une attaque de sang n'a pas de formule », « le sang se paie en sang ».
+    /** Les ennemis debout qui portent la Dette. */
+    function porteursDeDette() {
+        return $gameTroop ? $gameTroop.aliveMembers().filter(function (e) { return e.isStateAffected(DETTE); }) : [];
+    }
+    /** Du sang qui frappe sans formule (le fouet, Rendre le Sang sur eux) : ce qu'il a vraiment pris. */
+    function frapperDeSang(e, d) {
+        if (!e || !e.isAlive() || d <= 0) { return 0; }
+        var avant = e.hp;
+        e.gainHp(-Math.floor(d));
+        if (e.startDamagePopup) { e.startDamagePopup(); }
+        e.clearResult();
+        if (e.isDead() && e.performCollapse) { e.performCollapse(); }
+        return avant - e.hp;
+    }
+    /** P4 : Rendre le Sang reprend le sang sur ceux qui portent la Dette. */
+    function reprendreSurEux(u, p) {
+        var r = { porteurs: 0, pris: 0 };
+        if (RENDRE_SUR_EUX <= 0 || p <= 0) { return r; }
+        porteursDeDette().forEach(function (e) {
+            e.removeState(DETTE);
+            r.porteurs++;
+            r.pris += frapperDeSang(e, p * RENDRE_SUR_EUX);
+            annonce(e, '🩸 Le sang repris', '#ff6070');
+        });
+        if (r.porteurs) {
+            journal('\\C[2]🩸 Elle reprend le sang sur ' + r.porteurs + (r.porteurs > 1 ? ' porteurs' : ' porteur') + ' de la Dette : ' + r.pris + '.\\C[0]');
+        }
+        return r;
+    }
+
+    // ── P1 · le sang versé entre dans le Pacte ──────────────────────────────
+    /** Une technique de son don : ses branches sang et Berserk (10, 5), ou une <Voie: sang>. */
+    function duDon(skill) {
+        if (!skill) { return false; }
+        if (TYPES_MASQUE.indexOf(skill.stypeId) >= 0) { return true; }
+        return !!(skill.meta && skill.meta.Voie && String(skill.meta.Voie).trim().toLowerCase() === 'sang');
+    }
+    var _payer = Game_BattlerBase.prototype.paySkillCost;
+    Game_BattlerBase.prototype.paySkillCost = function (skill) {
+        var compte = SANG_VERSE > 0 && estVesper(this) && enCombat() && style(this) !== 'lame' && duDon(skill);
+        var avant = compte ? this._hp : 0;
+        _payer.call(this, skill);
+        if (!compte) { return; }
+        var verse = avant - this._hp;
+        if (verse <= 0) { return; }
+        var gain = Math.floor(verse * SANG_VERSE), av = pactePct(this);
+        poserPacte(this, pacte(this) + gain);
+        this._sangVerse = gain;
+        var dit = '🩸 Le sang versé · Pacte ' + Math.round(pactePct(this) * 100) + ' %' + (av < SEUIL && masque(this) ? ' · MASQUE' : '');
+        journal('\\C[18]' + dit + '\\C[0]');
+        annonce(this, dit, '#ff8090');
+    };
+
+    // ── P2 · en Sang, la riposte inscrit la Dette ───────────────────────────
+    /** Appelée par StylesVesper.riposte (LeMouvement.riposte) : l'ennemi qui agit est celui que la riposte frappe. */
+    function riposteInscrit(b) {
+        if (!RIPOSTE_INSCRIT || !estVesper(b) || !enCombat() || style(b) !== 'saignee') { return false; }
+        var e = BattleManager._subject;
+        if (!e || !e.isEnemy || !e.isEnemy() || !e.isAlive() || !$dataStates[DETTE]) { return false; }
+        var deja = e.isStateAffected(DETTE);
+        e.addState(DETTE);
+        if (!e.isStateAffected(DETTE)) { return false; }
+        if (!deja) {
+            annonce(e, '🩸 Dette inscrite', '#ff6070');
+            journal('\\C[18]🩸 La riposte inscrit la Dette sur ' + e.name() + '.\\C[0]');
+        }
+        return true;
+    }
+
+    // ── P3 · Manier le sang ─────────────────────────────────────────────────
+    var FORMES = ['lame', 'bouclier', 'fouet'];
+    var NOM_FORME = { lame: '🗡 Lame de sang', bouclier: '🛡 Bouclier de sang', fouet: '〰 Fouet de sang' };
+    function coutManier(a) { return Math.max(1, Math.floor(COUT_MANIER * a.mhp)); }
+    function montrerManier(a) { return MANIER && enCombat() && estVesper(a) && style(a) !== 'lame' && masque(a); }
+    function peutManier(a) {
+        return montrerManier(a) && !a._sangManie && (a._actionInputIndex || 0) === 0 && a.canMove() && pacte(a) >= coutManier(a);
+    }
+    /** Ce que cette forme ferait là (rien : elle est grisée). */
+    function formePossible(a, f) {
+        if (f === 'lame') { return !a._lameDeSang; }
+        if (f === 'bouclier') { return !a._bouclierDeSang; }
+        if (f === 'fouet') { return porteursDeDette().length > 0; }
+        return false;
+    }
+    function bouclierMax(a) { return MANIER_BOUCLIER > 0 ? Math.floor(MANIER_BOUCLIER * a.mhp) : Infinity; }
+    /** Elle donne cette forme à son sang. Vrai si c'est fait. */
+    function manier(a, f) {
+        if (!peutManier(a) || FORMES.indexOf(f) < 0 || !formePossible(a, f)) { return false; }
+        var cout = coutManier(a);
+        poserPacte(a, pacte(a) - cout);
+        a._sangManie = true;
+        if (f === 'lame') {
+            a._lameDeSang = MANIER_LAME;
+            annonce(a, '🗡 Lame de sang · +' + Math.round(MANIER_LAME * 100) + ' %', '#ff6070');
+        } else if (f === 'bouclier') {
+            a._bouclierDeSang = bouclierMax(a);
+            annonce(a, '🛡 Bouclier de sang', '#ff8090');
+        } else {
+            var total = 0, n = 0;
+            porteursDeDette().forEach(function (e) { total += frapperDeSang(e, cout * MANIER_FOUET); n++; });
+            annonce(a, '〰 Fouet de sang · ' + n + (n > 1 ? ' porteurs' : ' porteur'), '#ff6070');
+            a._fouetPris = total;
+        }
+        journal('\\C[18]' + NOM_FORME[f] + ' : −' + cout + ' au Pacte.\\C[0]');
+        if (SON_MANIER) { AudioManager.playSe({ name: SON_MANIER, volume: 90, pitch: 100, pan: 0 }); }
+        return true;
+    }
+    /** La forme qui attend (pour la ligne). */
+    function formeEnAttente(a) {
+        if (!a) { return ''; }
+        if (a._lameDeSang) { return '🗡 +' + Math.round(a._lameDeSang * 100) + ' %'; }
+        if (a._bouclierDeSang) { return '🛡 bouclier'; }
+        return '';
+    }
+    // 🗡 la lame : son prochain coup sur un ennemi (tous les coups de cette action)
+    var _valeurLame = Game_Action.prototype.makeDamageValue;
+    Game_Action.prototype.makeDamageValue = function (target, critical) {
+        var v = _valeurLame.call(this, target, critical), u = this.subject();
+        if (enCombat() && estVesper(u) && u._lameDeSang && v > 0 && target && target.isEnemy && target.isEnemy()
+            && BattleManager._subject === u && BattleManager._action === this) {
+            v = Math.floor(v * (1 + u._lameDeSang));
+            u._lameUsee = true;
+        }
+        return v;
+    };
+    // 🛡 le bouclier : le prochain coup qu'elle reçoit d'un ennemi
+    var _degatsBouclier = Game_Action.prototype.executeHpDamage;
+    Game_Action.prototype.executeHpDamage = function (target, value) {
+        var u = this.subject();
+        if (enCombat() && estVesper(target) && target._bouclierDeSang && value > 0 && u && u.isEnemy && u.isEnemy()) {
+            var pris = Math.min(value, target._bouclierDeSang);
+            target._bouclierDeSang = 0;
+            value -= pris;
+            annonce(target, '🛡 Le bouclier de sang encaisse · ' + pris, '#ff8090');
+            journal('\\C[18]🛡 Le bouclier de sang encaisse ' + pris + '.\\C[0]');
+        }
+        _degatsBouclier.call(this, target, value);
+    };
+    var _finAction = BattleManager.endAction;
+    BattleManager.endAction = function () {
+        var b = this._subject;
+        if (estVesper(b) && b._lameUsee) { b._lameDeSang = 0; b._lameUsee = false; }
+        _finAction.apply(this, arguments);
+    };
+    var _saisieManier = BattleManager.startInput;
+    BattleManager.startInput = function () {
+        var a = $gameActors.actor(VESPER);
+        if (a) { a._sangManie = false; }
+        _saisieManier.apply(this, arguments);
+    };
+
+    var _ordreGardeManier = Window_ActorCommand.prototype.addGuardCommand;
+    Window_ActorCommand.prototype.addGuardCommand = function () {
+        var a = this._actor;
+        if (a && montrerManier(a)) { this.addCommand(a._sangManie ? NOM_MANIE : NOM_MANIER, 'manierSang', peutManier(a)); }
+        _ordreGardeManier.call(this);
+    };
+    var _ordresManier = Scene_Battle.prototype.createActorCommandWindow;
+    Scene_Battle.prototype.createActorCommandWindow = function () {
+        _ordresManier.call(this);
+        this._actorCommandWindow.setHandler('manierSang', this.commandeManierSang.bind(this));
+    };
+
+    function Window_ManierSang() { this.initialize.apply(this, arguments); }
+    Window_ManierSang.prototype = Object.create(Window_Command.prototype);
+    Window_ManierSang.prototype.constructor = Window_ManierSang;
+    Window_ManierSang.prototype.windowWidth = function () { return 420; };
+    Window_ManierSang.prototype.numVisibleRows = function () { return 3; };
+    Window_ManierSang.prototype.standardBackOpacity = function () { return 255; };
+    Window_ManierSang.prototype.makeCommandList = function () {
+        var a = this._acteur, moi = this;
+        if (!a) { return; }
+        FORMES.forEach(function (f) { moi.addCommand(NOM_FORME[f], 'forme', formePossible(a, f), f); });
+    };
+    Window_ManierSang.prototype.ouvrirPour = function (a) {
+        this._acteur = a;
+        this.refresh();
+        var h = this._helpWindow;
+        this.x = (Graphics.boxWidth - this.width) / 2;
+        this.y = h ? h.y + h.height + 8 : (Graphics.boxHeight - this.height) / 2;
+        var i = 0;
+        while (i < this.maxItems() - 1 && !this.isCommandEnabled(i)) { i++; }
+        this.select(i); this.show(); this.open(); this.activate();
+    };
+    /** Ce que chaque forme fera, avec les chiffres des réglages. */
+    function aideForme(a, f) {
+        var cout = coutManier(a), apres = Math.round((pacte(a) - cout) / a.mhp * 100);
+        var pied = '−' + cout + ' au Pacte (' + Math.round(pactePct(a) * 100) + ' → ' + apres + ' %' + (apres / 100 < SEUIL ? ', le Masque tombe' : '') + ') · ne prend pas son tour';
+        if (f === 'lame') {
+            return (a._lameDeSang ? 'Déjà prête. ' : '') + 'Son prochain coup sur un ennemi frappe +' + Math.round(MANIER_LAME * 100) + ' %.\n' + pied;
+        }
+        if (f === 'bouclier') {
+            var m = bouclierMax(a);
+            return (a._bouclierDeSang ? 'Déjà levé. ' : '') + 'Il encaisse le prochain coup qu\'elle reçoit d\'un ennemi' + (m === Infinity ? ', tout entier.' : ', jusqu\'à ' + m + ' PV.') + '\n' + pied;
+        }
+        var n = porteursDeDette().length;
+        return (n ? 'Il frappe les ' + n + ' ennemi' + (n > 1 ? 's' : '') + ' qui portent la Dette : ' + Math.floor(cout * MANIER_FOUET) + ' chacun (sans absorber la Dette).'
+            : 'Personne ne porte la Dette.') + '\n' + pied;
+    }
+    Window_ManierSang.prototype.updateHelp = function () {
+        var h = this._helpWindow, a = this._acteur, f = this.currentExt();
+        if (h && a && f) { h.setText(aideForme(a, f)); }
+    };
+    var _fenetresManier = Scene_Battle.prototype.createAllWindows;
+    Scene_Battle.prototype.createAllWindows = function () {
+        _fenetresManier.call(this);
+        var w = this._fenetreManierSang = new Window_ManierSang(0, 0);
+        w.setHandler('forme', this.manierSangOk.bind(this));
+        w.setHandler('cancel', this.manierSangFin.bind(this));
+        w.setHelpWindow(this._helpWindow);
+        w.deactivate(); w.hide();
+        this.addWindow(w);
+    };
+    Scene_Battle.prototype.commandeManierSang = function () {
+        var a = BattleManager.actor(), w = this._fenetreManierSang;
+        if (!a || !w || !peutManier(a)) { this._actorCommandWindow.activate(); return; }
+        this._actorCommandWindow.deactivate();
+        w.ouvrirPour(a);
+        this._helpWindow.show(); w.updateHelp();
+    };
+    Scene_Battle.prototype.manierSangOk = function () {
+        var a = BattleManager.actor(), w = this._fenetreManierSang;
+        if (a && manier(a, w.currentExt())) { this._statusWindow.refresh(); }
+        this.manierSangFin();
+    };
+    Scene_Battle.prototype.manierSangFin = function () {
+        var a = BattleManager.actor(), w = this._fenetreManierSang, c = this._actorCommandWindow, i = c.index();
+        w.deactivate(); w.hide(); this._helpWindow.hide();
+        c.refresh(); c.select(Math.max(0, Math.min(i, c.maxItems() - 1))); c.activate();
+        if (!a) { c.deactivate(); }
+    };
+    // Tant qu'on choisit la forme, c'est elle la fenêtre de saisie (sinon MV rouvre les ordres derrière : CLAUDE.md §7).
+    var _saisieManierActive = Scene_Battle.prototype.isAnyInputWindowActive;
+    Scene_Battle.prototype.isAnyInputWindowActive = function () {
+        return !!(this._fenetreManierSang && this._fenetreManierSang.active) || _saisieManierActive.call(this);
     };
 
     // ── à l'écran : le Pacte, le Masque, le Style, la Réserve ───────────────
@@ -916,7 +1261,19 @@
         /** F2 : une part de vol de vie pendant un coup de Vesper (vrai = gardée, la plus forte rendra à la fin du coup ; « dire » : sa ligne, si elle rend). */
         vol: volDeVie,
         volUnSeul: volUn,
-        dernierVol: function () { var a = $gameActors.actor(VESPER); return a ? (a._dernierVol || null) : null; }
+        dernierVol: function () { var a = $gameActors.actor(VESPER); return a ? (a._dernierVol || null) : null; },
+        /** v1.2, son pouvoir : P2 (appelée par StylesVesper.riposte), P3 (manier), P4. */
+        riposte: riposteInscrit,
+        manier: function (f) { return manier($gameActors.actor(VESPER), f); },
+        peutManier: function () { var a = $gameActors.actor(VESPER); return a ? peutManier(a) : false; },
+        montrerManier: function () { var a = $gameActors.actor(VESPER); return a ? montrerManier(a) : false; },
+        formes: function () { var a = $gameActors.actor(VESPER); return a ? FORMES.filter(function (f) { return formePossible(a, f); }) : []; },
+        forme: function () { return formeEnAttente($gameActors.actor(VESPER)); },
+        aideForme: function (f) { var a = $gameActors.actor(VESPER); return a ? aideForme(a, f) : ''; },
+        coutManier: function () { var a = $gameActors.actor(VESPER); return a ? coutManier(a) : 0; },
+        porteurs: function () { return porteursDeDette().length; },
+        duDon: function (id) { return duDon($dataSkills[id]); },
+        reglages: { sangVerse: SANG_VERSE, lame: MANIER_LAME, fouet: MANIER_FOUET, bouclier: MANIER_BOUCLIER, rendre: RENDRE_SUR_EUX, rendreSoin: RENDRE_SOIN, cout: COUT_MANIER }
     };
 })();
 
@@ -1433,9 +1790,10 @@
     /** Le Pacte, dans la ligne (il n'existe qu'en Sang et en Garde : en Lame, rien). */
     function textePacte(a) {
         var PS = window.PacteDeSang;
-        if (!PS || !PS.uneLigne || !PS.uneLigne() || style(a) === 'lame' || PS.pct() <= 0) { return ''; }
+        var fo = PS && PS.forme ? PS.forme() : '';   // v1.2 : la forme de son sang qui attend
+        if (!PS || !PS.uneLigne || !PS.uneLigne() || style(a) === 'lame' || (PS.pct() <= 0 && !fo)) { return ''; }
         // les mots mêmes de l'ancienne ligne du Pacte
-        return '🩸 ' + Math.round(PS.pct() * 100) + ' %' + (PS.masque() ? ' · MASQUE' : '');
+        return '🩸 ' + Math.round(PS.pct() * 100) + ' %' + (PS.masque() ? ' · MASQUE' : '') + (fo ? ' · ' + fo : '');
     }
     function texteColere(a, court) {
         var t = '💢 ' + Math.round(colere(a));
@@ -1769,6 +2127,7 @@
         seManie: function (b, voie) { return SE_MANIE && estVesper(b) && enCombat() && style(b) === 'sang' && voie === 'sang'; },
         /** LeMouvement : une riposte part. En Garde, ce que la Garde boit redescend (v1.3). */
         riposte: function (b) {
+            if (window.PacteDeSang && PacteDeSang.riposte) { PacteDeSang.riposte(b); }   // v1.2 (P2) : en Sang, la riposte inscrit la Dette
             if (!RIPOSTE_REND || !estVesper(b) || !enCombat() || style(b) !== 'garde' || b.isStateAffected(ETAT_BRISEE)) { return; }
             var n = b._gardeTours || 0;
             if (n <= 0) { return; }

@@ -74,6 +74,7 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
                 var pacteAvant = PacteDeSang.pacte(), hpAvant = ves.hp;
                 var a = new Game_Action(ves); if (id === 1) { a.setAttack(); } else { a.setSkill(id); } a.setTarget(e.index());
                 ves._actions = [a]; BattleManager._subject = ves; BattleManager._action = a; BattleManager.startAction();
+                pacteAvant = PacteDeSang.pacte();   // v1.2 (P1) : le prix payé, le sang versé est entré au Pacte — le brûlé se compte après
                 var n = Math.max(1, a.numRepeats ? a.numRepeats() : 1);
                 for (var i = 0; i < n; i++) { e.clearResult(); a.apply(e); }
                 var rendu = ves.hp - hpAvant;
