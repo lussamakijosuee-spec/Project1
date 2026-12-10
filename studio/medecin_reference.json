@@ -1,0 +1,54 @@
+{
+ "date": "2026-12-10T17:34:01.306Z",
+ "aide": "Les échecs des bancs rapides déjà connus le jour où le médecin est arrivé (le 2026-12-10). Un échec qui est ici n'est pas nouveau ; un échec qui n'y est pas, si.",
+ "bancs": {
+  "7_trois_sources.js": [
+   "les êtres de Mana Pur échappent au triangle (canon §#)",
+   "les éléments repliés sont renommés, pas supprimés"
+  ],
+  "8_visages_ennemis.js": [
+   "aucun ennemi n'a la tête coupée par le haut de l'écran",
+   "aucun ennemi ne déborde d'un côté de l'écran"
+  ],
+  "9_doctrines.js": [
+   "chaque ennemi porte une dangerosité de # à #",
+   "chaque ennemi porte un <AI Level> tenable (#-#)",
+   "chaque ennemi porte un bloc <AI Priority>",
+   "aucun boss ne se bat sur une seule ligne"
+  ],
+  "10_troupes.js": [
+   "aucune commande ne vise un membre qui n'existe pas",
+   "aucune boîte de dialogue ne s'ouvre sur du vide",
+   "aucun membre de troupe ne sort de l'écran",
+   "chaque troupe à famille (hors boss ◈) a sa phase deux"
+  ],
+  "11_degats_et_voies.js": [
+   "les quatre héros gardent leur VoieDefaut"
+  ],
+  "12_plafond_pourcentage_pv.js": [
+   "sur la vraie base, aucune compétence ne retire plus du quart d'un boss"
+  ],
+  "14_mecaniques_de_boss.js": [
+   "notetags manquants : MecaDime, MecaGueules, MecaRecompile",
+   "La Pondeuse n'a aucun membre caché : « Elle Pond » pondrait dans le vide"
+  ],
+  "18_recharges.js": [
+   "toute compétence à plus de #× la médiane qu'aucune ressource ne freine porte une recharge"
+  ],
+  "20_incantation_et_ciel.js": [
+   "ludwing est le plus rapide, et de loin"
+  ],
+  "22_animations_coherentes.js": [
+   "aucune compétence élémentaire ne joue l'animation d'un autre élément",
+   "aucune compétence qui agit en combat n'est muette, élément ou pas"
+  ],
+  "23_chasse_aux_bugs.js": [
+   "BLOQUANT dans le jeu : #",
+   "bloquant dans les ateliers / démos / recettes ✎ : #",
+   "# défaut(s) bloquant(s) dans le jeu"
+  ],
+  "24_ultimes_et_rendements.js": [
+   "B · chaque rendement reste entre ×#,# et ×# de la médiane de sa monnaie (niveau #)"
+  ]
+ }
+}

@@ -227,7 +227,9 @@ function bancs() {
         var dir = F(d[0]);
         if (!fs.existsSync(dir)) return;
         fs.readdirSync(dir).filter(function (x) { return /\.js$/.test(x); }).forEach(function (x) {
-            l.push({ nom: d[1] + x, chemin: d[0] + '/' + x, navigateur: !!d[1], texte: lireTexte(path.join(dir, x)) });
+            var texte = lireTexte(path.join(dir, x));
+            if (/^_/.test(x) && /module\.exports/.test(texte)) return;   // une aide des bancs (_copie_du_projet.js), pas un banc
+            l.push({ nom: d[1] + x, chemin: d[0] + '/' + x, navigateur: !!d[1], texte: texte });
         });
     });
     return l;
@@ -531,10 +533,10 @@ function suivante() {
     var p;
     if (process.platform === 'win32') {
         // bridé comme dit CLAUDE.md : 2 cœurs, priorité basse (Chromium hérite de la bride)
-        var cmd = 'start "" /b /wait /low /affinity 3 "' + process.execPath + '" "' + t.script + '"';
+        var cmd = 'start "" /b /wait /low /affinity 3 "' + process.execPath + '" "' + t.script + '"' + (t.args || []).map(function (a) { return ' "' + String(a).replace(/"/g, '') + '"'; }).join('');
         p = child.spawn('cmd', ['/d', '/s', '/c', cmd], { cwd: R(), env: env, windowsVerbatimArguments: true, windowsHide: true });
     } else {
-        p = child.spawn(process.execPath, [t.script], { cwd: R(), env: env, detached: true });
+        p = child.spawn(process.execPath, [t.script].concat(t.args || []), { cwd: R(), env: env, detached: true });
         try { os.setPriority(p.pid, 10); } catch (e) {}
     }
     t._p = p;
@@ -707,7 +709,7 @@ module.exports = {
     lireHistorique: lireHistorique, annuler: annuler, ennemis: ennemis, catalogueBalises: catalogueBalises, ecrireNotes: ecrireNotes,
     lireFiches: lireFiches, rangerDans: rangerDans, extraits: extraits, bancsDe: bancsDe, apiDe: apiDe,
     poserBrouillon: poserBrouillon, pluginsDeLEssai: pluginsDeLEssai, differences: differences, aBrouillon: function () { return !!brouillon; },
-    mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
+    lancerTache: lancerTache, mesurer: mesurer, verifier: verifier, lesTaches: lesTaches, arreterTache: arreterTache, lesMesures: lesMesures, resumerMesure: resumerMesure,
     tache: function (id, depuis) { var t = taches[id]; if (!t) throw erreur('Tâche introuvable.', 404); return resumeTache(t, depuis); },
     demander: demander, lesDemandes: lesDemandes,
     bancsTous: function () { return bancs().map(function (b) { return { nom: b.nom, chemin: b.chemin, navigateur: b.navigateur }; }); }

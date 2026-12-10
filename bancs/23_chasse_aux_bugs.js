@@ -31,7 +31,7 @@
 'use strict';
 var fs = require('fs');
 var path = require('path');
-var R = path.join(__dirname, '..');
+var R = process.env.CHASSE_RACINE ? path.resolve(process.env.CHASSE_RACINE) : path.join(__dirname, '..');   // le Studio (le médecin) peut le lancer sur un autre dossier
 var TOUT = process.argv.indexOf('--tout') >= 0;
 function lire(f) { return JSON.parse(fs.readFileSync(path.join(R, 'data', f), 'utf8')); }
 
@@ -63,7 +63,8 @@ function estDemo(mapId) {
 function ceDemo(id) { var c = DB.CommonEvents[id]; return !c || /^✎/.test(c.name); }
 
 var bloquant = [], silencieux = [], bloquantDemo = [], silencieuxDemo = [];
-function note(grave, demo, lieu, quoi) { (grave ? (demo ? bloquantDemo : bloquant) : (demo ? silencieuxDemo : silencieux)).push(lieu + ' — ' + quoi); }
+var detail = [];   // la même chose, rangée (lieu, quoi) : pour le médecin du Studio
+function note(grave, demo, lieu, quoi) { (grave ? (demo ? bloquantDemo : bloquant) : (demo ? silencieuxDemo : silencieux)).push(lieu + ' — ' + quoi); detail.push({ grave: grave, demo: demo, lieu: lieu, quoi: quoi }); }
 
 function fichier(lieu, demo, d, nom, ext) {
     if (!nom) return;
@@ -425,6 +426,8 @@ function montre(titre, a, max) {
     a.slice(0, TOUT ? a.length : max).forEach(function (x) { console.log('   ' + x); });
     if (!TOUT && a.length > max) console.log('   … et ' + (a.length - max) + ' autres (--tout)');
 }
+// le médecin du Studio lit le bilan en JSON (CHASSE_JSON=fichier)
+if (process.env.CHASSE_JSON) fs.writeFileSync(process.env.CHASSE_JSON, JSON.stringify({ detail: detail }));
 console.log('════ LA CHASSE AUX BUGS ════');
 montre('✗ BLOQUANT dans le jeu', bloquant, 60);
 montre('⚠ SILENCIEUX dans le jeu', silencieux, 60);

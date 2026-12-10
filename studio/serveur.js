@@ -36,6 +36,8 @@ var PAGES = path.join(__dirname, 'pages');
 var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
+// les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
+var OUTILS = { medecin: require('./medecin.js') };
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
@@ -128,6 +130,7 @@ function editeurOuvert(rappel) {
     });
 }
 panneau.configurer({ racine: RACINE, sauvegardes: SAUVEGARDES, port: PORT, editeurOuvert: editeurOuvert });
+Object.keys(OUTILS).forEach(function (k) { if (OUTILS[k].configurer) OUTILS[k].configurer({ racine: RACINE, sauvegardes: SAUVEGARDES, editeurOuvert: editeurOuvert }); });
 
 // ── écriture d'une scène ────────────────────────────────────────────────────
 function ecrireCE(tableau, eol) {
@@ -486,6 +489,18 @@ function routePanneau(req, res, sous, url) {
     } catch (e) { ko(e); }
 }
 
+function routeOutil(outil, req, res, sous, url) {
+    var A = {
+        json: function (code, d) { envoyerJSON(res, code, d); },
+        ko: function (e) { envoyerJSON(res, typeof e.code === 'number' ? e.code : 500, { erreur: e.message }); },
+        corps: function (f) { lireCorps(req, function (err, d) { if (err) return envoyerJSON(res, 400, { erreur: 'Demande illisible.' }); try { f(d); } catch (e) { A.ko(e); } }); },
+        rappel: function (err, r) { if (err) return A.ko(err); envoyerJSON(res, 200, r); },
+        panneau: panneau, editeurOuvert: editeurOuvert, servir: function (base, rel) { servirFichier(res, base, rel); },
+        port: function () { return panneau.C.port; }, racine: RACINE, sauvegardes: SAUVEGARDES
+    };
+    try { outil.route(req, res, sous, url, A); } catch (e) { A.ko(e); }
+}
+
 var serveur = http.createServer(function (req, res) {
     var url = new URL(req.url, 'http://localhost');
     var chemin = decodeURIComponent(url.pathname);
@@ -505,6 +520,9 @@ var serveur = http.createServer(function (req, res) {
         }
         if (chemin.indexOf('/essai/') === 0) return servirFichier(res, RACINE, chemin.slice(7));
         if (chemin.indexOf('/api/panneau') === 0) return routePanneau(req, res, chemin.slice(12), url);
+        var outil = /^\/api\/([a-z]+)(\/.*)?$/.exec(chemin);
+        if (outil && OUTILS[outil[1]]) return routeOutil(OUTILS[outil[1]], req, res, outil[2] || '', url);
+        if (/^\/[a-z]+$/.test(chemin) && fs.existsSync(path.join(PAGES, chemin.slice(1) + '.html'))) return servirFichier(res, PAGES, chemin.slice(1) + '.html');
 
         if (chemin.indexOf('/jeu/') === 0) return servirFichier(res, RACINE, chemin.slice(5));
         if (chemin.indexOf('/bibliotheque/') === 0) return servirFichier(res, BIBLIO, chemin.slice(14));

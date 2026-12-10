@@ -278,6 +278,19 @@ plugin, un réglage, une fiche, un ennemi) : la demande est ajoutée à **`docs/
 le demande) ; faite, je la coche `- [x]` et j'écris en dessous ce qui a été fait. Banc : `navigateur/le_panneau_des_plugins.js` (83 contrôles, sur une
 copie du projet dans un dossier temporaire ; le vrai `plugins.js` et `Enemies.json` comparés octet pour octet à la fin).
 
+**Les outils pour continuer seul** (Studio, 2026-12-10 ; JOKO : *« Fait en au moins plusieurs qui couvre tout pour la création d'un jeu indépendant pour que je puisse continuer le jeu sans toi si j'ai plus l'abonnement »*, puis il a tout
+pris : le médecin du jeu, les erreurs du jeu, le manuel ; la base en tableaux, les modèles, les habitants ; les versions, publier). Un outil = un module `studio/<nom>.js` dans `OUTILS` de `serveur.js` (ses routes sous `/api/<nom>`), sa
+page `studio/pages/<nom>.html` (servie à `/<nom>`, avec `commun.js` : `S.api`, `S.suivreTache`, `S.demander`, `S.pastilleEditeur`), une carte sur l'accueil ; ses tâches longues passent par `panneau.lancerTache` (une à la fois, bridée).
+Les bancs des outils montent leur copie du projet avec `bancs/navigateur/_copie_du_projet.js` (le dossier `studio` toujours **réel**, jamais un lien : sinon le banc écrit dans le vrai). **🩺 Le médecin du jeu** (`/medecin`,
+`studio/medecin.js`) : il relance la chasse statique (`23_chasse_aux_bugs.js`, qui écrit maintenant ses constats en JSON avec `CHASSE_JSON`, et lit `CHASSE_RACINE`) et y ajoute : un plugin allumé sans fichier, qui ne se compile pas, inscrit
+deux fois, une compétence apprise dont le type n'est ouvert par rien (classe, acteur, arme, armure, état), un acteur sans classe. Chaque constat : sa sorte (Fichier manquant, Script cassé, Référence vers rien, Compétence invisible…), pourquoi
+le jeu ne le fait pas, **où le corriger dans RPG Maker** (« Base de données (F9) → Compétences → n° 98 », « Carte 29 « … » → événement 12 → page 1, ligne 4 ») et comment ; bloquant / silencieux / ateliers ✎ ; « ✓ C'est voulu » le range à part
+(`studio/medecin.json`) ; 📝 demander à Claude. **Les bancs rapides** (`studio/tous_les_bancs.js`, tous les `bancs/*.js` sauf `la_version_web`, lent) : un échec déjà connu (`studio/medecin_reference.json`, la photo du 2026-12-10 :
+12 bancs ont des échecs d'avant) n'est pas « nouveau » ; un échec qui n'y est pas l'est. **La chasse dans le vrai jeu** (`navigateur/la_chasse_aux_bugs.js`, cartes / pages / combats, contre le jeu servi par le Studio). Trouvé en le faisant :
+la formule de **« Relève-toi. » (98)** est `return ();` — elle ne se compile pas (à JOKO). Les ordres de seiryu (8, 219, 297, 298, type 1 jamais ouvert pour la classe 5) sont « voulu » : Korrah.js le joue. Un fichier `_…` de `bancs/` qui
+exporte (`module.exports`) est une aide, pas un banc : le panneau ne le propose pas. Banc : `navigateur/le_medecin.js` (31 contrôles : la vraie base, cinq défauts plantés trouvés puis réparés, la contre-épreuve d'un type ouvert par une arme,
+« C'est voulu », les bancs rapides — connu / nouveau —, la chasse, la page ; le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
