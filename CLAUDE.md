@@ -338,6 +338,17 @@ fiche existante ; refusé tant que `RPGMV.exe` tourne, ou si les places ont chan
 redeviennent vides, la classe perd l'apprentissage). Banc : `navigateur/les_modeles.js` (29 contrôles : les médianes, une place piégée — citée par une troupe, apprise par une classe — jamais prise,
 la rune, le mouvement, le boss et sa troupe, trois refus, l'essai servi sans rien écrire, créer, deux refus, une seconde création ailleurs, annuler à l'octet près, la page : un boss essayé dans le vrai
 jeu puis créé, une compétence essayée).
+**🕓 Les versions** (`/versions`, `studio/versions.js`, 2026-12-10). Les versions du projet (git) sans la ligne de commande : **ce qui a changé** depuis la dernière version, en clair
+(« Base de données : les Compétences », « Carte 29 « Ville » », « Plugin X », une image), rangé en jeu / outils / documents, et pour la base **fiche par fiche** (« Compétence n° 98 « Relève-toi. » :
+formule `…` → `…` », « Événement n° 12 « Mado » : pages », les lignes de note ôtées et ajoutées) ; **💾 Enregistrer une version** (`git add -A` + commit, tout l'arbre, comme JOKO le fait ; sans
+identité git sur le PC, l'adresse noreply — jamais un e-mail) ; **l'historique** (« ⬆ pas encore sur GitHub ») et ce que chaque version a changé ; **revenir en arrière sans rien perdre** : « ↺ » annule
+le changement d'un fichier (sa forme d'avant part en copie dans Sauvegardes du Studio\versions ; un fichier nouveau y part, il n'est pas jeté), « ⤺ » remet un fichier comme dans une version (un
+changement à enregistrer), « ↶ Défaire » une version (`git revert` : une version de plus, « Défaire la version … » ; un conflit est annulé et dit), « ⏪ Revenir » à une version (tout le projet, en une
+version de plus — l'historique ne s'efface jamais ; les fichiers venus après partent en copie) ; **GitHub** : « ⟳ Vérifier » (fetch), « ⬆ Envoyer » (push, jamais en force : si GitHub a avancé,
+« Récupérer d'abord »), « ⬇ Récupérer » (ce que Claude a poussé : fusion rapide, ou mêlée aux versions du PC ; un conflit est annulé, rien ne change, il dit quels fichiers). Refusé tant que RPG Maker est
+ouvert (sauf Enregistrer, qui prévient) ; défaire, revenir, récupérer refusés tant qu'il y a des changements pas enregistrés ; une opération git à la fois ; git lancé sans shell, un chemin hors du
+projet, `.git/` ou une « version » qui n'est pas un identifiant : refusés. Sur PC, git est cherché dans le PATH, puis Git for Windows, puis GitHub Desktop (`STUDIO_GIT` pour un autre). Banc :
+`navigateur/les_versions.js` (53 contrôles, sur un vrai dépôt d'essai, un « GitHub » nu et un second PC qui pousse ; le vrai dépôt intact).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
