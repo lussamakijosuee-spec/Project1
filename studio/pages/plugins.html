@@ -1209,6 +1209,7 @@ charger().then(function () {
   var v = null; try { v = localStorage.getItem('panneauPlugins.vue'); } catch (e) {}
   var q = new URLSearchParams(location.search);
   if (q.get('plugin')) { montrerVue('plugins'); ouvrirPlugin(q.get('plugin')); }
+  else if (q.get('ennemi')) { montrerVue('balises'); ouvrirEnnemi(Number(q.get('ennemi'))); }
   else if (v && v !== 'plugins') montrerVue(v);
 });
 </script>

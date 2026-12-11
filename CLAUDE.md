@@ -466,6 +466,20 @@ attend JOKO, je l'écris avec une de ces marques** : elle apparaît alors dans s
 une chose —, un article planté et sa citation, coupé à la marque, la même phrase dans les règles : rien, réglé / plus tard / remis, trois refus, la phrase retirée, les demandes, les
 signes comme « Où c'est utilisé ? », la page — filtres, chercher, plus tard, réglé et sa réponse, les règles, l'article du guide —, le vrai projet intact).
 
+**⚔ L'arène** (`/arene`, `studio/arene.js`, `studio/pages/arene.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). **Une troupe** (la liste : chercher par nom, ennemi ou numéro ;
+« combattues dans le jeu », « Chapitre 1 », « boss », « jamais combattues ») : ses ennemis dessinés à leur place (l'image de `sv_enemies`, sa teinte, posée par le bas comme MV), et pour
+chacun ses chiffres **sur la fiche et en jeu** — le rang les multiplie (EquilibreDesCombats, lu dans `plugins.js` : PV, ATQ, MAG ; éteint, le jeu prend la fiche), plafonnés comme YEP_CoreEngine
+(999 999 PV, 9 999 PM, 999) —, son instinct, ses balises, son butin, **ce qu'il fait et quand** (la priorité, « au tour 2 + 3n », « sous ⚡ Charge » ; une condition de PV écrite « entre 0 et 5000 % »,
+au lieu d'une part de 0 à 1, est dite « toujours vraie »), où on la combat (« Où c'est utilisé ? »), et ses liens (🔗 où il sert, 🏷 ses balises : `/plugins?ennemi=n`). **▶ Combattre** : le vrai
+jeu, l'équipe choisie au niveau dit (et le Style de Vesper), rien n'est écrit ; à la fin du combat (`BattleManager.endBattle` : victoire, fuite, défaite), le rapport de `RapportDeCombat`
+(par héros : infligés, reçus, soignés, tombé ; le plus gros coup ; les tours, les secondes) est gardé dans **`studio/arene.json`**. **📊 Simuler** : le simulateur des bancs par le panneau
+(`panneau.mesurer`, mode troupe, l'équipe entière, au niveau dit ou à celui de son rang), une tâche à la fois. **Ses combats** : les joués et les simulés (les mesures du panneau pour cette troupe,
+« avec le brouillon » s'il y en avait un), côte à côte, pour comparer avant / après un réglage. `/arene?troupe=n` ouvre une troupe. Trouvé en le faisant : l'événement « Arène » de la carte 1
+lance la troupe 830 (« ◈ Donovano, le Mana Parfait »), pas la 92 d'Ardélia (« Ardélia, la Souveraine Écarlate » le dit), et aucun événement ne lance la 92 — à JOKO. Banc : `navigateur/larene.js`
+(23 contrôles, sur une copie : les troupes, la Gelée 120 → 420 PV, ATQ 22 → 31, la DÉF qui ne bouge pas, EquilibreDesCombats éteint en contre-épreuve, ce qu'elle fait et quand, l'historique
+— un combat gardé, trois refus, une simulation —, « Simuler » qui lance une tâche, la page — la scène dessinée, le tableau, un vrai combat avec Vesper et Aël au niveau 30, sa victoire puis une
+défaite gardées —, `data/` et le vrai projet intacts).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
