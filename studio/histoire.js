@@ -273,12 +273,16 @@ function script(K, titre) {
     } else {
         sortie.blocs.push({ titre: 'La note', repliques: sansLiens(n.texte).split('\n').filter(function (l) { return l.trim() && !/^#/.test(l); }).map(function (l) { return { qui: '', texte: l }; }) });
     }
-    // des vérifications : un nom écrit de deux façons, « lac », une réplique en double
+    // des vérifications : celles du relecteur, « lac », une réplique en double
+    var Relire = require('./relire.js');
+    if (Relire.C.racine !== K.C.racine) Relire.configurer({ racine: K.C.racine });
+    var ctx = Relire.contexte();
     var toutes = []; sortie.blocs.forEach(function (b) { b.repliques.forEach(function (r) { toutes.push(r); }); });
     var vus = {};
     toutes.forEach(function (r) {
         var t = r.texte;
-        if (/\bLudwing\b|\bludwig\b/.test(t)) sortie.verifs.push({ texte: 'Un nom écrit autrement : « ' + (/\bLudwing\b/.test(t) ? 'Ludwing' : 'ludwig') + ' » (le jeu écrit ludwing, la Bible Ludwig).', ligne: t });
+        // les contrôles du relecteur (✍ Relire) : les noms, les codes, la ponctuation, l'orthographe
+        Relire.verifierTexte(t, ctx).forEach(function (k) { if (k.cat !== 'lac') sortie.verifs.push({ texte: k.quoi, ligne: t, cat: k.cat }); });
         if (/\blacs?\b/i.test(t)) sortie.verifs.push({ texte: '« lac » : la plage est au bord de la mer depuis le 2026-11-09 (sauf le rêve d\'Élise et deux phrases laissées à JOKO).', ligne: t });
         var k = t.trim().toLowerCase(); if (k.length > 25) { if (vus[k]) sortie.verifs.push({ texte: 'La même réplique deux fois.', ligne: t }); vus[k] = 1; }
     });

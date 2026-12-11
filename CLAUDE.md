@@ -515,6 +515,28 @@ une juste, une mal faite (objectif 3 sur 2, un ennemi inconnu écrit deux fois :
 ses deux moments et trois refus, les contre-épreuves (corrigée, plus d'alerte ; la carte remise, plus rien), la page, et le vrai jeu par Essayer : la quête au journal, ses
 objectifs cochés, la page 2 là, lancée elle finit la quête ; data/ et le vrai projet intacts).
 
+**✍ Le relecteur** (`/relire`, `studio/relire.js`, `studio/pages/relire.html`, 2026-12-11 ; JOKO, dans l'ordre des outils : le relecteur, avec le script). En lecture
+seule. Chaque texte que le joueur lira — messages, choix (sans leur `<si: …>`), texte qui défile, dans les cartes, les événements communs et les troupes ; descriptions,
+messages des compétences et des états, profils des héros — relu (~23 400 lignes, ~0,5 s, gardé tant que `data/`, `plugins.js` et le carnet ne changent pas). **L'orthographe ?**
+le jeu (et le carnet) sert de dictionnaire : un mot écrit une seule fois, à un accent ou une lettre doublée près d'un mot écrit souvent (« fenetre » → « fenêtre », 48 fois) ;
+un é à la fin est une conjugaison (« casses » / « cassés »), une lettre remplacée, oubliée ou échangée n'est pas cherchée (« moisson » / « poisson », « devinent » / « devient » :
+mesuré, presque que des faux — « tojours » n'est donc pas trouvé). **La ponctuation** : un petit mot répété (« le le »), deux espaces, une espace avant la virgule, un « ou une
+parenthèse jamais fermés (sur la page entière : un guillemet s'ouvre souvent dans un message et se ferme au suivant). **Les noms** : « Ludwing », « ludwig », « Cora »,
+« Kora », « Korah », « Ael », « Seiryû » (`variantes` dans `studio/relire.json` pour en ajouter). **Les codes** : `\C[n]` hors de 0-31, `\N[n]` sans héros, `\V[n]` sans
+variable, un code jamais fermé, une macro `\m[…]` que DialoguesPlus ne connaît pas, une `\bulle[n]` sans événement n sur la carte. **La fenêtre** : plus de 4 lignes dans un
+message (YEP_MessageCore jette le reste), un message vide ; la largeur, TexteQuiTient la gère déjà. **La mer** : « lac » au Village de Pêche. **Les répétitions** : une réplique
+dite mot pour mot par deux habitants (« ◆ HABITANT », « ◆ FICHE » ; une page `<Est: 29:28>` est la même personne), un constat par groupe. Les ateliers (hors de l'arbre de la
+carte de départ, « ■ ★ ✎ », « MAPnnn », « (DÉMO) », comme Les cartes) sont à part ; « ✓ C'est voulu » range un constat dans `studio/relire.json`. **Le script** (onglet 📖) :
+les textes d'un événement page par page, en page de scénario (qui parle — le `\n<Nom>` de YEP —, la narration grise en italique, les choix), avec ses constats sous les lignes,
+imprimable ; `/relire?source=carte:29:28` (ou `ce:58`, `troupe:92`) l'ouvre. **Le script du carnet** (📓 → 📖) passe maintenant par les mêmes contrôles (`Relire.verifierTexte`).
+Mesuré au 2026-12-11 — **à JOKO** : l'événement commun 58 « ju » (« reussi », « prepare », « prommis », « leger », « serieuse », « recompense », « experience », et d'autres qu'il ne
+cherche pas : « plien », « entraiment ») ; « boite » (jeck, 30:15 — « un gars qui boite » : voulu, sans doute) ; 36 groupes de répliques partagées entre habitants, presque tous au
+Marché, au BAR, au Manoir et à l'auberge (la refonte n'y est pas encore passée) ; les 4 « lac » de Sora (la lettre d'Élise, l'exception de son rêve). Banc :
+`navigateur/le_relecteur.js` (27 contrôles, sur une copie : le vrai jeu — l'événement commun 58 trouvé, de vrais mots jamais accusés —, un événement planté — une faute, « le le »,
+« Ludwing », six codes, cinq lignes, un guillemet ouvert et fermé au message suivant (rien) et un jamais fermé —, deux habitants qui se répètent et la même personne sur deux
+événements (rien), le script et deux refus, « lac », voulu / remis / refusé, les contre-épreuves corrigées puis la carte remise, la page — une sorte, le mot surligné, « C'est voulu »
+cliqué, « 📖 Script » —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
