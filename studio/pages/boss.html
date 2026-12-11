@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier de boss — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 280px 1fr; min-height: 0; }
+  .gauche { border-right: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .gauche .outils { padding: 8px; }
+  .gauche input { width: 100%; box-sizing: border-box; }
+  #troupes { flex: 1; overflow: auto; }
+  .tr { padding: 5px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; }
+  .tr:hover { background: var(--accent-doux); } .tr.choisie { background: var(--accent-doux); border-left: 3px solid var(--accent); }
+  .tr .m { font-size: 11px; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .droite { overflow: auto; padding: 14px 18px 80px; }
+  .tete { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .tete h2 { margin: 0; font-size: 20px; }
+  .frise { position: relative; border: 1px solid var(--bord); border-radius: 10px; background: var(--panneau); padding: 10px 14px 14px; margin: 8px 0 14px; }
+  .frise svg { width: 100%; display: block; }
+  .ennemi { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px; margin: 10px 0; background: var(--panneau); font-size: 13px; }
+  .ennemi h3 { margin: 0 0 6px; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ennemi canvas { width: 72px; height: 72px; object-fit: contain; background: var(--fond); border-radius: 8px; }
+  table.t { border-collapse: collapse; font-size: 12px; width: 100%; margin: 4px 0; }
+  table.t td, table.t th { border-bottom: 1px solid var(--bord); padding: 3px 6px; text-align: left; vertical-align: top; }
+  table.t th { color: var(--discret); font-weight: 600; }
+  table.t input[type=number] { width: 58px; } table.t select { font-size: 12px; }
+  .change { background: #fff4c2 !important; }
+  @media (prefers-color-scheme: dark) { .change { background: #4a4020 !important; } }
+  .puce { display: inline-block; font-size: 11px; padding: 0 6px; border: 1px solid var(--bord); border-radius: 10px; margin: 1px; background: var(--fond); }
+  .bal { font-size: 12px; margin: 2px 0; } .bal b { font-family: monospace; }
+  .page { border: 1px solid var(--bord); border-radius: 10px; padding: 6px 10px; margin: 6px 0; background: var(--panneau); font-size: 12px; }
+  .page.vide { opacity: .55; }
+  .page h4 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .page .fait div { padding: 1px 0 1px 10px; } .page .fait .transforme { font-weight: 700; color: var(--accent); }
+  .page select, .page input, table.t input, table.t select { width: auto; display: inline-block; padding: 2px 4px; }
+  .page label { white-space: nowrap; }
+  .page input[type=number], table.t input[type=number] { width: 64px; }
+  .alerte { color: #c0392b; font-size: 12px; margin: 2px 0; }
+  .barre-bas { position: fixed; bottom: 0; left: 280px; right: 0; display: flex; gap: 8px; align-items: center; padding: 8px 16px; background: var(--panneau); border-top: 1px solid var(--bord); }
+  .barre-bas.cachee { display: none; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>👑 L'atelier de boss</h1>
+  <span class="pastille" id="pastille" style="margin-left:12px"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="outils"><input id="cherche" placeholder="Troupe, boss ou numéro"></div>
+    <div id="troupes"></div>
+  </div>
+  <div class="droite" id="droite"><div class="vide">Choisis un boss à gauche : sa vie sur une frise, ses pages, ce qu'il fait et quand, ses balises.</div></div>
+</div>
+<div class="barre-bas cachee" id="barre">
+  <b id="nbChg"></b><span class="discret petit" id="detailChg" style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></span>
+  <button id="btnDefaire">Défaire le brouillon</button><button id="btnEnregistrer" class="primaire">💾 Enregistrer</button>
+</div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, L = [], T = null, choisie = null, brouillon = {}, dernierLot = null, editeurOuvert = false;
+var Q = new URLSearchParams(location.search);
+var PORTEES = ['combat', 'tour', 'moment'];
+var COULEURS = { page: '#c0392b', plugin: '#8e44ad', action: '#3b6fd8' };
+function mil(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
+
+// ── la liste ──
+function liste() {
+  var b = S.vider($('troupes')), q = $('cherche').value.trim().toLowerCase();
+  L.filter(function (t) { return !q || String(t.id) === q || (t.nom + ' ' + t.ennemis.join(' ')).toLowerCase().indexOf(q) >= 0; }).forEach(function (t) {
+    b.appendChild(S.h('div', { classe: 'tr' + (t.id === choisie ? ' choisie' : ''), 'data-id': t.id, onclick: function () { ouvrir(t.id); } },
+      S.h('div', {}, S.h('b', {}, t.id + ' · ' + (t.nom || '(sans nom)')), t.pages ? ' · ' + t.pages + ' p.' : ''),
+      S.h('div', { classe: 'm' }, t.ennemis.join(', '))));
+  });
+}
+$('cherche').oninput = liste;
+
+// ── le brouillon ──
+function cle(c) { return c.genre === 'action' ? 'a:' + c.ennemi + ':' + c.index + ':' + c.champ : 'p:' + c.troupe + ':' + c.index + ':' + c.champ; }
+function changer(c, v, el) {
+  var k = cle(c);
+  if (String(v) === String(c.avant)) delete brouillon[k]; else brouillon[k] = Object.assign({}, c, { apres: Number(v) });
+  if (el) el.classList.toggle('change', !!brouillon[k]);
+  barre();
+}
+function barre() {
+  var l = Object.keys(brouillon).map(function (k) { return brouillon[k]; });
+  $('barre').classList.toggle('cachee', !l.length);
+  $('nbChg').textContent = l.length + ' changement' + (l.length > 1 ? 's' : '');
+  $('detailChg').textContent = l.map(function (c) { return c.libelle + ' ' + c.avantTexte + ' → ' + c.texte(c.apres); }).join(' · ');
+}
+$('btnDefaire').onclick = function () { brouillon = {}; barre(); ouvrir(choisie); };
+$('btnEnregistrer').onclick = function () {
+  var l = Object.keys(brouillon).map(function (k) { var c = brouillon[k]; return { genre: c.genre, ennemi: c.ennemi, troupe: c.troupe, index: c.index, champ: c.champ, avant: c.avant, apres: c.apres }; });
+  S.api('/api/boss/ecrire', { changements: l, motif: '👑 ' + (T ? T.nom.trim() : '') + ' : ' + l.length + ' changement(s)' }).then(function (r) {
+    brouillon = {}; dernierLot = r.lot || null; barre();
+    S.toast(r.ecrit ? 'Enregistré (lot ' + r.lot + '). L\'arène l\'essaie tel quel.' : 'Rien n\'a changé.');
+    ouvrir(choisie);
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+
+// ── la frise : 100 % à gauche, 0 % à droite ──
+function frise(T) {
+  var W = 1000, lignes = [];
+  function x(pv) { return 30 + (100 - pv) / 100 * (W - 60); }
+  // chaque étiquette prend une rangée où elle ne chevauche personne
+  T.marques.forEach(function (m) {
+    var tag = (m.sorte === 'page' ? '📄 ' : m.sorte === 'plugin' ? '🧩 ' : '★ ') + m.nom + (m.alerte ? ' ⚠' : '') + (m.transforme ? ' 🔁' : '');
+    m._l1 = m.pv + ' % · ' + tag; m._l2 = String(m.texte).slice(0, 48);
+    var larg = Math.min(330, Math.max(m._l1.length * 7, m._l2.length * 6.2)) + 10, X = x(m.pv);
+    m._fin = X + larg > W - 10; var a = m._fin ? X - larg : X, b = m._fin ? X : X + larg;
+    for (var r = 0; ; r++) { lignes[r] = lignes[r] || []; if (!lignes[r].some(function (o) { return a < o[1] && b > o[0]; })) { lignes[r].push([a, b]); m._r = r; break; } }
+  });
+  var hMax = Math.max(1, lignes.length);
+  var H = 60 + hMax * 34, NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('id', 'svgFrise');
+  function el(t, a, txt) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; }
+  var grad = el('defs', {}); grad.innerHTML = '<linearGradient id="gv"><stop offset="0" stop-color="#2e9e5b"/><stop offset=".5" stop-color="#e0b21b"/><stop offset="1" stop-color="#c0392b"/></linearGradient>';
+  el('rect', { x: 30, y: 20, width: W - 60, height: 12, rx: 6, fill: 'url(#gv)' });
+  [100, 75, 50, 25, 0].forEach(function (p) { el('text', { x: x(p), y: 14, 'text-anchor': 'middle', 'font-size': 11, fill: 'currentColor' }, p + ' %'); });
+  T.marques.forEach(function (m) {
+    var X = x(m.pv), Y = 48 + m._r * 34, c = COULEURS[m.sorte];
+    if (m.sorte === 'action' && m.bas !== undefined) el('rect', { x: X, y: 22, width: Math.max(2, x(m.bas) - X), height: 8, fill: c, opacity: .35 });
+    el('line', { x1: X, y1: 18, x2: X, y2: Y + 4, stroke: c, 'stroke-width': 2, 'stroke-dasharray': m.sorte === 'action' ? '3 3' : '' });
+    var g = el('g', { 'data-marque': m.sorte, 'data-pv': m.pv, style: 'cursor:pointer' });
+    var tx = m._fin ? X - 4 : X + 4, ancre = m._fin ? 'end' : 'start';
+    var t1 = document.createElementNS(NS, 'text'); t1.setAttribute('x', tx); t1.setAttribute('text-anchor', ancre); t1.setAttribute('y', Y + 4); t1.setAttribute('font-size', 12); t1.setAttribute('font-weight', 700); t1.setAttribute('fill', c); t1.textContent = m._l1; g.appendChild(t1);
+    var t2 = document.createElementNS(NS, 'text'); t2.setAttribute('x', tx); t2.setAttribute('text-anchor', ancre); t2.setAttribute('y', Y + 18); t2.setAttribute('font-size', 11); t2.setAttribute('fill', 'currentColor'); t2.setAttribute('opacity', .75); t2.textContent = m._l2; g.appendChild(t2);
+    g.onclick = function () { var cible = m.sorte === 'page' ? document.querySelector('[data-page="' + (m.page - 1) + '"]') : document.querySelector('[data-ennemi="' + m.ennemi + '"]'); if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  });
+  var d = S.h('div', { classe: 'frise' }, S.h('div', { classe: 'petit discret' }, 'Sa vie, de ses PV pleins (à gauche) à 0 % : ', S.h('span', { style: 'color:' + COULEURS.page }, '📄 une page de la troupe'), ' · ', S.h('span', { style: 'color:' + COULEURS.plugin }, '🧩 un seuil tenu par un plugin'), ' · ', S.h('span', { style: 'color:' + COULEURS.action }, '★ une action qui ne part que sous un seuil')));
+  d.appendChild(svg);
+  if (!T.marques.length) d.appendChild(S.h('div', { classe: 'petit discret' }, 'Rien ne dépend de ses PV : il est le même du début à la fin.'));
+  if (T.horsFrise.length) d.appendChild(S.h('div', { classe: 'petit discret' }, 'Hors de la frise (au tour, à un interrupteur, toujours) : page ' + T.horsFrise.join(', ') + '.'));
+  return d;
+}
+
+// ── une page de la troupe ──
+function champNombre(c, valeur, attrs) {
+  var i = S.h('input', Object.assign({ type: 'number', valeur: valeur }, attrs || {}));
+  var k = cle(c); if (brouillon[k]) { i.value = c.versAffiche ? c.versAffiche(brouillon[k].apres) : brouillon[k].apres; i.classList.add('change'); }
+  i.oninput = function () { if (i.value === '') return; changer(c, c.versValeur ? c.versValeur(i.value) : i.value, i); };
+  return i;
+}
+function page(p) {
+  var c = p.conditions, d = S.h('div', { classe: 'page' + (p.vide ? ' vide' : ''), 'data-page': p.index });
+  var h = S.h('h4', {}, 'Page ' + p.numero, S.h('span', { classe: 'discret' }, p.quand.length ? p.quand.join(' · ') : (p.aucune ? 'sans condition' : '')));
+  d.appendChild(h);
+  var reglages = S.h('div', { classe: 'petit', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:2px 0' });
+  var sel = S.h('select', { 'data-champ': 'portee' });
+  PORTEES.forEach(function (n, i) { var o = S.h('option', { value: i }, 'portée : ' + n); if (i === p.portee) o.selected = true; sel.appendChild(o); });
+  var kp = { genre: 'page', troupe: T.id, index: p.index, champ: 'portee', avant: p.portee, libelle: 'page ' + p.numero + ' portée', avantTexte: PORTEES[p.portee], texte: function (v) { return PORTEES[v]; } };
+  if (brouillon[cle(kp)]) { sel.value = brouillon[cle(kp)].apres; sel.classList.add('change'); }
+  sel.onchange = function () { changer(kp, sel.value, sel); };
+  reglages.appendChild(sel);
+  if (c.enemyValid) reglages.appendChild(S.h('label', {}, 'PV de l\'ennemi ≤ ', champNombre({ genre: 'page', troupe: T.id, index: p.index, champ: 'pv', avant: c.enemyHp, libelle: 'page ' + p.numero + ' PV', avantTexte: c.enemyHp + ' %', texte: function (v) { return v + ' %'; } }, c.enemyHp, { min: 0, max: 100, 'data-champ': 'pv' }), ' %'));
+  if (c.turnValid) {
+    reglages.appendChild(S.h('label', {}, 'tour ', champNombre({ genre: 'page', troupe: T.id, index: p.index, champ: 'tourA', avant: c.turnA, libelle: 'page ' + p.numero + ' tour', avantTexte: c.turnA, texte: String }, c.turnA, { min: 0, 'data-champ': 'tourA' }),
+      ' + ', champNombre({ genre: 'page', troupe: T.id, index: p.index, champ: 'tourB', avant: c.turnB, libelle: 'page ' + p.numero + ' tous les', avantTexte: c.turnB, texte: String }, c.turnB, { min: 0, 'data-champ': 'tourB' }), ' × n'));
+  }
+  d.appendChild(reglages);
+  var f = S.h('div', { classe: 'fait' });
+  p.fait.forEach(function (x) { f.appendChild(S.h('div', { classe: x.k }, x.t)); });
+  if (!p.fait.length) f.appendChild(S.h('div', { classe: 'discret' }, p.vide ? '(vide)' : '(rien que l\'atelier sache lire)'));
+  d.appendChild(f);
+  p.alertes.forEach(function (a) { d.appendChild(S.h('div', { classe: 'alerte' }, '⚠ ' + a)); });
+  return d;
+}
+
+// ── un ennemi ──
+function ennemi(e) {
+  var d = S.h('div', { classe: 'ennemi', 'data-ennemi': e.id });
+  var cv = S.h('canvas', { width: 144, height: 144 });
+  if (e.image) { var im = new Image(); im.onload = function () { var g = cv.getContext('2d'), k = Math.min(144 / im.width, 144 / im.height); if (e.teinte) g.filter = 'hue-rotate(' + e.teinte + 'deg)'; g.drawImage(im, (144 - im.width * k) / 2, (144 - im.height * k) / 2, im.width * k, im.height * k); }; im.src = '/jeu/img/' + e.dossier + '/' + encodeURIComponent(e.image) + '.png'; }
+  d.appendChild(S.h('h3', {}, cv, S.h('div', {}, S.h('div', {}, e.nom, ' ', S.h('span', { classe: 'discret petit' }, 'ennemi n° ' + e.id + (e.rang ? ' · ' + e.rang : '') + (e.transformePar ? ' · il arrive par la page ' + e.transformePar : ''))),
+    S.h('div', { classe: 'petit' }, mil(e.pvJeu) + ' PV en jeu' + (e.pvJeu !== e.pvFiche ? ' (' + mil(e.pvFiche) + ' sur la fiche)' : ''))),
+    S.h('span', { style: 'margin-left:auto' }), S.h('a', { href: '/plugins?ennemi=' + e.id, classe: 'petit' }, '🏷 ses balises'), S.h('a', { href: '/references?genre=ennemi&id=' + e.id, classe: 'petit' }, '🔗 où il sert')));
+  e.seuils.forEach(function (s) { d.appendChild(S.h('div', { classe: 'petit', style: 'color:' + COULEURS.plugin }, '🧩 ' + (s.continu ? '' : s.pv + ' % · ') + s.nom + ' (' + s.par + ')')); });
+  var tb = S.h('table', { classe: 't' }, S.h('tr', {}, S.h('th', {}, 'Priorité'), S.h('th', {}, 'Compétence'), S.h('th', {}, 'Quand'), S.h('th', {}, 'Seuil')));
+  e.actions.forEach(function (a) {
+    var pr = champNombre({ genre: 'action', ennemi: e.id, index: a.index, champ: 'priorite', avant: a.priorite, libelle: e.nom.trim() + ' · ' + a.nom + ' priorité', avantTexte: a.priorite, texte: String }, a.priorite, { min: 1, max: 9, 'data-champ': 'priorite' });
+    var seuil = '';
+    if (a.type === 2 || a.type === 3) {
+      function k(ch, v) { return { genre: 'action', ennemi: e.id, index: a.index, champ: ch, avant: v, libelle: e.nom.trim() + ' · ' + a.nom + (ch === 'p1' ? ' de' : ' à'), avantTexte: Math.round(v * 100) + ' %', texte: function (x) { return Math.round(x * 100) + ' %'; }, versValeur: function (x) { return Number(x) / 100; }, versAffiche: function (x) { return Math.round(x * 100); } }; }
+      seuil = S.h('span', {}, (a.type === 2 ? 'PV' : 'PM') + ' de ', champNombre(k('p1', a.p1), Math.round(a.p1 * 100), { min: 0, max: 100, 'data-champ': 'p1' }), ' à ', champNombre(k('p2', a.p2), Math.round(a.p2 * 100), { min: 0, max: 100, 'data-champ': 'p2' }), ' %');
+    }
+    tb.appendChild(S.h('tr', { 'data-action': a.index }, S.h('td', {}, pr), S.h('td', { title: a.description }, a.nom, S.h('span', { classe: 'discret' }, ' #' + a.id)), S.h('td', {}, a.quand), S.h('td', {}, seuil)));
+  });
+  d.appendChild(S.h('div', { classe: 'petit discret' }, 'Ce qu\'il fait : à chaque action, MV garde les actions dont la condition tient et tire parmi celles dont la priorité est à 2 près de la plus haute (YEP peut la remplacer par sa doctrine).'));
+  d.appendChild(tb);
+  if (e.balises.length) {
+    var bl = S.h('div', {}, S.h('b', { classe: 'petit' }, 'Ses balises'));
+    e.balises.forEach(function (b) { bl.appendChild(S.h('div', { classe: 'bal' }, S.h('b', {}, '<' + b.cle + (b.valeur ? ': ' + b.valeur : '') + '>'), ' ', S.h('span', { classe: 'discret' }, b.desc || (b.plugins.length ? 'lue par ' + b.plugins.join(', ') : 'lue par aucun plugin allumé')))); });
+    d.appendChild(bl);
+  }
+  return d;
+}
+
+function ouvrir(id) {
+  choisie = id; liste(); history.replaceState(null, '', '/boss?troupe=' + id);
+  return S.api('/api/boss/troupe?id=' + id).then(function (t) {
+    T = t; var b = S.vider($('droite'));
+    b.appendChild(S.h('div', { classe: 'tete' }, S.h('h2', {}, '👑 ' + t.nom), S.h('span', { classe: 'discret' }, 'troupe n° ' + t.id),
+      S.h('a', { href: '/arene?troupe=' + t.id, classe: 'bouton primaire', id: 'essayer', style: 'margin-left:auto' }, '⚔ L\'essayer dans l\'arène'),
+      S.h('button', { id: 'btnAnnuler', onclick: annulerDernier, style: dernierLot ? '' : 'display:none' }, '↶ Annuler le dernier enregistrement')));
+    b.appendChild(frise(t));
+    b.appendChild(S.h('h3', {}, 'Les pages de sa troupe'));
+    t.pages.forEach(function (p) { b.appendChild(page(p)); });
+    b.appendChild(S.h('h3', {}, 'Lui, et ce qu\'il fait'));
+    t.ennemis.forEach(function (e) { b.appendChild(ennemi(e)); });
+    b.appendChild(S.h('div', { classe: 'petit discret' }, 'Ici : la priorité et les seuils des actions, le seuil, la portée et le tour des pages. Le reste (ce que fait une page, ses compétences, ses balises) : dans RPG Maker, le panneau des plugins ou la base.'));
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function annulerDernier() {
+  if (!dernierLot) return;
+  S.api('/api/panneau/annuler', { lot: dernierLot }).then(function () { S.toast('Lot ' + dernierLot + ' annulé.'); dernierLot = null; ouvrir(choisie); }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'boss', troupe: choisie, nom: T && T.nom }, 'Une demande sur ce boss'); };
+
+S.api('/api/boss').then(function (l) { L = l; liste(); var q = Q.get('troupe'); if (q) ouvrir(Number(q)); });
+</script>
+</body>
+</html>
