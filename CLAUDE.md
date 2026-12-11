@@ -551,6 +551,26 @@ dans la boutique du BAR et dans celle de Margot. Banc : `navigateur/le_butin.js`
 deux fois, une arme et une armure que personne ne porte, une fiche vide —, « achat seulement », un don, un butin vers une fiche vide, l'objet et deux refus, les contre-épreuves, la
 page — les articles, « ≈ 17 » combats de bandit, un article cliqué, les signes —, le vrai projet intact).
 
+**📈 La courbe de difficulté** (`/courbe`, `studio/courbe.js`, `studio/pages/courbe.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule pour le jeu. Les
+combats du jeu (ceux du butin : un événement qui lance une troupe, les rencontres d'une carte) dans l'ordre où le joueur les croise : **l'étape** = le nombre de passages
+(« Transférer le joueur ») entre sa carte et **le départ** — la page le laisse choisir (la carte de départ du jeu est la 1, la Plaine et son arène ; l'histoire commence à la
+Caverne de Pierre, 28) et « 📌 Garder » le range dans **`studio/courbe.json`** ; un combat lancé par un événement commun prend la place des cartes qui l'appellent (même par un
+autre événement commun). Pour chacun : son rang (le plus haut de ses ennemis), **les PV de toute la troupe en jeu**, la plus forte ATQ et MAG (le rang les multiplie, les plafonds
+de YEP : le calcul de l'arène), l'XP et l'or, **le niveau de l'équipe** avant → après s'il partait d'un niveau choisi (1 par défaut) et faisait chaque combat une fois, dans
+l'ordre (la courbe d'expérience de MV, celle de chaque classe), le niveau où le simulateur le teste (D 6, C 20, B 36, A 52, S 70), et sa dernière simulation (les mesures du
+panneau). Le graphe : les PV (échelle log), un point par combat coloré par son rang, les étapes, le niveau de l'équipe en pointillés ; un point cliqué choisit sa ligne. **Les
+signes** : un **mur** (plus de `mur` = 3 fois les PV du plus fort combat des étapes d'avant ; alerte sauf pour un boss), un combat **sans place** (rien qu'on atteigne ne le lance ;
+« un plugin peut » pour un événement commun), un combat **perdu** au niveau de son rang (moins d'une victoire sur deux, sans brouillon). « 📊 Simuler l'étape » / « Simuler la
+courbe » : le simulateur par le panneau, chaque combat au niveau de son rang (40 au plus). **Le plan** : une troupe qu'aucun événement ne lance encore, « 📝 prévue » sur une
+carte du jeu — dans `studio/courbe.json`, jamais dans `data/` : la courbe la compte, puis JOKO la pose dans RPG Maker (les cartes sont à lui) ; refusés : une troupe ou une
+carte inconnue, un atelier. `/courbe?depart=28&niveau=1&troupe=n`. Mesuré au 2026-12-11 — **à JOKO** : depuis la Caverne de Pierre, **aucun combat sur le chemin** (la Caverne, le
+Marécage 49, la Forêt, la Ville, le Marché, le Village de Pêche n'ont ni « Traitement du combat » ni rencontres ; les 39 troupes du Chapitre 1 ne sont sur aucune carte, c'était
+déjà dit) ; depuis la Plaine, ses 11 boss à l'étape 0 ; 22 combats sans place (les rencontres des héros 201-205, que DebutMarques appelle ; le Gaster, les bandits de
+l'événement commun 56, ceux de « ju » 58, que rien n'appelle sur une carte du jeu ; le bandit du Marécage 32 et de cartes hors du chemin). Banc : `navigateur/la_courbe.js` (27
+contrôles, sur une copie : le vrai jeu depuis les deux départs, trois combats plantés sur le chemin de la Caverne — une mare au Marécage, l'événement commun 58 appelé dans la
+Forêt, ses trois combats à l'étape 2, les Âmes Errantes dans la Ville, un mur ×12,9 —, l'XP refaite à la main, une mesure perdue puis gagnée, le plan et quatre refus, garder le
+départ, les contre-épreuves, simuler, la page — le mur en rouge, un point cliqué, prévoir par la page ; le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

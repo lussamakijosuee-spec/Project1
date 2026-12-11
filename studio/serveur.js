@@ -37,7 +37,7 @@ var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
-var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js') };
+var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js') };
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
