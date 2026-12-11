@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le relecteur — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .onglets { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--bord); }
+  .onglets button { border-radius: 8px 8px 0 0; border-bottom: 0; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vue { flex: 1; overflow: auto; padding: 12px 18px 60px; min-height: 0; }
+  .filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .cat { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--bord); cursor: pointer; background: var(--panneau); }
+  .cat.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .k { border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: var(--fond); max-width: 1100px; font-size: 13px; }
+  .k.alerte { border-left: 4px solid #c0392b; } .k.info { border-left: 4px solid var(--bord); } .k.voulu { opacity: .55; }
+  .k .quoi { font-weight: 600; }
+  .k .texte { font-family: monospace; font-size: 12px; white-space: pre-wrap; margin: 3px 0; color: var(--discret); }
+  .k .texte mark { background: #f6d55c; color: #000; border-radius: 3px; }
+  .k .bas { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .k .bas .ou { flex: 1; min-width: 300px; }
+  .script { max-width: 760px; font-family: "Courier New", monospace; font-size: 14px; background: var(--panneau); border: 1px solid var(--bord); border-radius: 8px; padding: 18px 26px; }
+  .script h3 { text-align: center; text-transform: uppercase; letter-spacing: .1em; font-size: 13px; margin: 18px 0 8px; color: var(--discret); }
+  .script .qui { text-align: center; font-weight: bold; margin-top: 10px; text-transform: uppercase; }
+  .script .dit { margin: 2px 60px; white-space: pre-wrap; }
+  .script .geste { margin: 6px 40px; font-style: italic; color: var(--discret); }
+  .script .choix { margin: 2px 80px; color: var(--accent); }
+  .script .note { margin: 2px 60px; font-family: system-ui, sans-serif; font-size: 12px; color: #c0392b; }
+  .script .note.info { color: #b0742a; }
+  .aide { font-size: 12px; color: var(--discret); max-width: 900px; }
+  @media print { header, .onglets, .filtres, #entreeScript, .aide { display: none !important; } body { overflow: visible; height: auto; } .vue { overflow: visible; } .script { border: none; } }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>✍ Le relecteur</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <span style="margin-left:auto"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="onglets" id="onglets"><button data-vue="constats" class="actif">✍ À relire</button><button data-vue="script">📖 Le script</button></div>
+<div class="vue" id="vue-constats">
+  <p class="aide">Chaque texte que le joueur lira — les messages, les choix, le texte qui défile, les descriptions et les messages de la base — relu. L'orthographe : un mot écrit une seule fois dans tout le jeu, à un accent ou une lettre doublée près d'un mot écrit souvent (le jeu et ton carnet servent de dictionnaire). Rien n'est écrit dans le jeu : corrige dans RPG Maker (le chemin est donné), ou range un constat avec « ✓ C'est voulu ».</p>
+  <div class="filtres">
+    <span id="cats"></span>
+    <input type="search" id="cherche" placeholder="Chercher (texte, carte, événement…)" style="width:280px">
+    <label><input type="checkbox" id="fAteliers"> ateliers ✎</label>
+    <label><input type="checkbox" id="fVoulus"> voulus</label>
+  </div>
+  <div id="liste"></div>
+</div>
+<div class="vue" id="vue-script" hidden>
+  <div class="filtres" id="entreeScript">
+    <input id="source" placeholder="carte:29:28 · ce:58 · troupe:92" style="width:240px">
+    <button id="btnLire">Lire</button>
+    <button onclick="window.print()">🖨 Imprimer / PDF</button>
+    <span class="discret petit">Les textes d'un événement, page par page, en page de scénario, avec ce qui accroche.</span>
+  </div>
+  <div id="script"></div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, R = null, catChoisie = '', Q = new URLSearchParams(location.search);
+
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.dataset.vue === v); });
+  $('vue-constats').hidden = v !== 'constats'; $('vue-script').hidden = v !== 'script';
+}
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.dataset.vue); }; });
+
+function lien(k) {
+  if (k.carte) return '/cartes?carte=' + k.carte + '&ev=' + k.ev;
+  if (k.ce) return '/references?genre=evenement&id=' + k.ce;
+  if (k.troupe) return '/arene?troupe=' + k.troupe;
+  var G = { Skills: 'competence', Items: 'objet', Weapons: 'arme', Armors: 'armure', States: 'etat', Actors: 'heros' };
+  if (k.base && G[k.base]) return '/references?genre=' + G[k.base] + '&id=' + k.fiche;
+  return '';
+}
+function marquer(texte, mot) {
+  var d = S.h('div', { classe: 'texte' });
+  var i = mot ? texte.indexOf(mot) : -1;
+  if (i < 0) { d.textContent = texte; return d; }
+  d.appendChild(document.createTextNode(texte.slice(0, i))); d.appendChild(S.h('mark', {}, mot)); d.appendChild(document.createTextNode(texte.slice(i + mot.length)));
+  return d;
+}
+function cats() {
+  var b = S.vider($('cats'));
+  b.appendChild(S.h('span', { classe: 'cat' + (!catChoisie ? ' actif' : ''), onclick: function () { catChoisie = ''; cats(); liste(); } }, 'Tout · ' + (R.compte.alertes + R.compte.infos)));
+  Object.keys(R.categories).forEach(function (c) {
+    var n = R.compte.parCat[c] || 0; if (!n) return;
+    b.appendChild(S.h('span', { classe: 'cat' + (catChoisie === c ? ' actif' : ''), 'data-cat': c, onclick: function () { catChoisie = c; cats(); liste(); } }, R.categories[c] + ' · ' + n));
+  });
+}
+function liste() {
+  var t = $('cherche').value.trim().toLowerCase(), at = $('fAteliers').checked, vo = $('fVoulus').checked;
+  var l = R.constats.filter(function (k) {
+    if (k.atelier && !at) return false;
+    if (k.voulu && !vo) return false;
+    if (catChoisie && k.cat !== catChoisie) return false;
+    return !t || (k.quoi + ' ' + k.texte + ' ' + k.ou).toLowerCase().indexOf(t) >= 0;
+  });
+  l.sort(function (a, b) { return (b.alerte ? 1 : 0) - (a.alerte ? 1 : 0); });
+  var b = S.vider($('liste'));
+  if (!l.length) b.appendChild(S.h('p', { classe: 'discret' }, 'Rien à relire ici.'));
+  l.slice(0, 400).forEach(function (k) {
+    var url = lien(k), src = /^(carte|ce|troupe):/.test(k.source) ? k.source : '';
+    b.appendChild(S.h('div', { classe: 'k ' + (k.alerte ? 'alerte' : 'info') + (k.voulu ? ' voulu' : ''), 'data-id': k.id, 'data-cat': k.cat },
+      S.h('div', { classe: 'quoi' }, (k.alerte ? '⚠ ' : '') + R.categories[k.cat] + ' — ' + k.quoi),
+      marquer(k.texte, k.mot),
+      S.h('div', { classe: 'bas' },
+        S.h('span', { classe: 'ou discret' }, url ? S.h('a', { href: url, target: '_blank' }, k.ou) : k.ou, k.atelier ? ' · atelier ✎' : '', k.voulu ? ' · voulu le ' + k.voulu : ''),
+        src ? S.h('button', { classe: 'petit', onclick: function () { $('source').value = src; vue('script'); lireScript(src); } }, '📖 Script') : '',
+        S.h('button', { classe: 'petit voulu-b', onclick: function () { voulu(k); } }, k.voulu ? '↺ À relire' : '✓ C\'est voulu'))));
+  });
+  if (l.length > 400) b.appendChild(S.h('p', { classe: 'discret' }, '… et ' + (l.length - 400) + ' autres : cherche ou choisis une sorte.'));
+}
+function voulu(k) {
+  S.api('/api/relire/voulu', { id: k.id, voulu: !k.voulu, texte: k.quoi }).then(function () { return charger(); }).then(function () { S.toast(k.voulu ? 'Remis à relire.' : 'Rangé : c\'est voulu.'); }).catch(function (e) { S.toast(e.message, true); });
+}
+
+function lireScript(src) {
+  history.replaceState(null, '', '/relire?source=' + encodeURIComponent(src));
+  S.api('/api/relire/script?source=' + encodeURIComponent(src)).then(function (s) {
+    var b = S.vider($('script'));
+    var sc = S.h('div', { classe: 'script', id: 'feuille' }, S.h('h3', { style: 'font-size:16px;color:inherit' }, s.titre));
+    s.pages.forEach(function (p) {
+      if (p.titre) sc.appendChild(S.h('h3', {}, p.titre));
+      p.repliques.forEach(function (r) {
+        if (r.genre === 'choix') { sc.appendChild(S.h('div', { classe: 'choix' }, '▸ ' + r.lignes.join(' '))); }
+        else {
+          var tout = r.lignes.join('\n'), nom = /\\n<([^>]+)>/.exec(tout), qui = nom ? nom[1] : r.qui;
+          var dit = tout.replace(/\\n<[^>]*>/g, '').replace(/\\P\[1\]/g, '(le joueur)').replace(/\\N\[(\d+)\]/g, '(héros $1)').replace(/\\[A-Za-z]+\[[^\]]*\]/g, '').replace(/\\[{}.|!><^]/g, '').trim();
+          if (r.genre === 'defile' || (!nom && /^\\C\[8\]/.test(tout))) sc.appendChild(S.h('div', { classe: 'geste' }, dit));
+          else { if (qui) sc.appendChild(S.h('div', { classe: 'qui' }, qui)); sc.appendChild(S.h('div', { classe: 'dit' }, dit)); }
+        }
+        r.constats.forEach(function (k) { sc.appendChild(S.h('div', { classe: 'note' + (k.alerte ? '' : ' info'), 'data-cat': k.cat }, (k.alerte ? '⚠ ' : '✎ ') + k.quoi)); });
+      });
+    });
+    b.appendChild(sc);
+  }).catch(function (e) { S.vider($('script')).appendChild(S.h('p', { classe: 'discret' }, e.message)); });
+}
+$('btnLire').onclick = function () { lireScript($('source').value.trim()); };
+$('source').addEventListener('keydown', function (e) { if (e.key === 'Enter') lireScript($('source').value.trim()); });
+['cherche', 'fAteliers', 'fVoulus'].forEach(function (k) { $(k).addEventListener('input', liste); });
+$('btnDemander').onclick = function () { S.demander({ outil: 'relire', categorie: catChoisie, recherche: $('cherche').value }, 'Le relecteur'); };
+
+function charger() {
+  return S.api('/api/relire').then(function (r) {
+    R = r;
+    $('infos').textContent = r.compte.lignes + ' lignes relues · ' + r.compte.alertes + ' alerte(s) · ' + r.compte.infos + ' à regarder · ' + r.compte.voulus + ' voulu(s)';
+    cats(); liste();
+  });
+}
+charger().then(function () {
+  if (Q.get('cat')) { catChoisie = Q.get('cat'); cats(); liste(); }
+  if (Q.get('source')) { $('source').value = Q.get('source'); vue('script'); lireScript(Q.get('source')); }
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

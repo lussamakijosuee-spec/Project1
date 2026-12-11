@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le fil de l'histoire — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 1fr 440px; min-height: 0; }
+  .gauche { display: flex; flex-direction: column; min-height: 0; }
+  .onglets { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--bord); }
+  .onglets button { border-radius: 8px 8px 0 0; border-bottom: 0; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vue { flex: 1; overflow: auto; padding: 12px 16px 40px; min-height: 0; }
+  .droite { border-left: 1px solid var(--bord); overflow: auto; padding: 12px 16px 60px; background: var(--panneau); font-size: 13px; }
+  svg#graphe { display: block; }
+  svg .n rect { fill: var(--panneau); stroke: var(--bord); stroke-width: 1.5; rx: 7; cursor: pointer; }
+  svg .n:hover rect { stroke: var(--accent); }
+  svg .n.choisi rect { stroke: var(--accent); stroke-width: 3; fill: var(--accent-doux); }
+  svg .n.avant rect { stroke: #d8873b; stroke-width: 2.5; }
+  svg .n.apres rect { stroke: #2e9e5b; stroke-width: 2.5; }
+  svg .n text { font-size: 12px; fill: var(--texte); pointer-events: none; }
+  svg .n text.p { font-size: 10px; fill: var(--discret); }
+  svg path.a { fill: none; stroke: var(--discret); stroke-width: 1.4; opacity: .55; }
+  svg path.a.vive { stroke: var(--accent); opacity: 1; stroke-width: 2.2; }
+  svg text.col { font-size: 11px; fill: var(--discret); font-weight: 600; }
+  .bloc { border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: var(--fond); }
+  .bloc .ou { font-size: 12px; } .bloc .t { font-style: italic; color: var(--discret); font-size: 12px; margin: 2px 0; }
+  .puce { display: inline-block; font-size: 11px; padding: 0 7px; border: 1px solid var(--bord); border-radius: 10px; margin: 1px; background: var(--panneau); cursor: pointer; }
+  .puce:hover { border-color: var(--accent); }
+  .puce.vert { border-color: #2e9e5b; } .puce.rouge { border-color: #c0392b; }
+  h2 { font-size: 16px; margin: 4px 0 8px; } h3 { font-size: 13px; margin: 12px 0 4px; }
+  .trou { padding: 4px 8px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; }
+  .trou:hover { background: var(--accent-doux); }
+  .colonnes3 { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 14px; }
+  .aide { font-size: 12px; color: var(--discret); max-width: 900px; margin: 0 0 8px; }
+  .boutons { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🧵 Le fil de l'histoire</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <input id="cherche" placeholder="Interrupteur (27) ou variable (v889>=2)" style="margin-left:auto; width:260px">
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="onglets" id="onglets"><button data-vue="fil" class="actif">🧵 Le fil</button><button data-vue="trous">⚠ Les trous</button></div>
+    <div class="vue" id="vue-fil">
+      <p class="aide">Chaque rond est un interrupteur (ou un seuil de variable) que les événements posent et attendent. Une flèche A → B : une page qui attend A pose B (ou le pose dans un « Si A »). De gauche à droite, l'ordre où l'histoire les allume. Un clic : qui le pose, qui l'attend, ce qu'il faut d'abord, et l'essayer à ce moment-là.</p>
+      <div id="graphe-boite"></div>
+    </div>
+    <div class="vue" id="vue-trous" hidden>
+      <p class="aide">Lu dans les événements seulement : un plugin qui allume ou lit un interrupteur dans un réglage (« Où c'est utilisé ? ») l'enlève d'ici. Un trou n'est pas forcément une erreur — un interrupteur allumé à la main, un atelier « ✎ ».</p>
+      <div class="colonnes3">
+        <div><h3>Attendus, jamais posés</h3><div class="discret petit">Une page attend qu'il soit allumé, aucun événement ne l'allume : elle ne se montre jamais.</div><div id="jamaisPose"></div></div>
+        <div><h3>Posés, jamais attendus</h3><div class="discret petit">Allumé, mais aucune page ni aucun « Si » ne le regarde.</div><div id="jamaisAttendu"></div></div>
+        <div><h3>Boucles</h3><div class="discret petit">A attend B, B attend A : on ne peut y entrer qu'en allumant l'un à la main.</div><div id="boucles"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="droite" id="detail"><p class="discret">Choisis un interrupteur dans le fil, dans les trous, ou tape son numéro en haut.</p></div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, G = null, choisi = null, Q = new URLSearchParams(location.search);
+var NS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs) { var e = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(typeof arguments[i] === 'string' ? document.createTextNode(arguments[i]) : arguments[i]); return e; }
+function court(t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.dataset.vue === v); });
+  $('vue-fil').hidden = v !== 'fil'; $('vue-trous').hidden = v !== 'trous';
+}
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.dataset.vue); }; });
+
+var POS = {};
+function dessiner() {
+  var boite = S.vider($('graphe-boite'));
+  if (!G.noeuds.length) { boite.appendChild(S.h('p', { classe: 'discret' }, 'Aucun interrupteur n\'est à la fois posé et attendu par des événements.')); return; }
+  var L = 230, H = 44, X0 = 20, Y0 = 34, maxH = 0;
+  POS = {};
+  G.etapes.forEach(function (ids, e) {
+    ids.slice().sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); }).forEach(function (id, i) { POS[id] = { x: X0 + e * L, y: Y0 + i * H }; maxH = Math.max(maxH, i + 1); });
+  });
+  var w = X0 * 2 + G.etapes.length * L, h = Y0 + maxH * H + 20;
+  var svg = sv('svg', { id: 'graphe', width: w, height: h, viewBox: '0 0 ' + w + ' ' + h });
+  G.etapes.forEach(function (ids, e) { svg.appendChild(sv('text', { class: 'col', x: X0 + e * L, y: 18 }, e === 0 ? 'Au départ' : 'Étape ' + e)); });
+  var lies = choisi ? lienDe(choisi) : null;
+  G.aretes.forEach(function (a) {
+    var p = POS[a.de], q = POS[a.vers]; if (!p || !q) return;
+    var x1 = p.x + 190, y1 = p.y + 15, x2 = q.x, y2 = q.y + 15, dx = Math.max(30, Math.abs(x2 - x1) / 2);
+    var vive = choisi && (a.de === choisi || a.vers === choisi);
+    svg.appendChild(sv('path', { class: 'a' + (vive ? ' vive' : ''), d: 'M' + x1 + ',' + y1 + ' C' + (x1 + dx) + ',' + y1 + ' ' + (x2 - dx) + ',' + y2 + ' ' + x2 + ',' + y2, 'marker-end': 'url(#pointe)' }));
+  });
+  svg.insertBefore(sv('defs', {}, sv('marker', { id: 'pointe', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { d: 'M0,0 L10,5 L0,10 z', fill: 'currentColor' }))), svg.firstChild);
+  G.noeuds.forEach(function (n) {
+    var p = POS[n.id]; if (!p) return;
+    var cl = 'n' + (n.id === choisi ? ' choisi' : lies && lies.avant[n.id] ? ' avant' : lies && lies.apres[n.id] ? ' apres' : '');
+    var g = sv('g', { class: cl, 'data-id': n.id, transform: 'translate(' + p.x + ',' + p.y + ')' },
+      sv('rect', { width: 190, height: 32 }),
+      sv('text', { x: 8, y: 14 }, court(n.nom, 30)),
+      sv('text', { class: 'p', x: 8, y: 27 }, 'posé ' + n.pose + ' · attendu ' + n.attendu + (n.si ? ' · si ' + n.si : '')));
+    g.addEventListener('click', function () { ouvrir(n.id); });
+    svg.appendChild(g);
+  });
+  boite.appendChild(svg);
+}
+function lienDe(id) {
+  var av = {}, ap = {};
+  G.aretes.forEach(function (a) { if (a.vers === id) av[a.de] = 1; if (a.de === id) ap[a.vers] = 1; });
+  return { avant: av, apres: ap };
+}
+
+function trous() {
+  function liste(el, l, signe) {
+    var b = S.vider($(el));
+    if (!l.length) b.appendChild(S.h('div', { classe: 'discret petit', style: 'padding:6px' }, 'Aucun.'));
+    l.forEach(function (n) { b.appendChild(S.h('div', { classe: 'trou', 'data-id': n.id, onclick: function () { ouvrir(n.id); } }, n.nom, ' ', S.h('span', { classe: 'discret petit' }, signe(n)))); });
+  }
+  liste('jamaisPose', G.trous.jamaisPose, function (n) { return '· ' + n.attendu + ' page(s) l\'attendent'; });
+  liste('jamaisAttendu', G.trous.jamaisAttendu, function (n) { return '· posé ' + n.pose + ' fois'; });
+  liste('boucles', G.trous.boucles, function () { return ''; });
+}
+
+function puce(id, nom, cl) { return S.h('span', { classe: 'puce ' + (cl || ''), title: nom, onclick: function () { ouvrir(id); } }, court(nom || id, 34)); }
+function lienCarte(p) {
+  if (p.carte) return S.h('a', { href: '/cartes?carte=' + p.carte + '&ev=' + p.ev, target: '_blank' }, p.ou);
+  if (p.ce) return S.h('a', { href: '/references?genre=evenement&id=' + p.ce, target: '_blank' }, p.ou);
+  return S.h('span', {}, p.ou);
+}
+function blocPage(p, quoi) {
+  var D = S.h('div', { classe: 'bloc' }, S.h('div', { classe: 'ou' }, lienCarte(p)));
+  if (p.texte) D.appendChild(S.h('div', { classe: 't' }, '« ' + court(p.texte, 140) + ' »'));
+  var lignes = S.h('div', {});
+  if (quoi !== 'besoins' && p.besoins.length) lignes.appendChild(S.h('div', { classe: 'petit' }, 'il faut : ', p.besoins.map(function (b) { return puce(b, nomDe(b)); })));
+  if (p.allume.length) lignes.appendChild(S.h('div', { classe: 'petit' }, 'allume : ', p.allume.map(function (s) { return puce('s' + s, nomDe('s' + s), 'vert'); })));
+  if (p.eteint.length) lignes.appendChild(S.h('div', { classe: 'petit' }, 'éteint : ', p.eteint.map(function (s) { return puce('s' + s, nomDe('s' + s), 'rouge'); })));
+  if (p.soi) lignes.appendChild(S.h('div', { classe: 'petit discret' }, 'interrupteur local ' + p.soi));
+  if (p.combat) lignes.appendChild(S.h('div', { classe: 'petit' }, '⚔ ', S.h('a', { href: '/arene?troupe=' + p.combat, target: '_blank' }, 'troupe ' + p.combat)));
+  if (p.va) lignes.appendChild(S.h('div', { classe: 'petit' }, '➜ ', S.h('a', { href: '/cartes?carte=' + p.va.carte, target: '_blank' }, 'carte ' + p.va.carte)));
+  D.appendChild(lignes);
+  return D;
+}
+var NOMS = {};
+function nomDe(id) { return NOMS[id] || id; }
+function lienEssai(m) {
+  var sw = Object.keys(m.interrupteurs), va = Object.keys(m.variables).map(function (k) { return k + ':' + m.variables[k]; });
+  var q = []; if (m.carte) q.push('carte=' + m.carte, 'x=' + m.x, 'y=' + m.y); if (sw.length) q.push('sw=' + sw.join(',')); if (va.length) q.push('var=' + va.join(','));
+  return '/essayer' + (q.length ? '?' + q.join('&') : '');
+}
+
+function ouvrir(id) {
+  choisi = id; history.replaceState(null, '', '/fil?id=' + encodeURIComponent(id));
+  if (G) dessiner();
+  var b = S.vider($('detail')); b.appendChild(S.h('p', { classe: 'discret' }, '…'));
+  S.api('/api/fil/noeud?id=' + encodeURIComponent(id)).then(function (d) {
+    NOMS[d.id] = d.nom;
+    d.avant.forEach(function (a) { NOMS[a.id] = a.nom; });
+    b = S.vider($('detail'));
+    var mS = /^s(\d+)$/.exec(d.id), mV = /^v(\d+)>=/.exec(d.id);
+    b.appendChild(S.h('h2', {}, d.nom));
+    b.appendChild(S.h('div', { classe: 'petit' }, S.h('a', { href: '/references?genre=' + (mS ? 'interrupteur&id=' + mS[1] : 'variable&id=' + mV[1]), target: '_blank' }, '🔗 Où c\'est utilisé ?')));
+    var essais = S.h('div', { classe: 'boutons' });
+    essais.appendChild(S.h('a', { classe: 'bouton', id: 'essaiAvant', href: lienEssai(d.avantMoment), target: '_blank', title: 'Ce qu\'il faut d\'abord allumé, devant la page qui le pose' + (d.avantMoment.ou ? ' (' + d.avantMoment.ou + ')' : '') }, '🧪 Juste avant'));
+    essais.appendChild(S.h('a', { classe: 'bouton', id: 'essaiApres', href: lienEssai(d.moment), target: '_blank', title: 'Lui aussi allumé, devant une page qui l\'attend' + (d.moment.ou ? ' (' + d.moment.ou + ')' : '') }, '🧪 Juste après'));
+    b.appendChild(essais);
+    b.appendChild(S.h('h3', {}, 'Il faut d\'abord (' + d.avant.length + ')'));
+    b.appendChild(d.avant.length ? S.h('div', {}, d.avant.map(function (a) { return puce(a.id, a.nom); })) : S.h('div', { classe: 'discret petit' }, 'Rien : la page qui le pose ne demande rien d\'autre.'));
+    b.appendChild(S.h('h3', {}, 'Qui le pose (' + d.poseurs.length + ')'));
+    if (!d.poseurs.length) b.appendChild(S.h('div', { classe: 'discret petit' }, mS ? 'Aucun événement ne l\'allume (un plugin, ou personne).' : 'Aucun événement ne la met à ce seuil.'));
+    d.poseurs.forEach(function (p) { var x = blocPage(p); if (p.parCE) x.appendChild(S.h('div', { classe: 'petit discret' }, 'par l\'événement commun ' + p.parCE)); if (!p.sur) x.appendChild(S.h('div', { classe: 'petit discret' }, 'peut-être (une opération, pas une valeur)')); b.appendChild(x); });
+    b.appendChild(S.h('h3', {}, 'Qui l\'attend (' + d.attend.length + ')'));
+    if (!d.attend.length) b.appendChild(S.h('div', { classe: 'discret petit' }, 'Aucune page n\'a cette condition.'));
+    d.attend.forEach(function (p) { b.appendChild(blocPage(p)); });
+    if (d.si.length) { b.appendChild(S.h('h3', {}, 'Un « Si » le regarde (' + d.si.length + ')')); d.si.slice(0, 30).forEach(function (p) { b.appendChild(blocPage(p)); }); }
+    if (d.eteint.length) { b.appendChild(S.h('h3', {}, 'Qui l\'éteint (' + d.eteint.length + ')')); d.eteint.forEach(function (p) { b.appendChild(blocPage(p)); }); }
+  }).catch(function (e) { S.vider($('detail')).appendChild(S.h('p', { classe: 'erreur' }, e.message)); });
+}
+
+$('cherche').onkeydown = function (ev) {
+  if (ev.key !== 'Enter') return;
+  var t = this.value.trim().replace(/\s+/g, '');
+  if (/^\d+$/.test(t)) t = 's' + t;
+  if (/^v\d+$/.test(t)) t = t + '>=1';
+  ouvrir(t);
+};
+$('btnDemander').onclick = function () { S.demander({ outil: 'fil', interrupteur: choisi }, 'Le fil de l\'histoire' + (choisi ? ' : ' + nomDe(choisi) : '')); };
+
+S.api('/api/fil').then(function (g) {
+  G = g; g.noeuds.concat(g.trous.jamaisPose, g.trous.jamaisAttendu).forEach(function (n) { NOMS[n.id] = n.nom; });
+  $('infos').textContent = g.total.pages + ' pages lues · ' + g.noeuds.length + ' dans le fil · ' + g.aretes.length + ' liens · ' + g.etapes.length + ' étape(s) · trous : ' + g.trous.jamaisPose.length + ' / ' + g.trous.jamaisAttendu.length + ' / ' + g.trous.boucles.length;
+  dessiner(); trous();
+  if (Q.get('vue') === 'trous') vue('trous');
+  if (Q.get('id')) ouvrir(Q.get('id'));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

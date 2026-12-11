@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le butin et les boutiques — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .onglets { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--bord); align-items: flex-end; }
+  .onglets button { border-radius: 8px 8px 0 0; border-bottom: 0; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .onglets .reglage { margin-left: auto; font-size: 12px; padding-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+  .vue { flex: 1; overflow: auto; padding: 12px 18px 60px; min-height: 0; }
+  .aide { font-size: 12px; color: var(--discret); max-width: 900px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  .bt { border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; background: var(--fond); }
+  .bt h3 { margin: 0 0 2px; font-size: 14px; } .bt .ou { font-size: 11px; color: var(--discret); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+  th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--bord); }
+  th { color: var(--discret); font-weight: 600; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.lien { cursor: pointer; } tr.lien:hover { background: var(--accent-doux); }
+  .badge { font-size: 10px; border: 1px solid var(--bord); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+  .signe { padding: 5px 10px; border-radius: 6px; margin: 4px 0; max-width: 1000px; font-size: 13px; }
+  .signe.alerte { background: rgba(192,57,43,.12); border-left: 3px solid #c0392b; } .signe.info { background: var(--panneau); border-left: 3px solid var(--bord); }
+  .fiche { max-width: 900px; } .fiche h2 { margin: 4px 0; }
+  .res { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .res span { cursor: pointer; border: 1px solid var(--bord); border-radius: 12px; padding: 2px 10px; font-size: 12px; background: var(--panneau); }
+  .res span:hover { border-color: var(--accent); }
+  h3.s { font-size: 13px; margin: 14px 0 4px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>💰 Le butin et les boutiques</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <span style="margin-left:auto"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="onglets" id="onglets">
+  <button data-vue="boutiques" class="actif">🏪 Boutiques</button><button data-vue="combats">💀 Combats</button><button data-vue="objet">🔎 Un objet</button><button data-vue="signes">⚠ Signes</button>
+  <span class="reglage">Un combat de référence : <select id="reference"></select><label><input type="checkbox" id="fAteliers"> ateliers ✎</label></span>
+</div>
+<div class="vue" id="vue-boutiques">
+  <p class="aide">Chaque « Ouvrir la boutique » de tes événements : ce qu'elle vend, le prix (celui de la fiche, ou ✎ un prix écrit dans la commande), ce que le joueur en tire en revendant (la moitié de la fiche, comme RPG Maker ; « — » si la boutique n'achète pas), et combien de fois le combat de référence il faut gagner pour se l'offrir.</p>
+  <div class="grille" id="boutiques"></div>
+</div>
+<div class="vue" id="vue-combats" hidden>
+  <p class="aide">Les combats du jeu (« Traitement du combat » d'un événement, ou les rencontres d'une carte) : l'or et l'expérience de leurs ennemis (la fiche ; l'équilibre des combats ne les change pas) et ce qu'ils laissent tomber.</p>
+  <table id="tCombats"><thead><tr><th>Troupe</th><th class="n">Or</th><th class="n">Exp.</th><th>Butin</th><th>Où</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="vue" id="vue-objet" hidden>
+  <input type="search" id="cherche" placeholder="Un objet, une arme, une armure (nom ou numéro)" style="width:360px">
+  <div class="res" id="resultats"></div>
+  <div class="fiche" id="fiche"><p class="discret">D'où vient un objet : où l'acheter, qui le laisse tomber, quel événement le donne, ce qu'il se revend.</p></div>
+</div>
+<div class="vue" id="vue-signes" hidden><div id="signes"></div></div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, R = null, Q = new URLSearchParams(location.search), NOMS = { objet: 'Objet', arme: 'Arme', armure: 'Armure' };
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.dataset.vue === v); });
+  ['boutiques', 'combats', 'objet', 'signes'].forEach(function (k) { $('vue-' + k).hidden = k !== v; });
+}
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.dataset.vue); }; });
+function lien(x) {
+  var u = x.carte ? '/cartes?carte=' + x.carte + '&ev=' + (x.ev || '') : x.ce ? '/references?genre=evenement&id=' + x.ce : x.troupe ? '/arene?troupe=' + x.troupe : '';
+  return u ? S.h('a', { href: u, target: '_blank' }, x.ou) : S.h('span', {}, x.ou || '');
+}
+function nb(n) { return n === null || n === undefined ? '—' : Number(n).toLocaleString('fr-FR'); }
+function orRef() { var id = Number($('reference').value), c = R.combats.filter(function (x) { return x.id === id; })[0]; return c ? c.or : R.medianeOr; }
+
+function boutiques() {
+  var b = S.vider($('boutiques')), at = $('fAteliers').checked, ref = orRef();
+  R.boutiques.filter(function (x) { return at || !x.atelier; }).forEach(function (x) {
+    var t = S.h('tbody');
+    x.articles.forEach(function (a) {
+      t.appendChild(S.h('tr', { classe: 'lien', 'data-genre': a.genre, 'data-id': a.id, onclick: function () { ouvrirObjet(a.genre, a.id); } },
+        S.h('td', {}, a.nom || '(fiche vide n° ' + a.id + ')', S.h('span', { classe: 'badge' }, NOMS[a.genre])),
+        S.h('td', { classe: 'n' }, nb(a.prix) + (a.specifie ? ' ✎' : '')),
+        S.h('td', { classe: 'n' }, nb(a.vente)),
+        S.h('td', { classe: 'n combats' }, ref > 0 ? '≈ ' + Math.ceil(a.prix / ref) : '—')));
+    });
+    b.appendChild(S.h('div', { classe: 'bt', 'data-ou': x.ou },
+      S.h('h3', {}, (x.nom || 'Boutique') + (x.achatSeul ? ' · achat seulement' : '') + (x.atelier ? ' · atelier ✎' : '')),
+      S.h('div', { classe: 'ou' }, lien(x), x.ligne ? ', ligne ' + x.ligne : ''),
+      S.h('table', {}, S.h('thead', {}, S.h('tr', {}, S.h('th', {}, 'Article'), S.h('th', { classe: 'n' }, 'Prix'), S.h('th', { classe: 'n' }, 'Revente'), S.h('th', { classe: 'n' }, 'Combats'))), t)));
+  });
+}
+function combats() {
+  var t = S.vider(document.querySelector('#tCombats tbody')), at = $('fAteliers').checked;
+  R.combats.filter(function (c) { return at || !c.atelier; }).sort(function (a, b) { return a.or - b.or; }).forEach(function (c) {
+    t.appendChild(S.h('tr', { 'data-id': c.id },
+      S.h('td', {}, S.h('a', { href: '/arene?troupe=' + c.id, target: '_blank' }, c.id + ' · ' + (c.nom || '')), c.boss ? S.h('span', { classe: 'badge' }, 'boss') : ''),
+      S.h('td', { classe: 'n' }, nb(c.or)), S.h('td', { classe: 'n' }, nb(c.xp)),
+      S.h('td', {}, c.butin.map(function (d) { return S.h('span', { classe: 'badge', style: 'cursor:pointer', onclick: function () { ouvrirObjet(d.genre, d.id); } }, (d.nom || 'fiche vide') + ' · 1/' + d.sur); })),
+      S.h('td', { classe: 'petit discret' }, c.n + ' endroit(s) : ' + c.lieux.slice(0, 2).map(function (l) { return l.ou.replace(/ → page \d+$/, ''); }).join(' ; '))));
+  });
+}
+function signes() {
+  var b = S.vider($('signes')), at = $('fAteliers').checked, l = R.signes.filter(function (s) { return at || !s.atelier; });
+  if (!l.length) b.appendChild(S.h('p', { classe: 'discret' }, 'Rien ne cloche.'));
+  l.forEach(function (s) { b.appendChild(S.h('div', { classe: 'signe ' + (s.alerte ? 'alerte' : 'info'), 'data-cle': s.cle }, (s.alerte ? '⚠ ' : 'ℹ ') + s.quoi + ' — ', lien(s))); });
+}
+function ouvrirObjet(genre, id) {
+  vue('objet'); history.replaceState(null, '', '/butin?genre=' + genre + '&id=' + id);
+  S.api('/api/butin/objet?genre=' + genre + '&id=' + id).then(function (o) {
+    var f = S.vider($('fiche'));
+    f.appendChild(S.h('h2', { id: 'nomObjet' }, o.nom, S.h('span', { classe: 'badge' }, NOMS[o.genre] + ' n° ' + o.id)));
+    f.appendChild(S.h('div', { classe: 'discret' }, o.description));
+    f.appendChild(S.h('div', {}, 'Prix de la fiche : ' + nb(o.prix) + ' ' + o.monnaie + ' · se revend ' + nb(o.vente) + ' ' + o.monnaie + (o.porteurs ? ' · portée par : ' + (o.porteurs.length ? o.porteurs.join(', ') : 'personne dans l\'équipe') : '')));
+    function section(titre, l, ligne) { f.appendChild(S.h('h3', { classe: 's' }, titre + ' (' + l.length + ')')); if (!l.length) f.appendChild(S.h('div', { classe: 'discret petit' }, 'nulle part')); l.forEach(function (x) { f.appendChild(S.h('div', { classe: 'petit' + (x.atelier ? ' discret' : '') }, ligne(x))); }); }
+    section('🏪 À acheter', o.achats, function (x) { return S.h('span', {}, nb(x.prix) + ' ' + o.monnaie + (x.specifie ? ' ✎' : '') + ' — ', lien(x), x.atelier ? ' (atelier)' : ''); });
+    section('💀 Laissé par', o.butin, function (x) { return S.h('span', {}, x.nomEnnemi + ', 1 fois sur ' + x.sur + ' — troupe ', S.h('a', { href: '/arene?troupe=' + x.troupe, target: '_blank' }, x.troupe + ' · ' + x.nomTroupe)); });
+    section('🎁 Donné par un événement', o.dons, function (x) { return S.h('span', {}, (x.nombre ? '×' + x.nombre + ' — ' : ''), lien(x)); });
+    if (o.ennemisJamaisCombattus.length) section('💤 Laissé par des ennemis qu\'aucun combat du jeu ne lance', o.ennemisJamaisCombattus, function (x) { return S.h('span', {}, x.nomEnnemi + ' (n° ' + x.ennemi + '), 1 fois sur ' + x.sur); });
+    f.appendChild(S.h('p', {}, S.h('a', { href: '/references?genre=' + o.genre + '&id=' + o.id, target: '_blank' }, '🔗 Où c\'est utilisé ?')));
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+$('cherche').addEventListener('input', function () {
+  var q = this.value.trim(); if (!q) { S.vider($('resultats')); return; }
+  S.api('/api/butin/chercher?q=' + encodeURIComponent(q)).then(function (l) {
+    var b = S.vider($('resultats'));
+    l.forEach(function (x) { b.appendChild(S.h('span', { 'data-genre': x.genre, 'data-id': x.id, onclick: function () { ouvrirObjet(x.genre, x.id); } }, x.nom + ' · ' + NOMS[x.genre])); });
+  });
+});
+function tout() { boutiques(); combats(); signes(); }
+$('reference').onchange = boutiques; $('fAteliers').onchange = tout;
+$('btnDemander').onclick = function () { S.demander({ outil: 'butin', reference: $('reference').value }, 'Le butin et les boutiques'); };
+S.api('/api/butin').then(function (r) {
+  R = r;
+  $('infos').textContent = r.compte.boutiques + ' boutiques · ' + r.compte.combats + ' combats · ' + r.compte.alertes + ' alerte(s)';
+  var sel = $('reference');
+  r.combats.filter(function (c) { return !c.atelier && c.or > 0; }).sort(function (a, b) { return a.or - b.or; }).forEach(function (c) {
+    sel.appendChild(S.h('option', { value: c.id }, c.nom + ' — ' + nb(c.or) + ' ' + r.monnaie + (c.boss ? ' (boss)' : '')));
+  });
+  sel.value = String(Q.get('reference') || r.reference || '');
+  tout();
+  if (Q.get('genre') && Q.get('id')) ouvrirObjet(Q.get('genre'), Q.get('id'));
+  else if (Q.get('vue')) vue(Q.get('vue'));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

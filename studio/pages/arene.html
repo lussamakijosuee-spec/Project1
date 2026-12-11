@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'arène — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+  .gauche { border-right: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .gauche .outils { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .filtres { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filtres button { font-size: 12px; padding: 2px 8px; }
+  .filtres button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #troupes { flex: 1; overflow: auto; }
+  .tr { padding: 5px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; }
+  .tr:hover { background: var(--accent-doux); } .tr.choisie { background: var(--accent-doux); border-left: 3px solid var(--accent); }
+  .tr .m { font-size: 11px; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rang { display: inline-block; min-width: 18px; text-align: center; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 0 3px; color: #fff; background: #888; }
+  .rang.D { background: #7a8b99; } .rang.C { background: #3b8d5a; } .rang.B { background: #3b6fd8; } .rang.A { background: #9b4fd1; } .rang.S { background: #d8873b; } .rang.BOSS { background: #c0392b; }
+  .droite { overflow: auto; padding: 14px 18px 60px; }
+  .scene { position: relative; width: 100%; max-width: 816px; aspect-ratio: 816 / 624; background: linear-gradient(#1d2333, #3a3324 70%, #2a2418); border-radius: 10px; overflow: hidden; }
+  .scene canvas { width: 100%; height: 100%; display: block; }
+  .deux { display: grid; grid-template-columns: minmax(420px, 816px) minmax(300px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1300px) { .deux { grid-template-columns: 1fr; } }
+  .ennemi { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: var(--panneau); font-size: 13px; }
+  .ennemi h3 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  table.stats { border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+  table.stats td, table.stats th { border: 1px solid var(--bord); padding: 2px 6px; text-align: right; }
+  table.stats th { background: var(--fond); font-weight: 600; }
+  table.stats td.change { color: var(--accent); font-weight: 600; }
+  .actions-e { font-size: 12px; margin: 4px 0; }
+  .actions-e div { padding: 1px 0; } .actions-e .q { color: var(--discret); }
+  .puce { display: inline-block; font-size: 11px; padding: 0 6px; border: 1px solid var(--bord); border-radius: 10px; margin: 1px; background: var(--fond); }
+  fieldset { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; background: var(--panneau); }
+  legend { font-weight: 600; padding: 0 4px; }
+  .heros { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hero { display: flex; flex-direction: column; align-items: center; border: 2px solid var(--bord); border-radius: 8px; padding: 3px; cursor: pointer; font-size: 11px; width: 62px; }
+  .hero.choisi { border-color: var(--accent); background: var(--accent-doux); }
+  .hero canvas { width: 50px; height: 50px; border-radius: 6px; }
+  .ligne-f { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+  .ligne-f input[type=number] { width: 70px; }
+  .histo { font-size: 12px; border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; margin: 5px 0; background: var(--panneau); }
+  .histo.v { border-left: 4px solid #2e9e5b; } .histo.d { border-left: 4px solid #c0392b; } .histo.s { border-left: 4px solid var(--accent); }
+  .barre { height: 6px; background: var(--accent); border-radius: 3px; display: inline-block; vertical-align: middle; }
+  #modaleJeu .cadre { width: 860px; }
+  #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>⚔ L'arène</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="outils">
+      <input id="cherche" placeholder="Troupe, ennemi ou numéro">
+      <div class="filtres" id="filtres"><button data-f="tout" class="actif">Toutes</button><button data-f="jeu">Combattues dans le jeu</button><button data-f="ch1">Chapitre 1</button><button data-f="boss">Boss</button><button data-f="jamais">Jamais combattues</button></div>
+    </div>
+    <div id="troupes"></div>
+  </div>
+  <div class="droite" id="droite"><div class="vide">Choisis une troupe à gauche.</div></div>
+</div>
+
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>⚔ Combat</b><span class="discret petit" id="etatJeu" style="flex:1"></span><button id="btnRelancer">↻ Recommencer</button><button id="btnFermer">Fermer</button></div>
+  <iframe id="jeu" title="Le combat dans le jeu"></iframe>
+  <div class="petit discret">Le vrai jeu. Rien n'est écrit dans le projet ; à la fin du combat, son rapport est gardé dans l'historique de la troupe.</div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, L = [], H = null, choisie = null, P = null, F = 'tout', equipe = [1, 2, 3, 4], dernier = null;
+var Q = new URLSearchParams(location.search);
+var NOMS_P = ['PV', 'PM', 'ATQ', 'DÉF', 'MAG', 'DÉF M.', 'AGI', 'CHA'];
+function rang(r) { return r ? S.h('span', { classe: 'rang ' + r }, r === 'BOSS' ? 'boss' : r) : ''; }
+function mil(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+// ── la liste ──
+function garde(t) {
+  if (F === 'jeu' && !t.combattue) return false;
+  if (F === 'jamais' && t.combattue) return false;
+  if (F === 'ch1' && !/^Ch1\b/.test(t.nom)) return false;
+  if (F === 'boss' && !t.boss && t.rang !== 'BOSS') return false;
+  var q = $('cherche').value.trim().toLowerCase();
+  return !q || String(t.id) === q || (t.nom + ' ' + t.membres.map(function (m) { return m.nom; }).join(' ')).toLowerCase().indexOf(q) >= 0;
+}
+function liste() {
+  var b = S.vider($('troupes')), l = L.filter(garde);
+  l.slice(0, 400).forEach(function (t) {
+    b.appendChild(S.h('div', { classe: 'tr' + (t.id === choisie ? ' choisie' : ''), 'data-id': t.id, onclick: function () { ouvrir(t.id); } },
+      S.h('div', {}, rang(t.rang), ' ', S.h('b', {}, t.id + ' · ' + (t.nom || '(sans nom)')), t.combattue ? ' ⚔' : ''),
+      S.h('div', { classe: 'm' }, t.membres.map(function (m) { return m.nom; }).join(', ') || '(vide)')));
+  });
+  if (l.length > 400) b.appendChild(S.h('div', { classe: 'vide' }, '… ' + (l.length - 400) + ' de plus : cherche.'));
+  if (!l.length) b.appendChild(S.h('div', { classe: 'vide' }, 'Aucune.'));
+  $('infos').textContent = L.length + ' troupes · ' + L.filter(function (t) { return t.combattue; }).length + ' combattues dans le jeu';
+}
+[].forEach.call(document.querySelectorAll('#filtres button'), function (b) { b.onclick = function () { F = b.getAttribute('data-f'); [].forEach.call(document.querySelectorAll('#filtres button'), function (x) { x.classList.toggle('actif', x === b); }); liste(); }; });
+$('cherche').oninput = liste;
+
+// ── une troupe ──
+function image(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+function scene(cv, T) {
+  cv.width = 816; cv.height = 624; var g = cv.getContext('2d');
+  T.membres.forEach(function (m) {
+    if (!m.image) return;
+    image('/jeu/img/' + m.dossier + '/' + encodeURIComponent(m.image) + '.png').then(function (im) {
+      if (!im) return;
+      g.save(); if (m.teinte) g.filter = 'hue-rotate(' + m.teinte + 'deg)'; if (m.cache) g.globalAlpha = 0.4;
+      // comme MV : l'image posée par le bas, centrée sur (x, y)
+      g.drawImage(im, m.x - im.width / 2, m.y - im.height, im.width, im.height); g.restore();
+      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 4;
+      g.fillText(m.place + '. ' + m.nom + (m.cache ? ' (caché)' : ''), m.x, Math.min(616, m.y + 18));
+    });
+  });
+}
+function ficheEnnemi(m, T) {
+  var tete = S.h('tr', {}, S.h('th', {}, '')), fiche = S.h('tr', {}, S.h('th', {}, 'fiche')), jeu = S.h('tr', {}, S.h('th', { title: 'Ce que le jeu en fait : le rang (EquilibreDesCombats), les plafonds (YEP)' }, 'en jeu'));
+  NOMS_P.forEach(function (n, i) { tete.appendChild(S.h('th', {}, n)); fiche.appendChild(S.h('td', {}, mil(m.params[i]))); jeu.appendChild(S.h('td', { classe: m.enJeu[i] !== m.params[i] ? 'change' : '' }, mil(m.enJeu[i]))); });
+  var d = S.h('div', { classe: 'ennemi' },
+    S.h('h3', {}, rang(m.rang), m.place + '. ' + m.nom, S.h('span', { classe: 'discret petit' }, 'ennemi n° ' + m.id + (m.cache ? ' · apparaît en cours de combat' : '')),
+      S.h('a', { href: '/references?genre=ennemi&id=' + m.id, classe: 'petit', style: 'margin-left:auto' }, '🔗 où il sert'), S.h('a', { href: '/plugins?ennemi=' + m.id, classe: 'petit' }, '🏷 ses balises')),
+    S.h('table', { classe: 'stats' }, tete, fiche, jeu),
+    S.h('div', { classe: 'petit' }, (m.instinct ? '🐾 Instinct : ' + m.instinct + ' · ' : '') + 'EXP ' + mil(m.exp) + ' · ' + mil(m.or) + ' G' + (m.butin.length ? ' · butin : ' + m.butin.map(function (b) { return b.nom + ' (' + b.chance + ')'; }).join(', ') : '')));
+  var bal = m.balises.filter(function (b) { return !/^(Breathing|Breathing Speed|Rang|Instinct|Sideview|Scale Sprite)$/i.test(b.cle); });
+  if (bal.length) d.appendChild(S.h('div', {}, bal.map(function (b) { return S.h('span', { classe: 'puce' }, b.cle + (b.valeur ? ': ' + b.valeur : '')); })));
+  var ac = S.h('div', { classe: 'actions-e' }, S.h('b', {}, 'Ce qu\'il fait'));
+  m.actions.slice().sort(function (a, b) { return b.priorite - a.priorite; }).forEach(function (a) { ac.appendChild(S.h('div', { title: a.description }, '★' + a.priorite + ' ' + a.nom + ' ', S.h('span', { classe: 'q' }, '— ' + a.quand))); });
+  d.appendChild(ac);
+  return d;
+}
+function ouvrir(id) {
+  choisie = id; liste();
+  history.replaceState(null, '', '/arene?troupe=' + id);
+  return S.api('/api/arene/troupe?id=' + id).then(function (T) {
+    P = T; var b = S.vider($('droite'));
+    b.appendChild(S.h('h2', { style: 'margin:0 0 6px' }, rang((L.filter(function (t) { return t.id === id; })[0] || {}).rang), ' Troupe ' + T.id + ' · ' + (T.nom || '(sans nom)')));
+    b.appendChild(S.h('div', { classe: 'petit discret', style: 'margin-bottom:8px' }, T.membres.length + ' ennemi(s) · ' + mil(T.totaux.pv) + ' PV en tout (en jeu) · ' + mil(T.totaux.exp) + ' EXP · ' + mil(T.totaux.or) + ' G' + (T.pages ? ' · ' + T.pages + ' page(s) d\'événement' : '') + (T.equilibre ? '' : ' · EquilibreDesCombats éteint : les chiffres de la fiche')));
+    var cv = S.h('canvas', { id: 'scene' }), gauche = S.h('div', {}, S.h('div', { classe: 'scene' }, cv)), droite = S.h('div', { id: 'combat' });
+    b.appendChild(S.h('div', { classe: 'deux' }, gauche, droite));
+    scene(cv, T);
+    var ou = S.h('div', { classe: 'petit', style: 'margin:8px 0' }, S.h('b', {}, 'Où on la combat : '));
+    if (!T.lieux.length) ou.appendChild(document.createTextNode('nulle part dans le jeu (aucun « Combat » ne la lance).'));
+    T.lieux.slice(0, 12).forEach(function (l) { ou.appendChild(S.h('div', {}, '⚔ ' + l.ou)); });
+    gauche.appendChild(ou);
+    T.membres.forEach(function (m) { if (m.params) gauche.appendChild(ficheEnnemi(m, T)); });
+    panneauCombat(droite);
+    return historique();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+
+// ── combattre ──
+function panneauCombat(b) {
+  var hs = S.h('div', { classe: 'heros' });
+  (H.heros || []).forEach(function (a) {
+    var cv = S.h('canvas', { width: 144, height: 144 });
+    var d = S.h('div', { classe: 'hero' + (equipe.indexOf(a.id) >= 0 ? ' choisi' : ''), 'data-id': a.id, onclick: function () { var i = equipe.indexOf(a.id); if (i >= 0) equipe.splice(i, 1); else equipe.push(a.id); d.classList.toggle('choisi', i < 0); } }, cv, S.h('span', {}, a.nom.trim()));
+    if (a.visage) image('/jeu/img/faces/' + encodeURIComponent(a.visage) + '.png').then(function (im) { if (im) cv.getContext('2d').drawImage(im, (a.iVisage % 4) * 144, Math.floor(a.iVisage / 4) * 144, 144, 144, 0, 0, 144, 144); });
+    hs.appendChild(d);
+  });
+  var niv = S.h('input', { type: 'number', id: 'niveau', min: 1, max: 99, valeur: Number(localStorage.getItem('arene.niveau')) || 70 });
+  var style = S.h('select', { id: 'style' }, S.h('option', { valeur: '' }, 'son Style du moment'), S.h('option', { valeur: 'lame' }, '⚔ Lame'), S.h('option', { valeur: 'sang' }, '🩸 Sang'), S.h('option', { valeur: 'garde' }, '🛡 Garde'));
+  b.appendChild(S.h('fieldset', {}, S.h('legend', {}, 'Combattre dans le vrai jeu'), hs,
+    S.h('div', { classe: 'ligne-f' }, 'Niveau', niv, 'Vesper', style),
+    S.h('div', { classe: 'ligne-f' }, S.h('button', { classe: 'principal', id: 'btnCombattre', onclick: function () { combattre(); } }, '▶ Combattre'), S.h('span', { classe: 'petit discret' }, 'Tu joues ; le rapport du combat est gardé.'))));
+  var nb = S.h('input', { type: 'number', id: 'nbSim', min: 1, max: 20, valeur: 3 });
+  b.appendChild(S.h('fieldset', {}, S.h('legend', {}, 'Simuler'), S.h('div', { classe: 'petit discret' }, 'Le simulateur des bancs : l\'équipe entière, au niveau dit (vide : celui de son rang), joue seule. Une tâche à la fois, bridée.'),
+    S.h('div', { classe: 'ligne-f' }, nb, 'combats', S.h('button', { id: 'btnSimuler', onclick: function () { simuler(); } }, '📊 Simuler')), S.h('div', { id: 'tache' })));
+  b.appendChild(S.h('h3', {}, 'Ses combats'));
+  b.appendChild(S.h('div', { id: 'historique' }));
+}
+function attendreQue(f, ms) { return new Promise(function (ok, ko) { var t0 = Date.now(); (function v() { var r = false; try { r = f(); } catch (e) { } if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })(); }); }
+var Arene = window.Arene = { W: null, fini: null };
+function combattre() {
+  if (!equipe.length) return S.toast('Choisis au moins un héros.', true);
+  var troupe = P.id, niveau = Math.max(1, Math.min(99, Number($('niveau').value) || 1)), style = $('style').value, eq = equipe.slice(), f = $('jeu'), W, t0;
+  localStorage.setItem('arene.niveau', niveau);
+  dernier = combattre; Arene.fini = null; Arene.W = null;
+  $('modaleJeu').className = 'modale ouverte'; $('etatJeu').textContent = 'Le jeu démarre…';
+  f.src = '/jeu/index.html?arene=' + Date.now();
+  attendreQue(function () { W = f.contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000).then(function () {
+    Arene.W = W;
+    W.DataManager.setupNewGame();
+    W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+    W.$gameParty._actors.slice().forEach(function (id) { W.$gameParty.removeActor(id); });
+    eq.forEach(function (id) { W.$gameParty.addActor(id); });
+    W.$gamePlayer.reserveTransfer(W.$dataSystem.startMapId, W.$dataSystem.startX, W.$dataSystem.startY, 2, 0);
+    W.SceneManager.goto(W.Scene_Map);
+    return attendreQue(function () { var s = W.SceneManager._scene; return s && s.constructor === W.Scene_Map && s.isActive() && !W.SceneManager.isSceneChanging(); }, 30000);
+  }).then(function () {
+    // changeLevel ne redescend pas (un plugin retient le niveau) : comme le simulateur des bancs
+    W.$gameParty.members().forEach(function (a) { a._level = niveau; a._exp[a._classId] = a.expForLevel(niveau); a.initSkills(); a.refresh(); a.recoverAll(); });
+    if (style && W.PacteDeSang && W.PacteDeSang.changerStyle && eq.indexOf(1) >= 0) { try { W.PacteDeSang.changerStyle(style === 'sang' ? 'saignee' : style); } catch (e) { } }
+    var fin = W.BattleManager.endBattle;
+    W.BattleManager.endBattle = function (result) {
+      try {
+        if (W.RapportDeCombat && W.RapportDeCombat.clore) W.RapportDeCombat.clore();
+        var c = W.RapportDeCombat && W.RapportDeCombat.chiffres ? W.RapportDeCombat.chiffres() : null;
+        var r = { troupe: troupe, niveau: niveau, equipe: eq, victoire: result === 0, fuite: result === 1, tours: W.$gameTroop.turnCount(), secondes: Math.round((Date.now() - t0) / 1000),
+          heros: c ? c.ordre.map(function (id) { return c.heros[id]; }) : [], coup: c ? c.coup : null };
+        Arene.fini = r;
+        S.api('/api/arene/combat', r).then(function (x) { $('etatJeu').textContent = (r.victoire ? '🏆 Victoire' : r.fuite ? '🏃 Fuite' : '💀 Défaite') + ' en ' + r.tours + ' tour(s) · gardé dans l\'historique.'; historique(); });
+      } catch (e) { $('etatJeu').textContent = e.message; }
+      return fin.apply(this, arguments);
+    };
+    W.BattleManager.setup(troupe, true, true);
+    W.SceneManager.push(W.Scene_Battle);
+    t0 = Date.now();
+    $('etatJeu').textContent = 'Troupe ' + troupe + ' (' + (P.nom || '') + '), l\'équipe au niveau ' + niveau + '. Clique dans le jeu.';
+    f.focus();
+  }).catch(function (e) { $('etatJeu').textContent = e.message; });
+}
+$('btnRelancer').onclick = function () { if (dernier) dernier(); };
+$('btnFermer').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; Arene.W = null; };
+function simuler() {
+  var niveau = $('niveau').value;
+  S.api('/api/arene/simuler', { troupe: P.id, niveau: niveau ? Number(niveau) : '', combats: Number($('nbSim').value) || 3, vesper: $('style').value }).then(function (t) {
+    S.suivreTache(t.id, $('tache'), function () { historique(); });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function historique() {
+  return S.api('/api/arene/combats?troupe=' + P.id).then(function (l) {
+    var b = S.vider($('historique'));
+    if (!l.length) { b.appendChild(S.h('div', { classe: 'vide' }, 'Aucun combat encore.')); return; }
+    l.forEach(function (c) {
+      if (c.sorte === 'joue') {
+        var tot = c.heros.reduce(function (s, h) { return s + h.inflige; }, 0) || 1;
+        var d = S.h('div', { classe: 'histo ' + (c.victoire ? 'v' : 'd') }, S.h('div', {}, S.h('b', {}, (c.victoire ? '🏆 Victoire' : c.fuite ? '🏃 Fuite' : '💀 Défaite') + ' · ' + c.tours + ' tour(s)'), ' · joué · niveau ' + c.niveau + ' · ' + c.date + (c.secondes ? ' · ' + c.secondes + ' s' : '')));
+        c.heros.forEach(function (h) { d.appendChild(S.h('div', {}, S.h('span', { classe: 'barre', style: 'width:' + Math.round(80 * h.inflige / tot) + 'px' }), ' ' + h.nom + ' : ' + mil(h.inflige) + ' infligés · ' + mil(h.recu) + ' reçus' + (h.soins ? ' · ' + mil(h.soins) + ' soignés' : '') + (h.tombe ? ' · tombé ' + h.tombe + ' fois' : ''))); });
+        if (c.coup) d.appendChild(S.h('div', { classe: 'discret' }, 'Le plus gros coup : ' + mil(c.coup.v) + ' (' + c.coup.qui + ', ' + c.coup.nom + ')'));
+        b.appendChild(d);
+      } else {
+        var d2 = S.h('div', { classe: 'histo s' }, S.h('div', {}, S.h('b', {}, '📊 ' + c.victoires + ' / ' + c.combats + ' victoires · ' + (Math.round(c.tours * 10) / 10) + ' tours'), ' · simulé · niveau ' + c.niveau + ' · ' + c.date + (c.brouillon ? ' · avec le brouillon du panneau' : '')));
+        if (c.parts && c.parts.length) d2.appendChild(S.h('div', { classe: 'discret' }, c.parts.map(function (p) { return p.nom + ' ' + Math.round(p.part * 100) + ' %'; }).join(' · ')));
+        b.appendChild(d2);
+      }
+    });
+  });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'arene', troupe: P ? P.id + ' ' + P.nom : '' }, 'Une troupe, un combat'); };
+
+Promise.all([S.api('/api/arene'), S.api('/api/essayer')]).then(function (r) {
+  L = r[0]; H = r[1]; equipe = H.equipeDeDepart.slice(); liste();
+  if (Q.get('troupe')) ouvrir(Number(Q.get('troupe')));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

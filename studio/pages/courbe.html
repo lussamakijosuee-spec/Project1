@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La courbe de difficulté — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .reglages { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 18px; border-bottom: 1px solid var(--bord); font-size: 13px; }
+  .reglages input[type=number] { width: 64px; }
+  .vue { flex: 1; overflow: auto; padding: 12px 18px 60px; min-height: 0; }
+  .aide { font-size: 12px; color: var(--discret); max-width: 980px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chips span { border: 1px solid var(--bord); border-radius: 12px; padding: 2px 10px; font-size: 12px; background: var(--panneau); }
+  #graphe { width: 100%; max-width: 1100px; height: 300px; border: 1px solid var(--bord); border-radius: 8px; background: var(--fond); display: block; }
+  #graphe .pt { cursor: pointer; } #graphe text { font-size: 10px; fill: var(--discret); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 4px; }
+  th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+  th { color: var(--discret); font-weight: 600; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.choisi { background: var(--accent-doux); } tr.prevu td:first-child { border-left: 3px dashed var(--accent); }
+  tr.mur td { background: rgba(192,57,43,.08); }
+  .etape { margin: 16px 0 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .etape h3 { margin: 0; font-size: 14px; }
+  .rang { display: inline-block; min-width: 22px; text-align: center; border-radius: 4px; color: #fff; font-size: 11px; padding: 0 3px; }
+  .badge { font-size: 10px; border: 1px solid var(--bord); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+  .signe { padding: 5px 10px; border-radius: 6px; margin: 4px 0; max-width: 1000px; font-size: 13px; }
+  .signe.alerte { background: rgba(192,57,43,.12); border-left: 3px solid #c0392b; } .signe.info { background: var(--panneau); border-left: 3px solid var(--bord); }
+  .plan { max-width: 1000px; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; margin-top: 18px; }
+  .plan .res div { display: flex; gap: 8px; align-items: center; padding: 2px 0; font-size: 12px; }
+  h2.s { font-size: 15px; margin: 22px 0 4px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📈 La courbe de difficulté</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <span style="margin-left:auto"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="reglages">
+  <label>Départ : <select id="depart"></select></label>
+  <button id="garderDepart" title="Garder ce départ dans le Studio (studio/courbe.json)">📌 Garder</button>
+  <label>L'équipe part du niveau <input type="number" id="niveau" min="1" max="99" value="1"></label>
+  <label>Un mur : × <input type="number" id="mur" min="1.5" max="20" step="0.5" value="3"> les PV d'avant</label>
+  <span style="margin-left:auto"></span>
+  <button id="simTout">📊 Simuler la courbe</button>
+</div>
+<div class="vue">
+  <p class="aide">Les combats du jeu dans l'ordre où le joueur les croise : l'<b>étape</b> est le nombre de passages (« Transférer le joueur ») entre sa carte et le départ. Les PV et la force sont ceux <b>du jeu</b> (le rang les multiplie). Le niveau, c'est celui où serait l'équipe si elle partait du niveau choisi et faisait chaque combat une fois, dans l'ordre ; « niv. du rang », celui où le simulateur le teste. 📝 : une troupe que tu as <b>prévue</b> sur une carte (rien n'est écrit dans le jeu : tu la poses ensuite dans RPG Maker).</p>
+  <div class="chips" id="chips"></div>
+  <svg id="graphe" viewBox="0 0 1100 300" preserveAspectRatio="none"></svg>
+  <div id="signes"></div>
+  <div id="etapes"></div>
+  <div class="plan">
+    <h2 class="s" style="margin-top:4px">📝 Le plan : où tu comptes mettre une troupe</h2>
+    <p class="aide">Une troupe qu'aucun événement ne lance encore (les troupes du Chapitre 1…) : choisis la carte où tu la mettras, la courbe la compte. Gardé dans le Studio, jamais dans le jeu.</p>
+    <input type="search" id="chTroupe" placeholder="Une troupe (nom, ennemi ou numéro)" style="width:340px">
+    <div class="res" id="resTroupes"></div>
+    <div id="prevus"></div>
+  </div>
+  <h2 class="s">❔ Sans place</h2>
+  <p class="aide">Lancés par rien qu'on atteigne depuis ce départ : un événement commun qu'aucune carte n'appelle (un plugin le peut), une carte hors du chemin.</p>
+  <table id="tSans"><thead><tr><th>Troupe</th><th>Rang</th><th class="n">PV en jeu</th><th>Lancé par</th></tr></thead><tbody></tbody></table>
+  <div id="tache"></div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, R = null, Q = new URLSearchParams(location.search), CHOISI = null;
+var COULEURS = { D: '#7f8c8d', C: '#27ae60', B: '#2980b9', A: '#8e44ad', S: '#d35400', BOSS: '#c0392b' };
+function nb(n) { return n === null || n === undefined ? '—' : Number(n).toLocaleString('fr-FR'); }
+function rang(r) { return r ? S.h('span', { classe: 'rang', style: 'background:' + (COULEURS[r] || '#999') }, r) : S.h('span', { classe: 'discret' }, '—'); }
+function niv(l) { if (!l) return '—'; var a = Math.min.apply(null, l), b = Math.max.apply(null, l); return a === b ? String(a) : a + '-' + b; }
+function lienCarte(id, nom) { return S.h('a', { href: '/cartes?carte=' + id, target: '_blank' }, id + ' « ' + (nom || '') + ' »'); }
+function lienTroupe(c) { return S.h('a', { href: '/arene?troupe=' + c.id, target: '_blank' }, c.id + ' · ' + (c.nom || '')); }
+function sim(c) {
+  var s = c.sims[0]; if (!s) return S.h('span', { classe: 'discret' }, '—');
+  return S.h('span', { title: 'mesure n° ' + s.n + ' · ' + s.date + (s.brouillon ? ' · avec le brouillon' : '') }, s.victoires + '/' + s.combats + ' · niv. ' + s.niveau + (s.tours ? ' · ' + String(s.tours).replace('.', ',') + ' t.' : ''));
+}
+function params() { return 'depart=' + encodeURIComponent($('depart').value) + '&niveau=' + encodeURIComponent($('niveau').value) + '&mur=' + encodeURIComponent($('mur').value); }
+function charger() {
+  return S.api('/api/courbe?' + params()).then(function (r) { R = r; dessiner(); }).catch(function (e) { S.toast(e.message, true); });
+}
+function graphe() {
+  var g = S.vider($('graphe')), W = 1100, H = 300, m = { g: 56, d: 40, h: 22, b: 26 };
+  var l = R.combats.filter(function (c) { return c.etape !== null; });
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(n, a, t) { var e = document.createElementNS(NS, n); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (t !== undefined) e.textContent = t; g.appendChild(e); return e; }
+  if (!l.length) { el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle' }, 'Aucun combat sur le chemin depuis ce départ.'); return; }
+  var max = Math.max.apply(null, l.map(function (c) { return c.pv; }).concat([10])), min = Math.max(1, Math.min.apply(null, l.map(function (c) { return c.pv || 1; })));
+  var lo = Math.floor(Math.log10(min)), hi = Math.ceil(Math.log10(max)); if (hi === lo) hi++;
+  function X(i) { return m.g + (l.length === 1 ? (W - m.g - m.d) / 2 : i * (W - m.g - m.d) / (l.length - 1)); }
+  function Y(v) { return H - m.b - (Math.log10(Math.max(1, v)) - lo) / (hi - lo) * (H - m.h - m.b); }
+  function YN(n) { return H - m.b - (n - 1) / 98 * (H - m.h - m.b); }
+  for (var p = lo; p <= hi; p++) { el('line', { x1: m.g, x2: W - m.d, y1: Y(Math.pow(10, p)), y2: Y(Math.pow(10, p)), stroke: 'currentColor', 'stroke-opacity': 0.12 }); el('text', { x: m.g - 4, y: Y(Math.pow(10, p)) + 3, 'text-anchor': 'end' }, nb(Math.pow(10, p))); }
+  el('text', { x: 4, y: 10 }, 'PV en jeu'); el('text', { x: W - 4, y: 10, 'text-anchor': 'end' }, 'niveau');
+  // les étapes
+  var debut = 0;
+  l.forEach(function (c, i) {
+    if (i === l.length - 1 || l[i + 1].etape !== c.etape) {
+      var x1 = X(debut) - 6, x2 = X(i) + 6;
+      el('rect', { x: x1, y: m.h, width: Math.max(4, x2 - x1), height: H - m.h - m.b, fill: c.etape % 2 ? 'currentColor' : 'none', 'fill-opacity': 0.04 });
+      el('text', { x: (x1 + x2) / 2, y: H - 8, 'text-anchor': 'middle' }, 'étape ' + c.etape);
+      debut = i + 1;
+    }
+  });
+  // le niveau de l'équipe (après chaque combat)
+  var d = l.map(function (c, i) { return (i ? 'L' : 'M') + X(i) + ' ' + YN(Math.max.apply(null, c.niveauApres)); }).join(' ');
+  el('path', { d: d, fill: 'none', stroke: '#16a085', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+  // le plus fort des étapes d'avant (le seuil du mur)
+  var pts = l.map(function (c, i) { return { x: X(i), y: Y(c.pv) }; });
+  el('path', { d: pts.map(function (p, i) { return (i ? 'L' : 'M') + p.x + ' ' + p.y; }).join(' '), fill: 'none', stroke: 'currentColor', 'stroke-opacity': 0.3 });
+  l.forEach(function (c, i) {
+    var t = el('circle', { class: 'pt', cx: X(i), cy: Y(c.pv), r: c.boss ? 7 : 5, fill: c.prevu ? 'none' : (COULEURS[c.rang] || '#999'), stroke: c.mur ? '#c0392b' : (COULEURS[c.rang] || '#999'), 'stroke-width': c.mur || c.prevu ? 3 : 1, 'data-id': c.id });
+    var ti = document.createElementNS(NS, 'title'); ti.textContent = c.id + ' · ' + c.nom + ' — ' + nb(c.pv) + ' PV · ' + (c.rang || 'sans rang') + ' · étape ' + c.etape + ' · niveau ' + niv(c.niveauAvant) + (c.prevu ? ' · 📝 prévu' : ''); t.appendChild(ti);
+    t.addEventListener('click', function () { choisir(c.id); });
+  });
+}
+function choisir(id) {
+  CHOISI = id;
+  [].forEach.call(document.querySelectorAll('tr[data-id]'), function (tr) { tr.classList.toggle('choisi', Number(tr.dataset.id) === id); });
+  var tr = document.querySelector('tr[data-id="' + id + '"]'); if (tr) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function etapes() {
+  var b = S.vider($('etapes'));
+  R.etapes.forEach(function (e) {
+    var l = R.combats.filter(function (c) { return c.etape === e.etape; });
+    b.appendChild(S.h('div', { classe: 'etape', 'data-etape': e.etape },
+      S.h('h3', {}, 'Étape ' + e.etape), S.h('span', { classe: 'petit' }, e.cartes.map(function (k) { return lienCarte(k.id, k.nom); }).reduce(function (a, x) { if (a.length) a.push(', '); a.push(x); return a; }, [])),
+      S.h('span', { classe: 'petit discret' }, e.combats + ' combat(s)' + (e.boss ? ' dont ' + e.boss + ' boss' : '') + (e.pvMediane !== null ? ' · PV médians (sans les boss) ' + nb(e.pvMediane) : '') + ' · XP ' + nb(e.xp) + ' · l\'équipe sort au niveau ' + niv(e.niveau)),
+      S.h('button', { classe: 'petit', onclick: function () { simuler({ etape: e.etape }); } }, '📊 Simuler l\'étape')));
+    var t = S.h('tbody');
+    l.forEach(function (c) {
+      t.appendChild(S.h('tr', { 'data-id': c.id, classe: (c.prevu ? 'prevu ' : '') + (c.mur ? 'mur' : ''), onclick: function () { choisir(c.id); } },
+        S.h('td', {}, lienTroupe(c), c.boss ? S.h('span', { classe: 'badge' }, 'boss') : '', c.auPlan ? S.h('span', { classe: 'badge', title: 'prévue au plan' }, '📝') : '', c.mur ? S.h('span', { classe: 'badge', style: 'color:#c0392b' }, 'mur ×' + String(c.mur).replace('.', ',')) : ''),
+        S.h('td', {}, rang(c.rang)),
+        S.h('td', { classe: 'petit' }, lienCarte(c.carte, c.nomCarte), S.h('span', { classe: 'discret' }, ' · ' + (c.via || ''))),
+        S.h('td', { classe: 'n' }, nb(c.pv)), S.h('td', { classe: 'n' }, nb(c.atq)), S.h('td', { classe: 'n' }, nb(c.mag)),
+        S.h('td', { classe: 'n' }, nb(c.xp)), S.h('td', { classe: 'n' }, nb(c.or)),
+        S.h('td', { classe: 'n niveau' }, niv(c.niveauAvant) + ' → ' + niv(c.niveauApres)),
+        S.h('td', { classe: 'n' }, c.niveauRang || '—'),
+        S.h('td', { classe: 'petit' }, sim(c))));
+    });
+    b.appendChild(S.h('table', {}, S.h('thead', {}, S.h('tr', {}, ['Troupe', 'Rang', 'Où', 'PV en jeu', 'ATQ', 'MAG', 'XP', 'Or', 'Niveau', 'Niv. du rang', 'Simulé'].map(function (x, i) { return S.h('th', { classe: i >= 3 && i <= 9 ? 'n' : '' }, x); }))), t));
+  });
+  if (!R.etapes.length) b.appendChild(S.h('p', { classe: 'signe info', id: 'vide' }, 'Aucun combat sur le chemin depuis « ' + R.nomDepart + ' » : aucun événement des cartes qu\'on atteigne d\'ici ne lance de combat, et aucune n\'a de rencontres. Prévois des troupes au plan, plus bas, pour voir la courbe qu\'elles feraient.'));
+}
+function signes() {
+  var b = S.vider($('signes'));
+  R.signes.filter(function (s) { return s.cle !== 'sansPlace'; }).forEach(function (s) {
+    b.appendChild(S.h('div', { classe: 'signe ' + (s.alerte ? 'alerte' : 'info'), 'data-cle': s.cle, 'data-troupe': s.troupe, onclick: function () { choisir(s.troupe); } }, (s.alerte ? '⚠ ' : 'ℹ ') + 'Étape ' + s.etape + ' · ' + s.troupe + ' « ' + s.nom + ' » : ' + s.quoi));
+  });
+}
+function sans() {
+  var t = S.vider(document.querySelector('#tSans tbody'));
+  R.combats.filter(function (c) { return c.etape === null; }).forEach(function (c) {
+    t.appendChild(S.h('tr', { 'data-id': c.id }, S.h('td', {}, lienTroupe(c), c.boss ? S.h('span', { classe: 'badge' }, 'boss') : ''), S.h('td', {}, rang(c.rang)), S.h('td', { classe: 'n' }, nb(c.pv)),
+      S.h('td', { classe: 'petit discret' }, c.lieux.slice(0, 2).map(function (l) { return l.ou; }).join(' ; ') + (c.n > 2 ? ' (+' + (c.n - 2) + ')' : ''))));
+  });
+}
+function optionsCartes(sel, valeur, vide) {
+  S.vider(sel); if (vide) sel.appendChild(S.h('option', { value: '' }, vide));
+  R.cartes.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (m) { sel.appendChild(S.h('option', { value: m.id }, m.id + ' · ' + m.nom + (m.distance === null ? ' (hors du chemin)' : ' (étape ' + m.distance + ')'))); });
+  sel.value = String(valeur || '');
+}
+function prevus() {
+  var b = S.vider($('prevus'));
+  if (!R.prevus.length) { b.appendChild(S.h('p', { classe: 'discret petit' }, 'Rien de prévu.')); return; }
+  b.appendChild(S.h('b', { classe: 'petit' }, 'Prévues :'));
+  R.prevus.forEach(function (p) {
+    var c = R.combats.filter(function (x) { return x.id === p.troupe; })[0] || { id: p.troupe, nom: '' };
+    b.appendChild(S.h('div', { classe: 'petit', 'data-prevu': p.troupe }, '📝 ', lienTroupe(c), ' → carte ' + p.carte + (c.etape === null || c.etape === undefined ? ' (hors du chemin)' : ' · étape ' + c.etape) + ' ',
+      S.h('button', { classe: 'petit', onclick: function () { prevoir(p.troupe, ''); } }, '✕ Retirer')));
+  });
+}
+function prevoir(troupe, carte) {
+  return S.api('/api/courbe/prevoir', { troupe: troupe, carte: carte }).then(function () { S.toast(carte ? 'Prévue : troupe ' + troupe + ' sur la carte ' + carte : 'Retirée du plan'); return charger(); }).then(chercherTroupes).catch(function (e) { S.toast(e.message, true); });
+}
+function chercherTroupes() {
+  var q = $('chTroupe').value.trim(), b = $('resTroupes');
+  if (!q) { S.vider(b); return; }
+  S.api('/api/courbe/troupes?q=' + encodeURIComponent(q)).then(function (l) {
+    S.vider(b);
+    l.forEach(function (x) {
+      var sel = S.h('select', {}); optionsCartes(sel, x.prevue, '— la carte —');
+      b.appendChild(S.h('div', { 'data-troupe': x.id }, rang(x.rang), S.h('span', {}, x.id + ' · ' + x.nom), x.combattue ? S.h('span', { classe: 'badge' }, 'déjà dans le jeu') : '', x.prevue ? S.h('span', { classe: 'badge' }, '📝 carte ' + x.prevue) : '',
+        sel, S.h('button', { classe: 'petit', onclick: function () { if (!sel.value) return S.toast('Choisis une carte.', true); prevoir(x.id, sel.value); } }, '📝 Prévoir')));
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function simuler(o) {
+  o = Object.assign({ depart: $('depart').value }, o || {});
+  S.api('/api/courbe/simuler', o).then(function (t) { S.toast('Simulation lancée'); S.suivreTache(t.id, $('tache'), charger); $('tache').scrollIntoView(); }).catch(function (e) { S.toast(e.message, true); });
+}
+function dessiner() {
+  $('infos').textContent = 'depuis ' + R.depart + ' « ' + R.nomDepart + ' » · ' + R.compte.places + ' combat(s) sur le chemin · ' + R.compte.sansPlace + ' sans place · ' + R.compte.alertes + ' alerte(s)';
+  if (!$('depart').options.length) optionsCartes($('depart'), R.depart);
+  $('depart').value = String(R.depart);
+  var ch = S.vider($('chips'));
+  [['Départ', R.depart + ' « ' + R.nomDepart + ' »' + (R.departGarde === R.depart ? ' 📌' : '')], ['Étapes', R.etapes.length], ['Sur le chemin', R.compte.places], ['📝 Prévues', R.compte.prevus], ['Murs', R.compte.murs], ['Sans place', R.compte.sansPlace]].forEach(function (x) { ch.appendChild(S.h('span', {}, x[0] + ' : ' + x[1])); });
+  graphe(); signes(); etapes(); sans(); prevus();
+  if (CHOISI) choisir(CHOISI);
+}
+$('depart').onchange = charger; $('niveau').onchange = charger; $('mur').onchange = charger;
+$('garderDepart').onclick = function () { S.api('/api/courbe/depart', { depart: $('depart').value }).then(function () { S.toast('Départ gardé'); charger(); }).catch(function (e) { S.toast(e.message, true); }); };
+$('simTout').onclick = function () { simuler({}); };
+var minuterie = null; $('chTroupe').addEventListener('input', function () { clearTimeout(minuterie); minuterie = setTimeout(chercherTroupes, 200); });
+$('btnDemander').onclick = function () { S.demander({ outil: 'courbe', depart: $('depart').value, niveau: $('niveau').value, troupe: CHOISI }, 'La courbe de difficulté'); };
+if (Q.get('niveau')) $('niveau').value = Q.get('niveau');
+S.api('/api/courbe' + (Q.get('depart') ? '?depart=' + encodeURIComponent(Q.get('depart')) + '&niveau=' + encodeURIComponent($('niveau').value) : '?niveau=' + encodeURIComponent($('niveau').value))).then(function (r) {
+  R = r; dessiner(); if (Q.get('troupe')) choisir(Number(Q.get('troupe')));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

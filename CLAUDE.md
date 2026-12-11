@@ -375,6 +375,244 @@ Studio, il pose exactement ce qu'il posait (vérifié : les mêmes cartes, octet
 retoucher et trois refus, l'essai sans rien écrire, poser — RPG Maker ouvert refusé, seule la carte 29 —, annuler à l'octet près, ↺, une retouche périmée, une personne neuve et trois refus, la
 vieille fiche qui lui laisse la place, la page — garder un texte, l'aperçu, Mathurin qui parle dans le vrai jeu ; le vrai projet intact).
 
+**🔗 Où c'est utilisé ?** (`/references`, `studio/references.js`, 2026-12-11 ; JOKO, sur les idées : *« Oui fais 1, 2 et 3 puis le reste »*). En lecture seule. Pour un interrupteur, une variable,
+un objet, une arme, une armure, un état, une compétence, un événement commun, une troupe, un ennemi, un héros, une classe, une carte ou une animation : chaque endroit du jeu qui s'en sert —
+les conditions des pages et les commandes des cartes (allumer, lire, donner, vendre, combattre, transférer, apprendre, poser un état… ; les déplacements, les textes `\V[n]`), les événements communs (leur
+interrupteur de déclenchement), les troupes, la base (classes, effets, butin, actions et conditions des ennemis, équipement de départ, traits), les scripts, formules (`v[n]`) et notes (une balise dont la
+clé nomme un genre : `<… Switch: 12>`), les plugins allumés (leurs réglages par leur `@type`, ou par leur nom pour un nombre — « d'après son nom » —, et leur code : `$gameSwitches.value(27)`…) — avec
+**où cliquer dans RPG Maker** (le format du médecin, `medecin.ouCorriger`). **Les signes** : « lu, jamais allumé » (rouge), « allumé, jamais lu », « allumé, jamais éteint », « écrite, jamais lue »,
+« nommé, servi nulle part », « servi, sans nom », un objet sans source (ni donné, ni vendu, ni butin, ni équipement de départ), une troupe jamais combattue, un événement commun jamais appelé (un
+événement en processus parallèle ou en démarrage automatique se lance seul) ; un plugin qui s'en sert éteint les signes d'un interrupteur ou d'une variable (« un plugin s'en sert ») ; et **les numéros
+libres** (sans nom, servis nulle part). Mesuré au 2026-12-11 : 17 700 références, lues en ~1,3 s, puis gardées tant que `data/` et `js/plugins` ne changent pas ; 37 interrupteurs « lus, jamais allumés »
+et 22 variables « lues, jamais écrites » (beaucoup sont allumés par un plugin qui ne les nomme pas dans un réglage : un signe n'est pas une certitude), 63 objets sans source, 487 troupes jamais
+combattues. `References.resume(genre)`, `detail(genre, id)`, `chercher(q)` ; l'adresse `/references?genre=interrupteur&id=27` ouvre une fiche. Banc : `navigateur/ou_cest_utilise.js` (19 contrôles, sur une
+copie : le vrai jeu — l'interrupteur 27 lu par le réglage de LaBibliothequeDAel, pas « jamais allumé » —, un interrupteur allumé, un lu, une variable écrite par script, un objet vendu, un événement
+commun parallèle plantés et trouvés à leur ligne, puis les contre-épreuves : éteint, lu, vendu, les signes partent ; un numéro libre voisin reste vide ; la page ; le vrai projet intact).
+
+**📓 Le carnet** (`/carnet`, `studio/carnet.js`, 2026-12-11 ; JOKO : *« l'histoire comme avec l'application Obsidian pour relier les histoires »*, puis *« juste un schéma qui ressemble à
+Obsidian, pas forcément compatible »*). L'histoire en notes reliées : une note = un fichier **`carnet/<titre>.md`** (un en-tête de champs entre deux `---` — `type`, `lieu`, `chapitre`, `naissance`,
+`date`, `jeu`, `alias`… —, puis le texte). `[[Titre]]` relie deux notes (`[[ludwing]]` mène à Ludwig par son `alias`) ; `[[Héros 1]]`, `[[Carte 29]]`, `[[Ennemi 21]]`, `[[Interrupteur 27]]`,
+`[[Habitant 29:53]]`… relient au jeu (son nom, son visage ou son image de combat, où il sert — `🔗` —, ses répliques — `🏘`) ; le champ `jeu:` dit ce qu'une note **est** dans le jeu (un seul rond
+dans le graphe). Chaque note : lire / écrire (taper `[[` propose les notes et le jeu, Ctrl+S), les rétroliens (qui parle d'elle), « la nomment sans lien », renommer (les liens des autres notes
+suivent), archiver (`carnet/_archive`, rien n'est effacé), une écriture d'après une version périmée refusée. Des modèles : personnage, lieu, scène, fait d'histoire, secret, fil, quête,
+organisation, chapitre, idée. **Le graphe** : chaque note, colorée par son type, ses liens, le jeu, les notes à créer (des liens vers rien), les sommaires de la Bible ; zoom, glisser, un clic
+ouvre la note, « autour de la note ouverte ». **L'import** (« 📥 ») : **la Bible** (le .docx lu sans rien installer : chaque partie Heading2 / Heading3 est une note, son type d'après sa
+grande partie, les personnes avec leur surnom, les noms connus reliés dans le texte la première fois ; un sommaire par grande partie), **les héros** (leur profil du jeu ajouté à leur note de la
+Bible, `jeu: Héros n` ; Ludwig a l'alias ludwing), **les habitants** (leur fiche OC : allure, caractère, aime, déteste, rêve, peur, secret, manie, phrase, vécu, ce qu'il sait, liens ; la même
+personne sur deux pages, une seule note) et **les cartes où ils vivent**. Une note importée garde son empreinte : retouchée, l'import ne la réécrit plus. Importé le 2026-12-11 : **311 notes**
+(155 personnages, 29 lieux, 15 organisations, 9 chapitres, 11 faits d'histoire, 45 de lore, 2 mystères, 45 sommaires) ; la Bible fait toujours foi, ces notes en sont une copie à relier. Les
+liens vers des habitants absents du jeu (Petit-Louis, Évariste, Zéphyrin…, retirés par JOKO) sont des notes à créer. `Carnet.lire / ecrire / creer / renommer / archiver / graphe / infoJeu /
+aImporter / importer / chercher`. Banc : `navigateur/le_carnet.js` (35 contrôles, sur une copie au carnet vide : l'import et sa relance, une note retouchée gardée, créer, refus, liens, alias,
+rétroliens, mentions, renommer, archiver, le jeu et un numéro introuvable, le graphe, la page — le visage dessiné, un lien, `[[` qui propose, Ctrl+S, le graphe dessiné —, le vrai projet intact).
+**L'histoire** (onglets du carnet ; `studio/histoire.js`, `studio/pages/histoire.js`, 2026-12-11 ; JOKO, sur les idées : la frise et les âges, le tableau des scènes, qui sait quoi, les
+fils ouverts, le script, l'arbre des liens, les arcs). Tout est **lu dans les notes** du carnet, et ce qui s'y change s'écrit dans les notes. **📅 La frise** : les années comptent depuis le jeu
+(0 = aujourd'hui, -20 = il y a vingt ans) ; une personne par `naissance: -50`, sinon son âge (le champ `age`, ou « 40 ans », « né il y a vingt ans » dans son texte — jamais « la Grande Chute, il
+y a douze ans ») ; un fait d'histoire (note « evenement ») par `date:` et `cles:` ; les faits connus (la Grande Chute, la révolution, la famine du roi Thibaut, la Marche, la route royale, la
+guerre) et ceux des notes sont cherchés dans les phrases : « … la Grande Chute, il y a douze ans » est un **indice**, « né il y a sept ans, après la Grande Chute » une **contrainte** ; la frise
+dit deux dates qui ne vont pas ensemble, un fait d'avant la naissance, un souvenir à moins de 5 ans, une naissance « avant / après » qui ne tient pas ; les 100 ou 40 dernières années ou tout (les
+lignées de la Bible ont des siècles). Mesuré sur le vrai carnet : 135 personnes datées, aucune alerte. **🎬 Les scènes** : une colonne par Chapitre (un par jeu) et « sans chapitre », une carte par note
+« scène » (`chapitre`, `ordre`, `etat`, ## Qui, ## Ce qui se passe) ; glisser change son Chapitre et les ordres, un clic sur l'état le fait avancer (idée → écrite → posée → essayée), « ＋ » en crée une
+à la suite. **🤫 Qui sait quoi** : une note « secret » (## Qui le sait, « depuis le Chapitre n » ; ## Qui ne doit pas le savoir ; `mots:`) ; le tableau, et **les fuites** : un habitant qui ne doit pas
+savoir et dont une **vraie réplique** (lue par `poser_les_habitants.js --json`) dit un de ces mots. **🧵 Les fils** : `seme:` et `paye:` (deux scènes), `chapitre:` ; ouvert sans `paye`, attrapé s'il paie
+à un Chapitre d'avant celui où il est semé. **👪 Les liens** : la partie ## Ses liens de chaque personnage, la famille (père, sœur, mari…) en rouge. **🌿 Les arcs** : les héros et ceux dont six notes
+parlent, leur ## Son arc (« - Chapitre 1 : … ») ; au 2026-12-11, aucun n'est écrit (35). **📖 Le script** : les répliques d'un habitant (sa fiche, partie par partie), le texte d'un événement commun
+(`jeu: Événement commun n`) ou la note, en page de scénario, imprimable ; il attrape « Ludwing » / « ludwig », « lac », une réplique en double. Routes `/api/carnet/histoire`, `/script`, `/champs`
+(refusé d'après une version périmée), `/creer-avec`. Banc : `navigateur/lhistoire.js` (36 contrôles : un carnet planté — deux dates de la Grande Chute, un enfant pas né, un autre de deux ans, une
+naissance avant la révolution qui ne tient pas, un âge qui n'en est pas un —, les scènes déplacées, une fuite de Mathurin dans ses vraies répliques, un fil payé trop tôt, la famille, un arc, le script,
+puis les contre-épreuves corrigées sans alerte, et la page : chaque vue, une scène glissée à la souris, un état cliqué ; le vrai projet intact).
+
+**🗺 Les cartes** (`/cartes`, `studio/cartes.js`, `studio/pages/cartes.html`, `studio/pages/photo.js`, 2026-12-11 ; JOKO, sur les idées pour les images et les cartes). En lecture seule pour le jeu.
+**La photo** : dessinée dans la page par **le moteur de RPG Maker lui-même** (pixi.js, pixi-tilemap, rpg_core.js du jeu, sans les plugins : son `Tilemap` peint les calques bas et haut), par morceaux de
+32 × 32 cases avec la rangée du dessus (le moteur y lit les bords des tables), réduite au-delà de 4 096 px (la carte 65 fait 256 × 256) ; la Ville en ~1,3 s ; ⚠ `animationFrame` doit être posé (sinon l'eau
+animée reste noire) ; les événements par l'image de leur 1re page, sous / au niveau / au-dessus des personnages comme dans le jeu ; « 💾 Image » l'enregistre en PNG (dans le navigateur). **Les calques** :
+sol, dessus, événements, noms, murs (comme `Game_Map.checkPassage` : rouge, un mur ; orange, un côté bloqué), régions, sorties (« ➜ Forêt »), épingles, grille ; molette et glisser. Un clic sur une case :
+sa région, son passage, ses tuiles, « 📌 Épingler ici » ; sur un événement : ses pages (conditions, image, déclencheur, ses répliques sans les codes, ses transferts — un clic ouvre la carte d'arrivée), où
+cliquer dans RPG Maker. Par carte : ses sorties et par où on y arrive (même par un événement commun). **🧭 L'atlas** : chaque « Transférer le joueur » direct en flèche, chaque carte en vignette (sa photo
+réduite, dessinée l'une après l'autre) ; en pointillés, aucune flèche n'y mène depuis la carte de départ (un plugin ou une variable peut y mener) ; sans les cartes de démonstration et d'atelier (hors de
+l'arbre de la carte de départ, ou « ■ ★ ✎ », « MAPnnn », « (DÉMO) ») ni les cartes sans passage, sauf à les cocher ; la parenté de l'éditeur en option. **🔎 Trouver** : dans toutes les cartes, le nom, la
+note, les répliques, les choix, les commandes de plugin, les scripts, les commentaires, les images ; un nombre trouve aussi les interrupteurs, les variables (conditions et commandes) et les transferts
+vers cette carte ; un clic ouvre la carte sur l'événement. **📌 Les épingles** : les notes de JOKO sur ses cartes (texte, couleur, fait), dans **`studio/epingles.json`** — rien dans `data/` ; la liste de
+toutes, par carte. **🕓 Avant / après** : les versions git de la carte (`versions.js` exporte `git`), comparées à la carte d'aujourd'hui — les cases redessinées (en rose), les événements ajoutés,
+retirés, déplacés (une flèche), changés (nom, pages, note) ; « voir l'ancienne » montre sa photo. L'adresse `/cartes?carte=29&ev=53` (ou `&x=&y=`, `?q=`) ouvre directement. Mesuré au 2026-12-11 :
+188 passages, 25 cartes du jeu reliées. Banc : `navigateur/les_cartes.js` (31 contrôles, sur une copie avec un petit dépôt git : la Ville et Mathurin, un événement planté — l'atlas et trouver le voient,
+une phrase que personne ne dit —, les épingles et trois refus, l'avant / après — une case, un ajouté, un déplacé, la version remise : rien —, la page : la photo en couleurs, Mathurin à sa place, le Sol
+décoché, **les murs comparés case par case à `Game_Map.checkPassage` du jeu**, épingler, l'avant / après, trouver, l'atlas et ses vignettes ; le vrai projet intact).
+
+**🧪 Essayer** (`/essayer`, `studio/essayer.js`, `studio/pages/essayer.html`, 2026-12-11 ; JOKO, sur les idées pour les tests : le départ d'essai et les sauvegardes).
+**Rien n'est écrit dans le jeu** (ni `data/`, ni `save/`). **Un départ** : la carte et la case (un clic sur sa photo, celle du moteur — `photo.js` ; une case dans un mur ou sur un événement
+est signalée), la direction, l'heure (MOG, la variable 200), l'équipe (les visages), un niveau pour tous (ou chacun le sien), l'or, le sac (objets, armes, armures par nom ou numéro), et **le
+moment de l'histoire** : les interrupteurs et les variables que la carte lit ou change (ses conditions de page, ses « Si », ses commandes — « lu, changé ») et n'importe quel autre par son nom ou
+son numéro. « ▶ Lancer » ouvre le vrai jeu dans une fenêtre (nouvelle partie, le début de DebutMarques sauté, l'équipe, ses niveaux et ses PV pleins, tout posé, puis le transfert) : on y est
+en ~10 s. « 💾 Garder » le range sous un nom dans **`studio/departs.json`** (le même nom, sans les majuscules, remplace ; « Reprendre », « ▶ », 🗑) ; refusés : sans nom, une case hors de la carte,
+une équipe vide ou d'inconnus, une carte qui n'existe pas ; les nombres sont bornés (niveau 1-99, ce qui n'existe pas est laissé). **Les sauvegardes** (`save/fileN.rpgsave`, celles du test de
+RPG Maker : LZString + JsonEx, lues par le serveur sans rien installer) : la carte, la case, l'équipe et ses niveaux, l'or, le temps de jeu, le sac, les interrupteurs allumés, les variables,
+l'heure ; « → Un départ » en fait un départ (à retoucher), « ▶ Ouvrir » la rouvre dans le jeu de l'essai (`extractSaveContents`, sans passer par `save/`) ; une abîmée est dite (422). Une
+sauvegarde faite dans l'essai reste dans le navigateur. Dans les cartes, « 🧪 Démarrer ici » mène au départ à cette case (`/essayer?carte=29&x=20&y=9`, ou `?depart=nom`, `?vue=sauvegardes`).
+Mesuré au 2026-12-11 : les 7 sauvegardes de `save/` datent d'avant les héros d'aujourd'hui (thylane, lou…). Banc : `navigateur/essayer.js` (31 contrôles, sur une copie avec un `save/` à elle :
+les départs, cinq refus, un départ réglé par la page et lancé — la case, l'équipe au niveau 12, l'or, le sac, l'interrupteur, la variable, 21 h —, gardé et rejoué ; une partie faite par le jeu
+lui-même posée dans `save/`, lue, changée en départ, rouverte, une abîmée, une absente, `save/` intact ; le bouton des cartes ; le vrai projet intact).
+
+**📋 Ce qui t'attend** (`/attend`, `studio/attend.js`, `studio/pages/attend.html`, 2026-12-11 ; JOKO, sur les idées : « ce qui t'attend »). Les décisions que je lui laisse, **lues
+dans ce fichier** : chaque phrase de l'introduction et des parties 7 et 8 (pas les règles 1 à 6) qui dit « à JOKO », « à lui de dire / demander », « pas fait », « pas encore », « reste à
+préciser », « à montrer d'abord » — pas « pas pris » (une idée qu'il a refusée), pas une marque dans une citation de JOKO (« … ») —, coupée autour de la marque (« (noms à JOKO), la
+suite » s'arrête à la marque ; « à JOKO : ce qui suit » garde la suite), sous l'article où elle est, avec ses liens (le plugin `X.js`, la carte n, la troupe n, l'interrupteur, la variable,
+l'événement commun, l'ennemi cités) et « 📚 l'article » (`/manuel?article=n`, le guide ouvert dessus). Quelques phrases sont des **règles**, pas des questions (« les cartes sont à JOKO »,
+« le jeton et le secret sont à JOKO »…) : à part. Ce qu'il en fait (« ✓ Réglé » avec sa réponse, « 💤 Plus tard », « ≠ Pas une question », « ↺ En attente ») va dans
+**`studio/attend.json`**, par l'empreinte de la phrase (une phrase réécrite revient ; une chose réglée dont la phrase a disparu reste dite à part, avec sa réponse) ; « 📝 Demander à Claude »
+l'envoie dans `docs/DEMANDES.md`. À côté : ce qu'il m'a demandé et qui attend (les `- [ ]` de `docs/DEMANDES.md`), les signes du jeu (« Où c'est utilisé ? » : interrupteurs lus jamais
+allumés, variables jamais écrites, objets et armes sans source, troupes jamais combattues) et du carnet (fils ouverts, fuites, dates, arcs). **Quand j'écris dans ce fichier une chose qui
+attend JOKO, je l'écris avec une de ces marques** : elle apparaît alors dans sa page. Mesuré au 2026-12-11 : 27 à trancher, 6 propositions en suspens, 8 règles. Banc :
+`navigateur/ce_qui_tattend.js` (30 contrôles, sur une copie : le vrai fichier — la Chauve-souris, « Relève-toi. », le rang de la faille à trancher, les cartes une règle, « pas pris : I4 » pas
+une chose —, un article planté et sa citation, coupé à la marque, la même phrase dans les règles : rien, réglé / plus tard / remis, trois refus, la phrase retirée, les demandes, les
+signes comme « Où c'est utilisé ? », la page — filtres, chercher, plus tard, réglé et sa réponse, les règles, l'article du guide —, le vrai projet intact).
+
+**⚔ L'arène** (`/arene`, `studio/arene.js`, `studio/pages/arene.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). **Une troupe** (la liste : chercher par nom, ennemi ou numéro ;
+« combattues dans le jeu », « Chapitre 1 », « boss », « jamais combattues ») : ses ennemis dessinés à leur place (l'image de `sv_enemies`, sa teinte, posée par le bas comme MV), et pour
+chacun ses chiffres **sur la fiche et en jeu** — le rang les multiplie (EquilibreDesCombats, lu dans `plugins.js` : PV, ATQ, MAG ; éteint, le jeu prend la fiche), plafonnés comme YEP_CoreEngine
+(999 999 PV, 9 999 PM, 999) —, son instinct, ses balises, son butin, **ce qu'il fait et quand** (la priorité, « au tour 2 + 3n », « sous ⚡ Charge » ; une condition de PV écrite « entre 0 et 5000 % »,
+au lieu d'une part de 0 à 1, est dite « toujours vraie »), où on la combat (« Où c'est utilisé ? »), et ses liens (🔗 où il sert, 🏷 ses balises : `/plugins?ennemi=n`). **▶ Combattre** : le vrai
+jeu, l'équipe choisie au niveau dit (et le Style de Vesper), rien n'est écrit ; à la fin du combat (`BattleManager.endBattle` : victoire, fuite, défaite), le rapport de `RapportDeCombat`
+(par héros : infligés, reçus, soignés, tombé ; le plus gros coup ; les tours, les secondes) est gardé dans **`studio/arene.json`**. **📊 Simuler** : le simulateur des bancs par le panneau
+(`panneau.mesurer`, mode troupe, l'équipe entière, au niveau dit ou à celui de son rang), une tâche à la fois. **Ses combats** : les joués et les simulés (les mesures du panneau pour cette troupe,
+« avec le brouillon » s'il y en avait un), côte à côte, pour comparer avant / après un réglage. `/arene?troupe=n` ouvre une troupe. Trouvé en le faisant : l'événement « Arène » de la carte 1
+lance la troupe 830 (« ◈ Donovano, le Mana Parfait »), pas la 92 d'Ardélia (« Ardélia, la Souveraine Écarlate » le dit), et aucun événement ne lance la 92 — à JOKO. Banc : `navigateur/larene.js`
+(23 contrôles, sur une copie : les troupes, la Gelée 120 → 420 PV, ATQ 22 → 31, la DÉF qui ne bouge pas, EquilibreDesCombats éteint en contre-épreuve, ce qu'elle fait et quand, l'historique
+— un combat gardé, trois refus, une simulation —, « Simuler » qui lance une tâche, la page — la scène dessinée, le tableau, un vrai combat avec Vesper et Aël au niveau 30, sa victoire puis une
+défaite gardées —, `data/` et le vrai projet intacts).
+
+**🧵 Le fil de l'histoire** (`/fil`, `studio/fil.js`, `studio/pages/fil.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. Les interrupteurs (et les seuils de
+variable, « v889>=2 ») que **les événements** allument et attendent, lus dans toutes les pages des cartes et les événements communs (une page appelée suit l'événement commun qu'elle
+appelle) : les conditions de page (interrupteurs, variable, interrupteur local, objet, héros), « Contrôle des interrupteurs », « Contrôle des variables » (une valeur, ou « peut-être »
+pour une opération), les « Si », le premier texte, le combat, le transfert. **Le fil** : une flèche A → B quand une page qui attend A pose B, ou le pose dans un « Si A » (un « Sinon »
+n'en est pas un) ; rangé en étapes (la plus longue chaîne depuis le départ), dessiné de gauche à droite. **Un nœud** : qui le pose (la page, son texte, ce qu'elle demande),
+qui l'attend, les « Si » qui le regardent, qui l'éteint, **ce qu'il faut d'abord** (en remontant par la page la moins exigeante qui le pose) ; « 🧪 Juste avant » (ce qu'il faut
+d'abord allumé, devant la page qui le pose) et « 🧪 Juste après » (lui aussi, devant une page qui l'attend) ouvrent Essayer à ce moment-là (`/essayer?carte=&x=&y=&sw=27,30&var=889:3`,
+le moment posé d'avance). **Les trous** : attendus jamais posés (la page ne se montre jamais), posés jamais attendus, les boucles ; un interrupteur qu'un plugin allume ou lit dans un
+réglage (« Où c'est utilisé ? ») n'est pas un trou. Les liens mènent aux cartes (`/cartes?carte=&ev=`), aux événements communs et à « Où c'est utilisé ? » ; `/fil?id=s27` ouvre un
+nœud. Mesuré au 2026-12-11 : 3 990 pages, 133 interrupteurs, 40 dans le fil, 8 liens, 2 étapes (le jeu se tient surtout en pages indépendantes) ; **40 attendus jamais posés par un
+événement** (54 « ZK Vision », 116-119 les saisons, 203…) et 30 posés jamais attendus (les « ✎ » des ateliers en tête) — lesquels sont voulus : à JOKO. Banc :
+`navigateur/le_fil_de_lhistoire.js` (21 contrôles, sur une copie : sept événements plantés dans la Ville — A → B, B une étape après, C jamais posé, la boucle D ⇄ E, F dans un « Si B »,
+G hors du « Si » sans lien —, le nœud B, ses deux moments, trois refus, la carte remise sans rien qui reste, la page — le graphe, le détail, les trous, chercher, « Juste après » qui
+ouvre Essayer avec A et B allumés —, le vrai projet intact).
+
+**📜 Les quêtes** (`/quetes`, `studio/quetes.js`, `studio/pages/quetes.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. Les quêtes du jeu
+s'écrivent en commandes « QUEST … » (`QuetesDuMonde.js`) éparpillées dans les cartes, les événements communs et les troupes : chacune est rassemblée, découpée comme
+le plugin la découpe (les guillemets gardent les espaces, « _ » vaut un espace). **La quête** comme le journal la montrera (son type, de qui, d'où, sa description, ses
+objectifs, ses récompenses), et pour chaque objectif ce qui le coche — une page (« step n », « step next »), un compteur (chasse, visite, usage, style, commande, achat :
+sa cible et ses clés), ou la fin (« done » coche tout) ; où elle se donne, finit, échoue, ses autres commandes, et qui la lit par script (`questStatus`, `questDone`,
+`questObjDone`, `questCompte`) — un lien vers la carte, l'événement commun ou la troupe (l'arène). **Les signes** : jamais donnée, jamais finie (ni « done », ni « fail »,
+ni « auto »), « auto » sans objectif ou avec un objectif que rien ne coche, un objectif coché qui n'existe pas, un ennemi à chasser absent de la base (la chasse compare le
+nom exact), une carte ou une compétence qui n'existe pas, un compteur sans nombre, un type inconnu ; à titre d'information, un objectif coché par la fin seulement et une
+quête donnée à plusieurs endroits ; les ateliers (une carte ou un événement « ■ ★ ✎ », « MAPnnn », « (DÉMO) ») sont rangés à part et leurs signes ne comptent pas.
+**L'essayer** : « 🧪 La recevoir » (Essayer juste sous l'événement qui la donne, tourné vers lui, ce que sa page attend déjà posé — par le fil de l'histoire) et
+« 🧪 Juste avant de la finir » (devant la page qui la finit : ses commandes de définition rejouées, chaque objectif coché, son interrupteur local) ; Essayer prend
+maintenant `?quete=&quand=recue|finir`, rejoue des commandes « QUEST … » au départ (`commandes`, 80 au plus, par la commande 356 elle-même : d'autres plugins lisent les
+paramètres de l'interpréteur) et allume des interrupteurs locaux (`soi`, « carte,év,A »). `/quetes?id=lait` ouvre une quête, `?vue=signes` le filtre. Mesuré au 2026-12-11 :
+29 quêtes, 12 du jeu, 3 avec un signe — **à JOKO** : « Ce qui vole dans la Caverne » (`chauves`, carte 30 év. 25) chasse des « Chauve-souris », or l'ennemi 1 s'appelle
+Murmure depuis le rework : la chasse ne compte jamais rien ; « Les Sept Noms » (`noms`) attend qu'on visite les cartes 52 et 55, qui n'existent plus ; « rumeurs » est
+cochée (33:30, 46:12, 57:6-7) mais jamais donnée. Banc : `navigateur/les_quetes.js` (23 contrôles, sur une copie : les vrais signes, trois quêtes plantées dans la Ville —
+une juste, une mal faite (objectif 3 sur 2, un ennemi inconnu écrit deux fois : un seul signe, la carte 999, un objectif d'« auto » coché par rien), une jamais donnée —,
+ses deux moments et trois refus, les contre-épreuves (corrigée, plus d'alerte ; la carte remise, plus rien), la page, et le vrai jeu par Essayer : la quête au journal, ses
+objectifs cochés, la page 2 là, lancée elle finit la quête ; data/ et le vrai projet intacts).
+
+**✍ Le relecteur** (`/relire`, `studio/relire.js`, `studio/pages/relire.html`, 2026-12-11 ; JOKO, dans l'ordre des outils : le relecteur, avec le script). En lecture
+seule. Chaque texte que le joueur lira — messages, choix (sans leur `<si: …>`), texte qui défile, dans les cartes, les événements communs et les troupes ; descriptions,
+messages des compétences et des états, profils des héros — relu (~23 400 lignes, ~0,5 s, gardé tant que `data/`, `plugins.js` et le carnet ne changent pas). **L'orthographe ?**
+le jeu (et le carnet) sert de dictionnaire : un mot écrit une seule fois, à un accent ou une lettre doublée près d'un mot écrit souvent (« fenetre » → « fenêtre », 48 fois) ;
+un é à la fin est une conjugaison (« casses » / « cassés »), une lettre remplacée, oubliée ou échangée n'est pas cherchée (« moisson » / « poisson », « devinent » / « devient » :
+mesuré, presque que des faux — « tojours » n'est donc pas trouvé). **La ponctuation** : un petit mot répété (« le le »), deux espaces, une espace avant la virgule, un « ou une
+parenthèse jamais fermés (sur la page entière : un guillemet s'ouvre souvent dans un message et se ferme au suivant). **Les noms** : « Ludwing », « ludwig », « Cora »,
+« Kora », « Korah », « Ael », « Seiryû » (`variantes` dans `studio/relire.json` pour en ajouter). **Les codes** : `\C[n]` hors de 0-31, `\N[n]` sans héros, `\V[n]` sans
+variable, un code jamais fermé, une macro `\m[…]` que DialoguesPlus ne connaît pas, une `\bulle[n]` sans événement n sur la carte. **La fenêtre** : plus de 4 lignes dans un
+message (YEP_MessageCore jette le reste), un message vide ; la largeur, TexteQuiTient la gère déjà. **La mer** : « lac » au Village de Pêche. **Les répétitions** : une réplique
+dite mot pour mot par deux habitants (« ◆ HABITANT », « ◆ FICHE » ; une page `<Est: 29:28>` est la même personne), un constat par groupe. Les ateliers (hors de l'arbre de la
+carte de départ, « ■ ★ ✎ », « MAPnnn », « (DÉMO) », comme Les cartes) sont à part ; « ✓ C'est voulu » range un constat dans `studio/relire.json`. **Le script** (onglet 📖) :
+les textes d'un événement page par page, en page de scénario (qui parle — le `\n<Nom>` de YEP —, la narration grise en italique, les choix), avec ses constats sous les lignes,
+imprimable ; `/relire?source=carte:29:28` (ou `ce:58`, `troupe:92`) l'ouvre. **Le script du carnet** (📓 → 📖) passe maintenant par les mêmes contrôles (`Relire.verifierTexte`).
+Mesuré au 2026-12-11 — **à JOKO** : l'événement commun 58 « ju » (« reussi », « prepare », « prommis », « leger », « serieuse », « recompense », « experience », et d'autres qu'il ne
+cherche pas : « plien », « entraiment ») ; « boite » (jeck, 30:15 — « un gars qui boite » : voulu, sans doute) ; 36 groupes de répliques partagées entre habitants, presque tous au
+Marché, au BAR, au Manoir et à l'auberge (la refonte n'y est pas encore passée) ; les 4 « lac » de Sora (la lettre d'Élise, l'exception de son rêve). Banc :
+`navigateur/le_relecteur.js` (27 contrôles, sur une copie : le vrai jeu — l'événement commun 58 trouvé, de vrais mots jamais accusés —, un événement planté — une faute, « le le »,
+« Ludwing », six codes, cinq lignes, un guillemet ouvert et fermé au message suivant (rien) et un jamais fermé —, deux habitants qui se répètent et la même personne sur deux
+événements (rien), le script et deux refus, « lac », voulu / remis / refusé, les contre-épreuves corrigées puis la carte remise, la page — une sorte, le mot surligné, « C'est voulu »
+cliqué, « 📖 Script » —, le vrai projet intact).
+
+**💰 Le butin et les boutiques** (`/butin`, `studio/butin.js`, `studio/pages/butin.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. **Les boutiques** :
+chaque « Ouvrir la boutique » (cartes, événements communs, troupes) — ses articles, le prix (la fiche, ou ✎ un prix écrit dans la commande), la revente (la moitié de la fiche,
+comme MV ; aucun plugin ne la change ; « — » pour une boutique « achat seulement »), et **combien de combats** pour se l'offrir, d'après un **combat de référence** que la page
+laisse choisir (par défaut, le combat sans boss du jeu dont l'or est la médiane — au 2026-12-11 « Vesper, l'Errant », 1 600 G ; le bandit en rapporte 6). **Les combats** :
+chaque troupe que lance un événement (« Traitement du combat ») ou une rencontre de carte — l'or, l'expérience (la fiche : EquilibreDesCombats ne change que les PV et la force)
+et le butin (1 fois sur n). **Un objet** : où l'acheter, qui le laisse tomber (et la troupe, vers l'arène), quel événement le donne (« Changer les objets », +), les ennemis qui le
+laissent mais qu'aucun combat ne lance, qui peut le porter, la revente. **Les signes** : un objet vendu moins cher qu'il ne se revend dans une boutique qui rachète (de l'or sans
+fin), vendu pour rien, deux fois dans la même boutique, une arme ou une armure d'un type qu'aucun des quatre héros ne porte (traits 51 et 52 de l'acteur et de sa classe), une
+fiche vide vendue ou laissée. Les ateliers sont à part. `/butin?genre=objet&id=7` ouvre un objet, `?reference=3` choisit le combat. Mesuré au 2026-12-11 : 12 boutiques, 33
+combats — **à JOKO** : « ◈ Rune gravée : Entrave » vendue 0 G au Magasin d'Objets (43:3, ses deux pages), « Live Interdit » 0 G au BAR (46:11), « Plat Douteux » deux fois
+dans la boutique du BAR et dans celle de Margot. Banc : `navigateur/le_butin.js` (19 contrôles, sur une copie : les vrais signes, une boutique plantée — 1 G ✎ revendu 25, 0 G,
+deux fois, une arme et une armure que personne ne porte, une fiche vide —, « achat seulement », un don, un butin vers une fiche vide, l'objet et deux refus, les contre-épreuves, la
+page — les articles, « ≈ 17 » combats de bandit, un article cliqué, les signes —, le vrai projet intact).
+
+**📈 La courbe de difficulté** (`/courbe`, `studio/courbe.js`, `studio/pages/courbe.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule pour le jeu. Les
+combats du jeu (ceux du butin : un événement qui lance une troupe, les rencontres d'une carte) dans l'ordre où le joueur les croise : **l'étape** = le nombre de passages
+(« Transférer le joueur ») entre sa carte et **le départ** — la page le laisse choisir (la carte de départ du jeu est la 1, la Plaine et son arène ; l'histoire commence à la
+Caverne de Pierre, 28) et « 📌 Garder » le range dans **`studio/courbe.json`** ; un combat lancé par un événement commun prend la place des cartes qui l'appellent (même par un
+autre événement commun). Pour chacun : son rang (le plus haut de ses ennemis), **les PV de toute la troupe en jeu**, la plus forte ATQ et MAG (le rang les multiplie, les plafonds
+de YEP : le calcul de l'arène), l'XP et l'or, **le niveau de l'équipe** avant → après s'il partait d'un niveau choisi (1 par défaut) et faisait chaque combat une fois, dans
+l'ordre (la courbe d'expérience de MV, celle de chaque classe), le niveau où le simulateur le teste (D 6, C 20, B 36, A 52, S 70), et sa dernière simulation (les mesures du
+panneau). Le graphe : les PV (échelle log), un point par combat coloré par son rang, les étapes, le niveau de l'équipe en pointillés ; un point cliqué choisit sa ligne. **Les
+signes** : un **mur** (plus de `mur` = 3 fois les PV du plus fort combat des étapes d'avant ; alerte sauf pour un boss), un combat **sans place** (rien qu'on atteigne ne le lance ;
+« un plugin peut » pour un événement commun), un combat **perdu** au niveau de son rang (moins d'une victoire sur deux, sans brouillon). « 📊 Simuler l'étape » / « Simuler la
+courbe » : le simulateur par le panneau, chaque combat au niveau de son rang (40 au plus). **Le plan** : une troupe qu'aucun événement ne lance encore, « 📝 prévue » sur une
+carte du jeu — dans `studio/courbe.json`, jamais dans `data/` : la courbe la compte, puis JOKO la pose dans RPG Maker (les cartes sont à lui) ; refusés : une troupe ou une
+carte inconnue, un atelier. `/courbe?depart=28&niveau=1&troupe=n`. Mesuré au 2026-12-11 — **à JOKO** : depuis la Caverne de Pierre, **aucun combat sur le chemin** (la Caverne, le
+Marécage 49, la Forêt, la Ville, le Marché, le Village de Pêche n'ont ni « Traitement du combat » ni rencontres ; les 39 troupes du Chapitre 1 ne sont sur aucune carte, c'était
+déjà dit) ; depuis la Plaine, ses 11 boss à l'étape 0 ; 22 combats sans place (les rencontres des héros 201-205, que DebutMarques appelle ; le Gaster, les bandits de
+l'événement commun 56, ceux de « ju » 58, que rien n'appelle sur une carte du jeu ; le bandit du Marécage 32 et de cartes hors du chemin). Banc : `navigateur/la_courbe.js` (27
+contrôles, sur une copie : le vrai jeu depuis les deux départs, trois combats plantés sur le chemin de la Caverne — une mare au Marécage, l'événement commun 58 appelé dans la
+Forêt, ses trois combats à l'étape 2, les Âmes Errantes dans la Ville, un mur ×12,9 —, l'XP refaite à la main, une mesure perdue puis gagnée, le plan et quatre refus, garder le
+départ, les contre-épreuves, simuler, la page — le mur en rouge, un point cliqué, prévoir par la page ; le vrai projet intact).
+
+**📖 Les recettes** (`/recettes`, `studio/recettes.js`, `studio/pages/recettes.html`, 2026-12-11 ; JOKO, dans l'ordre des outils : *« des pas-à-pas pour les tâches
+courantes, chacun relié au bon outil »*). Six recettes : **un nouvel habitant** (« 29:53 » : son événement et son image, sa fiche, ses mots, l'essayer, le poser, le relire,
+une version), **un boss avec sa phase 2** (sa troupe : la créer, la page « PV de l'ennemi » qui « Transforme » — en « Moment », attrapée —, Immortel s'il parle avant de
+tomber, ses balises, l'essayer, le poser, sa place dans la courbe ; des phases tenues par un plugin — `<Meca…>`, `<Phases>`, `<Mahoraga>`, `<Chant>` — comptent), **une
+région** (la carte hors atelier, une entrée, une sortie, ses combats, ses habitants, s'y promener, la courbe), **une quête** (définie, ses objectifs, donnée, finie, aucun signe,
+ses deux moments), **une compétence** (créée, sa formule se compile — vide : elle fait 0 —, une classe l'apprend, son type ouvert — sinon invisible —, ses dégâts, en combat),
+**mettre le jeu en ligne** (RPG Maker fermé, le médecin, une version, GitHub, publier). Chaque étape : ce qu'on fait, **où cliquer dans RPG Maker**, **le piège** déjà
+rencontré ici (« Traitement du combat » en combat, la page « Moment », « Soigner » qui retire Immortel, supprimer une carte et ses filles, le type jamais ouvert, la formule
+soustraction…), le bouton vers l'outil du Studio (avec ce qu'on fabrique : `/arene?troupe=n`, `/habitants?cle=29:53` — la page des habitants ouvre maintenant une fiche par son
+adresse —, `/relire?source=carte:29:53`…). Ce qu'on fabrique se donne à la recette (une troupe, une carte, « 29:53 », une quête, une compétence ; la liste propose), et **chaque
+étape se vérifie sur le projet** quand elle le peut (✅ fait, ⭕ à faire et pourquoi, ⏳ en attente de ce qu'on fabrique) ; une étape qu'on ne peut pas vérifier se coche à la
+main (☐ / ☑, dans **`studio/recettes.json`**, par recette et par chose fabriquée ; une étape vérifiée ne se coche pas). Rien d'autre n'est écrit. `/recettes?id=boss&valeur=92`.
+Vu en le faisant — **à JOKO** : « Relève-toi. » (98) a maintenant une formule **vide** (type « PV rendus » : 0, ou NaN selon le moteur) et aucune classe ne l'apprend.
+Banc : `navigateur/les_recettes_du_studio.js` (27 contrôles, sur une copie : la liste et trois refus, Mathurin, un habitant planté pas à pas jusqu'à cinq lignes attrapées par
+le relecteur puis corrigées, un boss planté — sans phase 2, à 50 %, en « Moment », posé dans la Ville, à l'étape 3 depuis la Caverne —, le Marécage puis un combat planté, le
+Bras de fer, « Relève-toi. », la quête des chauves-souris, les coches et deux refus, la page — par son adresse, une valeur tapée, une coche cliquée ; le vrai projet intact).
+(`les_recettes.js` est un autre banc : il fait tourner les événements communs ✎.)
+
+**🔎 Chercher partout (Ctrl+K) et le nouvel accueil** (`studio/chercher.js`, `studio/pages/recherche.js`, `studio/pages/accueil.html`, 2026-12-11 ; JOKO, dans l'ordre des outils).
+**Ctrl+K** (⌘K, ou « / » hors d'une case où l'on écrit) sur **n'importe quelle page du Studio** — le serveur ajoute `recherche.js` à chaque page de `studio/pages` (même celles sans
+`commun.js`, et celles qui viendront) — ouvre une recherche ; ↑ ↓, Entrée (Ctrl+Entrée : un nouvel onglet), Échap. Elle trouve, sans accents ni majuscules (« keveratus » →
+Kevératus ; un nombre trouve le numéro de chaque genre) : **les outils** (lus sur les cartes de l'accueil : un outil ajouté y est), **les recettes**, **le jeu** par l'index de « Où
+c'est utilisé ? » — une troupe mène à l'arène, un objet / une arme / une armure au butin, une carte aux cartes, le reste (ennemis, compétences, états, interrupteurs, variables,
+événements communs, héros, classes, animations) à « Où c'est utilisé ? » —, **les habitants** (la ligne « ◆ FICHE » ou « ◆ HABITANT » des cartes du jeu → leur fiche,
+`/habitants?cle=`), **les quêtes**, **les notes du carnet**, **les articles du guide** (CLAUDE.md → `/manuel?article=n`) et, à partir de 4 lettres, **une phrase que dit le jeu**
+(→ le script de l'événement au relecteur). `GET /api/chercher?q=` (~100 ms), `/api/chercher/outils`. « Où c'est utilisé ? » cherche aussi sans accents. Trouvé en le faisant : les
+nouveaux outils (`courbe.js`, `recettes.js`, `chercher.js`) reconfiguraient les autres à chaque appel, ce qui vidait leurs caches (une recherche à 600 ms) : un module déjà réglé
+sur le même projet n'est plus reconfiguré. **L'accueil** : la barre de recherche ; **le tableau du jour** (ce qui t'attend — à trancher et pas fait —, les demandes à Claude, les
+fichiers pas encore dans une version, les versions pas encore sur GitHub, les erreurs et les gels notés par le jeu ; chacun mène à son outil) ; **récemment** (les derniers outils
+ouverts, gardés dans le navigateur) ; puis les 25 outils **en six groupes** — Pour commencer, Le monde et ses gens, Les combats, Essayer et réparer, Images et sons, Le projet —
+leur texte sur trois lignes, entier au survol. Banc : `navigateur/chercher_partout.js` (24 contrôles, sur une copie : la recherche — sans accent, un numéro de chaque genre, un
+habitant, un outil, une phrase de Mathurin, un article, une recette, rien —, un habitant et une quête plantés trouvés puis retirés, chaque carte de l'accueil mène à une page et
+chaque outil du serveur a sa carte, les 26 pages portent la recherche, Ctrl+K sur les plugins mène à la fiche de Mathurin, « / » et Échap sur une page sans `commun.js`, « / »
+dans une case s'écrit, l'accueil — six groupes, le tableau du jour, récemment, la barre ; le vrai projet intact). **Un outil neuf** : sa carte sur l'accueil, dans un groupe (le
+banc le vérifie).
+
+**📼 Le magnétoscope** (`/magnetoscope`, `studio/magnetoscope.js`, `studio/pages/magnetoscope.html`, 2026-12-11 ; JOKO, dans l'ordre des outils, en dernier, **en version limitée** : les cartes et les dialogues, pas les combats). On joue le vrai jeu dans la page (un départ d'🧪 Essayer, ou la nouvelle partie) : il enregistre **les touches tenues à chaque pas de logique** (une mise à jour de la scène, pas une image affichée : le moteur rattrape le temps par pas fixes, le rejeu ne dépend donc pas de la vitesse de la machine), au clavier seulement (la souris est coupée pendant l'enregistrement). Pour que deux passages soient les mêmes : **le hasard a une graine** (posée avant la nouvelle partie : le temps qu'il fait se tire là), **la logique attend qu'une image soit chargée** (10 s au plus, puis elle continue et le dit), les manettes sont ignorées, et au rejeu le vrai clavier ne compte pas. Tous les 15 pas, **un repère** : la scène, la carte, la case et la direction, le message à l'écran, les interrupteurs, les variables, l'or. **⏹ Arrêter et garder** (`studio/enregistrements/<nom>.json`, avec l'empreinte de chaque fichier de `data/`, `js/plugins.js` et `js/plugins/`) ; refusés : sans nom, un nom déjà pris (sauf à remplacer), un nom avec `\ / : * ? " < > |`, rien de joué. **▶ Rejouer** (×1, ×2, ×4) : le même départ, la même graine, les touches remises pas par pas ; le premier repère qui diffère est dit (« La partie diverge à 6,8 s (repère 27) : la case (y) », le tableau à l'enregistrement / au rejeu, un lien vers la case dans 🗺 Les cartes et « 🧪 Démarrer là »), ou **le plantage** (le message de l'écran d'erreur, « Failed to load: img/pictures/… », et le haut de la pile), ou « Identique » ; puis **ce qui a changé dans le projet depuis l'enregistrement** (« Carte 29 « Ville Forestière » (changé) », « Plugin X (changé) »). Le dernier rejeu est gardé avec l'enregistrement (son verdict dans la liste). Un combat qui commence arrête l'enregistrement (« le magnétoscope ne rejoue pas les combats ») ; au rejeu, un combat qui n'y était pas est une divergence. 🗃 range un enregistrement dans `studio/enregistrements/_archive` (rien n'est effacé). Rien n'est écrit dans le jeu. Banc : `navigateur/le_magnetoscope.js` (18 contrôles, sur une copie : enregistré par la page devant Mathurin — lui parler, marcher —, quatre refus, rejoué identique à ×1 et ×4, un rocher planté sur le chemin (il diverge à la bonne case) et un loin du chemin (identique), une image introuvable sur le chemin (il plante), ranger ; le vrai projet intact).
+
+**💬 Les dialogues en bulles** (`/dialogues`, `studio/dialogues.js`, `studio/pages/dialogues.html`, 2026-12-11 ; JOKO, dans l'ordre des outils, en dernier : *« chaque message est une bulle, chaque choix une fourche »*). Les pages qui parlent (un message ou un choix : ~1 700, cartes, événements communs, troupes ; les ateliers cachés sauf à les cocher), cherchées sans accent, mot par mot. **L'arbre** : une page est lue en commandes, leurs lignes de suite (401, 405, 408, 655…), leurs branches (402 / 403 d'un choix, 411 d'un « Si », 601-603 d'un combat ; seuls 102, 111, 112 et 301 en ont) et leur fin (404, 412, 413, 604) ; une indentation que MV n'aurait pas écrite est gardée telle quelle — **les 6 469 pages du jeu se réécrivent à l'identique**. **Le schéma** : chaque message est une bulle (son visage, son texte, une ligne par ligne), chaque choix ou « Si » une fourche en colonnes (le « Si » dit sa condition), les autres commandes une ligne grise ; ⠿ glisse une bulle n'importe où dans la page (une autre branche aussi), ＋ en ajoute une, ✕ l'ôte, le texte d'un choix se change, « ＋ un choix » en ajoute un (6 au plus, sa branche vide) ; le relecteur sous chaque bulle (`Relire.verifierTexte`, relu pendant qu'on écrit), et plus de 4 lignes dites. **La boîte** (👁, à droite) : dessinée comme le jeu — le visage (img/faces), le nom de YEP (`\n<Nom>`), les couleurs `\C[n]` lues dans Window.png, `\N`, `\P`, `\V`, `\I` (IconSet), le fond et la position ; les lignes au-delà de 4 « jetées par YEP » en rouge, une ligne trop longue « TexteQuiTient la coupera ». **Poser** : seuls les messages et les choix changent — le serveur compare la page sans ses messages (et sans les textes des choix, sans les choix neufs restés vides) avant et après : une commande touchée est refusée ; refusé aussi tant que `RPGMV.exe` tourne, si la page a changé depuis qu'on l'a ouverte, un message sans ligne, un choix sans texte, plus de 6 choix, un visage hors de 0-7 ; une copie avant (Sauvegardes du Studio\dialogues), **seule la ligne de l'événement change** dans le fichier (sinon le fichier entier dans la forme de RPG Maker), un lot que « ↶ Annuler » défait (ici ou dans le panneau, `panneau.annulateurs.dialogue`). Le brouillon reste dans le navigateur (repris au rechargement, oublié si la page a changé). « 🧪 Essayer devant lui » (`/essayer?carte=&x=&y=`, la case sous l'événement), « 📖 Le script » (le relecteur). **⚠ Une page écrite par un outil des bancs** (« Généré par bancs/outils/… », ou une « ◆ SCÈNES ») le dit en haut : ce qu'on y pose sera réécrit la prochaine fois que l'outil tourne — pour un habitant, ses mots se retouchent dans 🏘 Les habitants (gardés à part, `/habitants?cle=`). `/dialogues?source=carte:29:53:1` (ou `ce:58`, `troupe:92:1`) ouvre une page. Vu en le faisant : deux pages de la carte 57 (év. 6 et 7) ont un message mal indenté dans le « Sinon » d'un « Si » (au niveau du « Si ») — gardé tel quel. Banc : `navigateur/les_dialogues.js` (31 contrôles, sur une copie : toutes les pages réécrites à l'identique, un événement planté et posé — la liste attendue à l'indentation près, une seule ligne de la carte —, huit refus, annuler à l'octet près, la page — écrire, l'aperçu, le brouillon repris, glisser une bulle dans une autre branche, un choix de plus, poser, annuler, l'avertissement de Mathurin —, le vrai projet intact).
+
+**👑 L'atelier de boss** (`/boss`, `studio/boss.js`, `studio/pages/boss.html`, 2026-12-11 ; JOKO, dans l'ordre des outils, en dernier : *« La vie d'un boss sur une frise »*). Les troupes de boss (un membre `<Boss>`, `<Meca…:>`, `<Phases:>`, `<Mahoraga>`, `<IA:>`, `<Chant…:>`, `<Personnage>`, rang S, ou « boss » dans son nom). **La frise**, de ses PV pleins à 0 % : 📄 chaque page de sa troupe à son seuil de PV d'ennemi (ce qu'elle fait de plus parlant : la transformation, un message), 🧩 les seuils que tient un plugin (MahoragaBoss : la Bête à `seuilBete`, le Sceau à `seuilSceau` ; LeChant : `<Chant seuil:>` ou son réglage, puis tous les n tours ; `<MecaNombre:>` dit à part), ★ les actions qui ne partent que sous un seuil (la bande de leurs bornes) ; un clic mène à la page ou à l'ennemi ; les pages au tour, à un interrupteur ou sans condition sont dites « hors de la frise ». **Les pages** : leurs conditions en clair, ce qu'elles font (Transformer — l'ennemi suivant est ajouté avec ses actions —, états, Soigner, PV, message, musique, interrupteurs, événement commun, commande de plugin, script…) et les pièges déjà rencontrés : « Traitement du combat » qui ne fait rien en combat, une page « Moment » avec un message, une page « à 0 % » sans Immortel posé par une page de la troupe. **Lui** : son image, ses PV en jeu (le rang de l'arène), ses actions (priorité, condition), ses balises avec le texte du panneau ou les plugins allumés qui les lisent. **Modifier** (le reste se fait dans RPG Maker, le panneau ou la base) : la priorité d'une action (1-9), les bornes d'une condition de PV ou de PM (en %), le seuil de PV, la portée et le tour d'une page ; un brouillon (jaune), « 💾 Enregistrer » comme la base — refusé tant que `RPGMV.exe` tourne, si une valeur a changé depuis qu'on l'a ouverte, une borne basse au-dessus de la haute, un champ que la page n'a pas (un tour sur une page sans tour) ; une copie avant (Sauvegardes du Studio\boss), Enemies.json et Troops.json réécrits dans la forme de RPG Maker (une ligne bouge par fiche), un lot que « ↶ Annuler » défait (ici ou dans le panneau, `panneau.annulateurs.boss`). « ⚔ L'essayer dans l'arène » (`/arene?troupe=n`). `/boss?troupe=92` ouvre une troupe. Vu en le faisant : ordo (559) a une page « à 0 % » sans Immortel — elle ne se joue jamais (elle ne fait que baisser la musique) : à JOKO. Banc : `navigateur/latelier_de_boss.js` (35 contrôles, sur une copie : Ardélia, Kevératus et ordo sur la frise, une troupe plantée et ses trois alertes, puis leurs contre-épreuves, écrire et sept refus, annuler à l'octet près, la page — une priorité changée, enregistrée, annulée —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

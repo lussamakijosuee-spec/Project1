@@ -246,7 +246,8 @@ $('nCreer').onclick = function () {
 };
 $('btnDemander').onclick = function () { S.demander({ fiche: 'Les habitants', mesure: choisi || '' }, 'Une demande sur un habitant' + (choisi ? ' (' + choisi + ')' : '') + '.'); };
 S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
-charger(); historique();
+charger().then(function () { var c = new URLSearchParams(location.search).get('cle'); if (c) ouvrir(c); });   // /habitants?cle=29:53 (les recettes)
+historique();
 </script>
 </body>
 </html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Où c'est utilisé — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 800px) { .deux { grid-template-columns: 1fr; } }
+  .genres { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .genres button { padding: 4px 9px; font-size: 13px; }
+  .genres button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .liste { max-height: 70vh; overflow: auto; border: 1px solid var(--bord); border-radius: 8px; background: var(--panneau); }
+  .ligne { display: flex; gap: 8px; align-items: baseline; padding: 5px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; }
+  .ligne:hover { background: var(--accent-doux); }
+  .ligne.choisie { background: var(--accent-doux); box-shadow: inset 3px 0 var(--accent); }
+  .ligne .num { min-width: 42px; color: var(--discret); font-family: Consolas, monospace; font-size: 12px; }
+  .ligne .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ligne .nb { font-size: 12px; color: var(--discret); }
+  .signe { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; background: var(--fond); border: 1px solid var(--bord); margin-left: 4px; white-space: nowrap; }
+  .signe.alerte { color: var(--alerte); border-color: var(--alerte); }
+  .ref { border-left: 4px solid var(--bord); padding: 6px 10px; margin: 5px 0; background: var(--fond); border-radius: 0 8px 8px 0; }
+  .ref .act { font-weight: 600; margin-right: 6px; }
+  .ref.allume .act, .ref.ecrit .act, .ref.eteint .act { color: var(--ok); }
+  .ref.allume, .ref.ecrit, .ref.eteint, .ref.donne, .ref.pose { border-left-color: var(--ok); }
+  .ref.condition, .ref.lit { border-left-color: var(--accent); }
+  .ref.condition .act, .ref.lit .act { color: var(--accent); }
+  .ref .lieu { font-size: 13px; }
+  .ref .ou { font-size: 12px; color: var(--accent); }
+  .ref .txt { font-size: 12px; color: var(--discret); font-family: Consolas, monospace; word-break: break-word; }
+  .groupe > summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
+  .libres { font-family: Consolas, monospace; font-size: 12px; word-break: break-word; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🔗 Où c'est utilisé ?</h1>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Choisis un interrupteur, une variable, un objet, un état, une troupe… : chaque endroit du jeu qui s'en sert (cartes, événements communs, troupes, base de données, scripts, notes, plugins), et <b>où cliquer dans RPG Maker</b>. Rien n'est modifié ici. Les signes t'aident à trouver un oubli : un interrupteur lu mais jamais allumé, une variable écrite mais jamais lue, un objet qu'on ne peut obtenir nulle part. Ce que lit un plugin dans son code sans le nommer n'est pas toujours trouvé : un signe n'est pas une certitude.</p>
+  <div class="genres" id="genres"></div>
+  <div class="deux">
+    <div>
+      <div class="rangee" style="margin-bottom:6px">
+        <input id="filtre" placeholder="Numéro ou nom…">
+        <select id="signe"><option value="">Tous</option></select>
+      </div>
+      <div class="petit discret" id="compte"></div>
+      <div class="liste" id="liste"><div class="vide">…</div></div>
+      <details style="margin-top:8px" id="blocLibres"><summary class="petit">Numéros libres (sans nom, servis nulle part)</summary><div class="libres" id="libres"></div></details>
+    </div>
+    <div id="detail" class="bloc"><div class="vide">Choisis une ligne à gauche.</div></div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+var etat = { genre: 'interrupteur', resume: null, id: 0, detail: null };
+var params = new URLSearchParams(location.search);
+if (params.get('genre')) etat.genre = params.get('genre');
+if (params.get('id')) etat.id = Number(params.get('id'));
+
+S.api('/api/references/genres').then(function (gs) {
+  var box = S.vider(S.$('genres'));
+  gs.forEach(function (g) {
+    box.appendChild(S.h('button', { 'data-g': g.genre, classe: g.genre === etat.genre ? 'actif' : '', onclick: function () { etat.genre = g.genre; etat.id = 0; S.$('filtre').value = ''; charger(); } }, g.ic + ' ' + g.titre));
+  });
+  charger();
+});
+
+function charger() {
+  [].forEach.call(document.querySelectorAll('#genres button'), function (b) { b.classList.toggle('actif', b.getAttribute('data-g') === etat.genre); });
+  S.vider(S.$('liste')).appendChild(S.h('div', { classe: 'vide' }, 'Lecture du jeu…'));
+  S.api('/api/references?genre=' + etat.genre).then(function (r) {
+    etat.resume = r;
+    var sel = S.vider(S.$('signe')); sel.appendChild(S.h('option', { valeur: '' }, 'Tous'));
+    var vus = {};
+    r.liste.forEach(function (x) { x.signes.forEach(function (s) { vus[s.cle] = vus[s.cle] || { texte: s.texte, n: 0 }; vus[s.cle].n++; }); });
+    Object.keys(vus).forEach(function (k) { sel.appendChild(S.h('option', { valeur: k }, vus[k].texte + ' (' + vus[k].n + ')')); });
+    S.$('libres').textContent = r.libres.length ? r.libres.join(', ') : '—';
+    S.$('blocLibres').style.display = (etat.genre === 'interrupteur' || etat.genre === 'variable') ? '' : 'none';
+    dessiner();
+    if (etat.id) ouvrir(etat.id); else S.vider(S.$('detail')).appendChild(S.h('div', { classe: 'vide' }, 'Choisis une ligne à gauche.'));
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+S.$('filtre').oninput = dessiner; S.$('signe').onchange = dessiner;
+function dessiner() {
+  var r = etat.resume; if (!r) return;
+  var f = S.$('filtre').value.toLowerCase().trim(), sg = S.$('signe').value;
+  var box = S.vider(S.$('liste')), n = 0;
+  r.liste.forEach(function (x) {
+    if (f && String(x.id) !== f && String(x.nom).toLowerCase().indexOf(f) < 0) return;
+    if (sg && !x.signes.some(function (s) { return s.cle === sg; })) return;
+    n++;
+    if (n > 1500) return;
+    box.appendChild(S.h('div', { classe: 'ligne' + (x.id === etat.id ? ' choisie' : ''), 'data-id': x.id, onclick: function () { ouvrir(x.id); } },
+      S.h('span', { classe: 'num' }, String(x.id).padStart(4, '0')),
+      S.h('span', { classe: 'nom', title: x.nom }, x.nom || '(sans nom)'),
+      x.signes.filter(function (s) { return sg ? s.cle === sg : s.cle !== 'plugin'; }).sort(function (a, b) { return (b.alerte || 0) - (a.alerte || 0); }).slice(0, 1).map(function (s) { return S.h('span', { classe: 'signe' + (s.alerte ? ' alerte' : '') }, s.texte); }),
+      S.h('span', { classe: 'nb' }, x.n ? '×' + x.n : '')));
+  });
+  if (!n) box.appendChild(S.h('div', { classe: 'vide' }, 'Rien.'));
+  S.$('compte').textContent = n + ' sur ' + r.liste.length + (n > 1500 ? ' (les 1500 premiers montrés : filtre)' : '');
+}
+function ouvrir(id) {
+  etat.id = id;
+  [].forEach.call(document.querySelectorAll('.ligne'), function (l) { l.classList.toggle('choisie', Number(l.getAttribute('data-id')) === id); });
+  history.replaceState(null, '', '/references?genre=' + etat.genre + '&id=' + id);
+  S.api('/api/references?genre=' + etat.genre + '&id=' + id).then(function (d) {
+    etat.detail = d;
+    var box = S.vider(S.$('detail'));
+    box.appendChild(S.h('h2', { style: 'margin-top:0' }, d.un + ' ' + d.id + (d.nom ? ' « ' + d.nom + ' »' : ' (sans nom)')));
+    if (d.signes.length) box.appendChild(S.h('div', {}, d.signes.map(function (s) { return S.h('span', { classe: 'signe' + (s.alerte ? ' alerte' : '') }, s.texte); })));
+    if (!d.refs.length) { box.appendChild(S.h('div', { classe: 'vide' }, 'Servi nulle part (dans ce que le Studio sait lire).')); return; }
+    var groupes = {};
+    d.refs.forEach(function (r) { (groupes[r.mot] = groupes[r.mot] || []).push(r); });
+    box.appendChild(S.h('p', { classe: 'petit discret' }, d.refs.length + ' endroit' + (d.refs.length > 1 ? 's' : '') + '.'));
+    Object.keys(groupes).forEach(function (mot) {
+      var g = groupes[mot];
+      var det = S.h('details', { classe: 'groupe', open: Object.keys(groupes).length < 6 || g.length < 15 }, S.h('summary', {}, mot + ' · ' + g.length));
+      g.slice(0, 400).forEach(function (r) {
+        det.appendChild(S.h('div', { classe: 'ref ' + r.action },
+          S.h('div', { classe: 'lieu' }, S.h('span', { classe: 'act' }, r.mot), r.lieu),
+          r.texte ? S.h('div', { classe: 'txt' }, r.texte) : null,
+          r.ou ? S.h('div', { classe: 'ou' }, '➜ ' + r.ou) : null));
+      });
+      if (g.length > 400) det.appendChild(S.h('div', { classe: 'petit discret' }, '… et ' + (g.length - 400) + ' autres.'));
+      box.appendChild(det);
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+S.$('btnDemander').onclick = function () {
+  var d = etat.detail;
+  S.demander({ outil: 'references', genre: etat.genre, id: etat.id, details: d ? d.un + ' ' + d.id + ' « ' + d.nom + ' » : ' + d.refs.length + ' endroits · ' + d.signes.map(function (s) { return s.texte; }).join(', ') : '' },
+    d ? 'À propos de ' + d.un.toLowerCase() + ' ' + d.id : 'Où c\'est utilisé');
+};
+</script>
+</body>
+</html>

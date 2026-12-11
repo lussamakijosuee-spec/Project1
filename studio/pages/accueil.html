@@ -6,78 +6,222 @@
 <title>Le Studio</title>
 <link rel="stylesheet" href="/pages/studio.css">
 <style>
-  main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
-  .outils { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
-  .outil { display: block; text-decoration: none; color: inherit; background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 16px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 18px 16px 40px; }
+  .cherche { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 720px; margin: 6px auto 18px; padding: 12px 16px; font: inherit; font-size: 16px; text-align: left;
+    background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; cursor: text; color: var(--discret); }
+  .cherche:hover { border-color: var(--accent); }
+  .cherche .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .cherche kbd { margin-left: auto; font-size: 12px; border: 1px solid var(--bord); border-radius: 5px; padding: 1px 6px; background: var(--fond); }
+  .tableau { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .tuile { display: block; text-decoration: none; color: inherit; border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; background: var(--fond); }
+  .tuile:hover { border-color: var(--accent); }
+  .tuile .n { font-size: 22px; font-weight: 700; } .tuile .l { font-size: 12px; color: var(--discret); }
+  .tuile.alerte .n { color: #c0702b; } .tuile.ok .n { color: #27ae60; }
+  .recents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; } .recents:empty { display: none; }
+  .recents a { text-decoration: none; color: inherit; border: 1px solid var(--bord); border-radius: 14px; padding: 3px 12px; font-size: 13px; background: var(--panneau); }
+  .recents a:hover { border-color: var(--accent); }
+  h2.sec { font-size: 15px; margin: 22px 0 8px; } h2.sec span { font-size: 12px; font-weight: normal; color: var(--discret); margin-left: 8px; }
+  .outils { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .outil { display: block; text-decoration: none; color: inherit; background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; }
   .outil:hover { border-color: var(--accent); }
-  .outil .ic { font-size: 28px; }
-  .outil h2 { margin: 6px 0; }
+  .outil .ic { font-size: 22px; float: left; margin-right: 8px; }
+  .outil h2 { margin: 2px 0 6px; font-size: 15px; }
+  .outil p { clear: both; margin: 0; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .outil:hover p { -webkit-line-clamp: unset; }
   .outil.bientot { opacity: .55; pointer-events: none; }
 </style>
 </head>
 <body>
 <header class="barre-studio"><h1>🛠 Le Studio</h1><span id="titre" class="discret"></span></header>
 <main>
-  <p>Les outils de ton jeu, dans le navigateur. Ils lisent ton projet directement : ce que tu fais dans RPG Maker apparaît ici, et inversement.</p>
-  <div class="outils">
-    <a class="outil" href="/cinematiques">
-      <div class="ic">🎬</div><h2>Cinématiques</h2>
-      <p class="discret">Écris une scène étape par étape (dialogues, déplacements, caméra, musique, effets), regarde-la dans le vrai jeu, puis envoie-la dans RPG Maker.</p>
-    </a>
-    <a class="outil" href="/ressources" id="lienRessources">
-      <div class="ic">🗂</div><h2>Ressources</h2>
-      <p class="discret">Toutes tes images et tes sons, avec aperçu et recherche : ce que le jeu utilise, ce qui dort, et ce qui attend dans Documents\RPG Maker.</p>
-    </a>
-    <a class="outil" href="/planche">
-      <div class="ic">😊</div><h2>Planche d'expressions</h2>
-      <p class="discret">Dépose jusqu'à 8 visages exportés du générateur (144 × 144), range-les, et enregistre la planche (576 × 288) dans img/faces — sans jamais écraser un fichier.</p>
-    </a>
-    <a class="outil" href="/rythmes">
-      <div class="ic">🎵</div><h2>Rythmes</h2>
-      <p class="discret">Écris tes partitions pour le Theatrhythm : la musique, le tempo, chaque note à sa place (sur le temps ou libre), les moments qui accélèrent. Essaie-la dans le vrai jeu.</p>
-    </a>
-    <a class="outil" href="/medecin">
-      <div class="ic">🩺</div><h2>Le médecin du jeu</h2>
-      <p class="discret">Il lit tout le jeu et trouve ce qui plante ou ne fait rien : fichiers manquants, scripts cassés, références vers rien, compétences invisibles, plugins cassés. Chaque problème dit pourquoi, où le corriger dans RPG Maker et comment. Avec les bancs et la chasse aux bugs dans le vrai jeu.</p>
-    </a>
-    <a class="outil" href="/erreurs">
-      <div class="ic">🧯</div><h2>Les erreurs du jeu</h2>
-      <p class="discret">Le jeu a planté ? Chaque erreur notée par le jeu (ou collée) est expliquée en français : d'où elle vient, le code autour, ce qui la cause — cherché pour de vrai dans le projet — et où corriger. Avec les gels du mouchard.</p>
-    </a>
+  <button class="cherche" id="cherche" type="button"><span class="t">🔎 Chercher partout : un outil, une troupe, un habitant, une phrase…</span> <kbd>Ctrl K</kbd></button>
+  <div class="tableau" id="tableau"></div>
+  <div class="recents" id="recents"></div>
+  <section class="groupe">
+    <h2 class="sec">Pour commencer <span>Ce qui attend ta décision, les pas-à-pas, et la doc de tout le jeu.</span></h2>
+    <div class="outils">
+    <a class="outil" href="/attend">
+          <div class="ic">📋</div><h2>Ce qui t'attend</h2>
+          <p class="discret">Les décisions que Claude t'a laissées (« à JOKO » dans CLAUDE.md), rassemblées par sujet, avec où aller les régler ; ce que tu lui as demandé et qui attend ; les signes du jeu et du carnet à regarder.</p>
+        </a>
+    <a class="outil" href="/recettes">
+          <div class="ic">📖</div><h2>Les recettes</h2>
+          <p class="discret">Des pas-à-pas pour ce qu'on refait souvent — un habitant, un boss avec sa phase 2, une région, une quête, une compétence, mettre le jeu en ligne —, chacun relié au bon outil, avec les pièges ; chaque étape se coche toute seule quand le projet montre qu'elle est faite.</p>
+        </a>
     <a class="outil" href="/manuel">
-      <div class="ic">📚</div><h2>Le manuel</h2>
-      <p class="discret">Chaque balise des notes (où elle sert, des exemples, quel plugin la lit — ou aucun —, ce que dit son aide), les commandes de plugin des événements, et le guide de tous les systèmes du jeu. Il se met à jour seul.</p>
-    </a>
-    <a class="outil" href="/base">
-      <div class="ic">🗃</div><h2>La base en tableaux</h2>
-      <p class="discret">Compétences, objets, armes, armures, ennemis, états, héros et classes en tableaux : trie, filtre, compare, modifie plusieurs fiches d'un coup (× 1,1 sur tous les prix…), annule. Et le calculateur : les vrais dégâts d'une compétence, par le moteur du jeu, à chaque niveau.</p>
-    </a>
-    <a class="outil" href="/modeles">
-      <div class="ic">🧱</div><h2>Les modèles</h2>
-      <p class="discret">Une nouvelle compétence, un nouvel ennemi ou un nouveau boss avec sa troupe : un formulaire, les bonnes balises, les chiffres de son rang. Essaie-le dans le vrai jeu avant de le créer ; il prend une place libre, jamais une fiche existante.</p>
-    </a>
+          <div class="ic">📚</div><h2>Le manuel</h2>
+          <p class="discret">Chaque balise des notes (où elle sert, des exemples, quel plugin la lit — ou aucun —, ce que dit son aide), les commandes de plugin des événements, et le guide de tous les systèmes du jeu. Il se met à jour seul.</p>
+        </a>
+    </div>
+  </section>
+  <section class="groupe">
+    <h2 class="sec">Le monde et ses gens <span>Les cartes, ceux qui y vivent, l'histoire et ce qu'on y lit.</span></h2>
+    <div class="outils">
+    <a class="outil" href="/cartes">
+          <div class="ic">🗺</div><h2>Les cartes</h2>
+          <p class="discret">La photo de chaque carte, dessinée par le moteur du jeu, avec ses calques (événements, noms, murs, régions, sorties) ; l'atlas de qui mène où ; trouver un événement dans toutes les cartes ; tes épingles ; et ce qui a changé depuis une version.</p>
+        </a>
     <a class="outil" href="/habitants">
-      <div class="ic">🏘</div><h2>Les habitants</h2>
-      <p class="discret">Ce que disent les gens du village : chaque réplique se modifie, se voit en boîtes de dialogue, s'essaie dans le vrai jeu à l'heure choisie, puis se pose dans la carte. Et une personne neuve sur un événement que tu as posé.</p>
-    </a>
-    <a class="outil" href="/versions">
-      <div class="ic">🕓</div><h2>Les versions</h2>
-      <p class="discret">Enregistre une version du projet, vois ce qui a changé (fiche par fiche dans la base), reviens en arrière sans rien perdre, envoie sur GitHub ou récupère ce qui y est. Sans ligne de commande.</p>
-    </a>
-    <a class="outil" href="/publier">
-      <div class="ic">🚀</div><h2>Publier</h2>
-      <p class="discret">Mettre le jeu en ligne d'un clic, ou faire la version PC pour les potes (Game.exe, seulement ce que le jeu utilise, les crédits des plugins et des ressources d'internet, un .zip).</p>
-    </a>
+          <div class="ic">🏘</div><h2>Les habitants</h2>
+          <p class="discret">Ce que disent les gens du village : chaque réplique se modifie, se voit en boîtes de dialogue, s'essaie dans le vrai jeu à l'heure choisie, puis se pose dans la carte. Et une personne neuve sur un événement que tu as posé.</p>
+        </a>
+    <a class="outil" href="/dialogues">
+          <div class="ic">💬</div><h2>Les dialogues</h2>
+          <p class="discret">Une conversation d'événement en schéma : chaque message est une bulle, chaque choix une fourche. Écris, glisse une bulle ailleurs, ajoute un choix, vois la boîte telle que le jeu la montrera (le visage, le nom, les couleurs, 4 lignes), puis pose-la dans l'événement.</p>
+        </a>
+    <a class="outil" href="/carnet">
+          <div class="ic">📓</div><h2>Le carnet</h2>
+          <p class="discret">L'histoire en notes reliées, comme Obsidian : personnages, lieux, chapitres, scènes, secrets. Écris [[Nom]] pour relier, [[Héros 1]] ou [[Carte 29]] pour relier au jeu ; le graphe montre qui est lié à qui. Il se remplit avec la Bible, les héros et les habitants.</p>
+        </a>
+    <a class="outil" href="/fil">
+          <div class="ic">🧵</div><h2>Le fil de l'histoire</h2>
+          <p class="discret">Les interrupteurs que tes événements allument et attendent, dans l'ordre de l'histoire : qui pose quoi, ce qu'il faut d'abord, ce qui n'est jamais allumé ou jamais regardé. Essaie le jeu juste avant ou juste après n'importe quel moment.</p>
+        </a>
+    <a class="outil" href="/quetes">
+          <div class="ic">📜</div><h2>Les quêtes</h2>
+          <p class="discret">Chaque quête comme le journal la montrera, rassemblée depuis tes événements : où elle se donne, ce qui coche chaque objectif, où elle finit — et ce qui ne va pas (jamais donnée, un ennemi à chasser renommé, une carte disparue). Essaie-la au moment de la recevoir ou juste avant de la finir.</p>
+        </a>
+    <a class="outil" href="/relire">
+          <div class="ic">✍</div><h2>Le relecteur</h2>
+          <p class="discret">Chaque texte que le joueur lira, relu : une faute probable (le jeu sert de dictionnaire), un nom mal écrit, un code \C[…] cassé, un message de plus de 4 lignes, deux habitants qui disent la même chose. Et le script de n'importe quel événement, en page de scénario, imprimable.</p>
+        </a>
+    <a class="outil" href="/cinematiques">
+          <div class="ic">🎬</div><h2>Cinématiques</h2>
+          <p class="discret">Écris une scène étape par étape (dialogues, déplacements, caméra, musique, effets), regarde-la dans le vrai jeu, puis envoie-la dans RPG Maker.</p>
+        </a>
+    </div>
+  </section>
+  <section class="groupe">
+    <h2 class="sec">Les combats <span>Les ennemis, les compétences, la difficulté, l'argent, les réglages.</span></h2>
+    <div class="outils">
+    <a class="outil" href="/arene">
+          <div class="ic">⚔</div><h2>L'arène</h2>
+          <p class="discret">Une troupe : ses ennemis à leur place, leurs chiffres sur la fiche et en jeu (le rang les multiplie), ce qu'ils font et quand, où on la combat. Combats-la dans le vrai jeu avec l'équipe et le niveau voulus, ou simule-la ; chaque combat est gardé pour comparer.</p>
+        </a>
+    <a class="outil" href="/boss">
+          <div class="ic">👑</div><h2>L'atelier de boss</h2>
+          <p class="discret">La vie d'un boss sur une frise, de ses PV pleins à 0 % : ce que chaque page de sa troupe déclenche (la transformation, les états, la musique), les seuils que tient un plugin, ce qu'il fait et quand, ses balises. Change les priorités et les seuils, puis essaie-le dans l'arène.</p>
+        </a>
+    <a class="outil" href="/courbe">
+          <div class="ic">📈</div><h2>La courbe de difficulté</h2>
+          <p class="discret">Les combats dans l'ordre où le joueur les croise depuis le départ : leur force en jeu, le niveau où serait l'équipe, ce que le simulateur en dit, les murs — et le plan : où tu comptes mettre une troupe, pour voir la courbe avant de la poser.</p>
+        </a>
+    <a class="outil" href="/base">
+          <div class="ic">🗃</div><h2>La base en tableaux</h2>
+          <p class="discret">Compétences, objets, armes, armures, ennemis, états, héros et classes en tableaux : trie, filtre, compare, modifie plusieurs fiches d'un coup (× 1,1 sur tous les prix…), annule. Et le calculateur : les vrais dégâts d'une compétence, par le moteur du jeu, à chaque niveau.</p>
+        </a>
+    <a class="outil" href="/modeles">
+          <div class="ic">🧱</div><h2>Les modèles</h2>
+          <p class="discret">Une nouvelle compétence, un nouvel ennemi ou un nouveau boss avec sa troupe : un formulaire, les bonnes balises, les chiffres de son rang. Essaie-le dans le vrai jeu avant de le créer ; il prend une place libre, jamais une fiche existante.</p>
+        </a>
+    <a class="outil" href="/butin">
+          <div class="ic">💰</div><h2>Le butin et les boutiques</h2>
+          <p class="discret">L'argent du jeu : chaque boutique (prix, revente, combien de combats pour se l'offrir), l'or, l'expérience et le butin de chaque combat, d'où vient chaque objet — et ce qui cloche (de l'or sans fin, un objet gratuit, une arme que personne ne porte).</p>
+        </a>
     <a class="outil" href="/plugins">
-      <div class="ic">🧩</div><h2>Plugins et réglages</h2>
-      <p class="discret">Tous tes plugins (les nouveaux apparaissent seuls) : allumer, ranger, régler chaque paramètre, par héros, par boss ou par partie du jeu, et les balises des boss. Essaie en jeu, mesure, vérifie avec les bancs, annule ; et ce que tu ne peux pas faire, demande-le-moi.</p>
-    </a>
-  </div>
-  <p class="discret petit" style="margin-top:24px">Pour fermer le Studio : ferme la fenêtre noire « Studio » ouverte par STUDIO.bat.</p>
+          <div class="ic">🧩</div><h2>Plugins et réglages</h2>
+          <p class="discret">Tous tes plugins (les nouveaux apparaissent seuls) : allumer, ranger, régler chaque paramètre, par héros, par boss ou par partie du jeu, et les balises des boss. Essaie en jeu, mesure, vérifie avec les bancs, annule ; et ce que tu ne peux pas faire, demande-le-moi.</p>
+        </a>
+    </div>
+  </section>
+  <section class="groupe">
+    <h2 class="sec">Essayer et réparer <span>Lancer le vrai jeu où tu veux, trouver ce qui casse.</span></h2>
+    <div class="outils">
+    <a class="outil" href="/essayer">
+          <div class="ic">🧪</div><h2>Essayer</h2>
+          <p class="discret">Le vrai jeu, où tu veux : une carte et une case, l'équipe, son niveau, l'or, des objets, les interrupteurs d'un moment de l'histoire, l'heure — sans rien écrire. Garde tes départs sous un nom ; lis et ouvre tes sauvegardes du test.</p>
+        </a>
+    <a class="outil" href="/magnetoscope">
+          <div class="ic">📼</div><h2>Le magnétoscope</h2>
+          <p class="discret">Joue dans le Studio : il enregistre tes touches. Après un changement, il rejoue la partie et dit où elle diverge (la case, le message, les interrupteurs) ou plante, et ce qui a changé depuis. Cartes et dialogues, au clavier ; pas les combats.</p>
+        </a>
+    <a class="outil" href="/medecin">
+          <div class="ic">🩺</div><h2>Le médecin du jeu</h2>
+          <p class="discret">Il lit tout le jeu et trouve ce qui plante ou ne fait rien : fichiers manquants, scripts cassés, références vers rien, compétences invisibles, plugins cassés. Chaque problème dit pourquoi, où le corriger dans RPG Maker et comment. Avec les bancs et la chasse aux bugs dans le vrai jeu.</p>
+        </a>
+    <a class="outil" href="/erreurs">
+          <div class="ic">🧯</div><h2>Les erreurs du jeu</h2>
+          <p class="discret">Le jeu a planté ? Chaque erreur notée par le jeu (ou collée) est expliquée en français : d'où elle vient, le code autour, ce qui la cause — cherché pour de vrai dans le projet — et où corriger. Avec les gels du mouchard.</p>
+        </a>
+    <a class="outil" href="/references">
+          <div class="ic">🔗</div><h2>Où c'est utilisé ?</h2>
+          <p class="discret">Un interrupteur, une variable, un objet, un état, une troupe… : chaque endroit du jeu qui s'en sert et où cliquer dans RPG Maker. Et les oublis : lu mais jamais allumé, écrit mais jamais lu, un objet qu'on n'obtient nulle part, les numéros libres.</p>
+        </a>
+    </div>
+  </section>
+  <section class="groupe">
+    <h2 class="sec">Images et sons</h2>
+    <div class="outils">
+    <a class="outil" href="/ressources" id="lienRessources">
+          <div class="ic">🗂</div><h2>Ressources</h2>
+          <p class="discret">Toutes tes images et tes sons, avec aperçu et recherche : ce que le jeu utilise, ce qui dort, et ce qui attend dans Documents\RPG Maker.</p>
+        </a>
+    <a class="outil" href="/planche">
+          <div class="ic">😊</div><h2>Planche d'expressions</h2>
+          <p class="discret">Dépose jusqu'à 8 visages exportés du générateur (144 × 144), range-les, et enregistre la planche (576 × 288) dans img/faces — sans jamais écraser un fichier.</p>
+        </a>
+    <a class="outil" href="/rythmes">
+          <div class="ic">🎵</div><h2>Rythmes</h2>
+          <p class="discret">Écris tes partitions pour le Theatrhythm : la musique, le tempo, chaque note à sa place (sur le temps ou libre), les moments qui accélèrent. Essaie-la dans le vrai jeu.</p>
+        </a>
+    </div>
+  </section>
+  <section class="groupe">
+    <h2 class="sec">Le projet <span>Garder des versions, partager le jeu.</span></h2>
+    <div class="outils">
+    <a class="outil" href="/versions">
+          <div class="ic">🕓</div><h2>Les versions</h2>
+          <p class="discret">Enregistre une version du projet, vois ce qui a changé (fiche par fiche dans la base), reviens en arrière sans rien perdre, envoie sur GitHub ou récupère ce qui y est. Sans ligne de commande.</p>
+        </a>
+    <a class="outil" href="/publier">
+          <div class="ic">🚀</div><h2>Publier</h2>
+          <p class="discret">Mettre le jeu en ligne d'un clic, ou faire la version PC pour les potes (Game.exe, seulement ce que le jeu utilise, les crédits des plugins et des ressources d'internet, un .zip).</p>
+        </a>
+    </div>
+  </section>
+  <p class="discret petit" style="margin-top:24px">Les outils lisent ton projet directement : ce que tu fais dans RPG Maker apparaît ici, et inversement. Ctrl+K (ou « / ») cherche partout, depuis n'importe quelle page. Pour fermer le Studio : ferme la fenêtre noire « Studio » ouverte par STUDIO.bat.</p>
 </main>
 <script>
-fetch('/api/projet').then(function (r) { return r.json(); }).then(function (p) { document.getElementById('titre').textContent = p.titre; });
-fetch('/ressources', { method: 'HEAD' }).then(function (r) { if (!r.ok) document.getElementById('lienRessources').classList.add('bientot'); });
+'use strict';
+function $(id) { return document.getElementById(id); }
+function tuile(id, href, n, libelle, sorte) {
+  var a = document.createElement('a'); a.className = 'tuile' + (sorte ? ' ' + sorte : ''); a.href = href; a.id = id;
+  var b = document.createElement('div'); b.className = 'n'; b.textContent = n;
+  var l = document.createElement('div'); l.className = 'l'; l.textContent = libelle;
+  a.appendChild(b); a.appendChild(l); $('tableau').appendChild(a);
+}
+function lire(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+$('cherche').onclick = function () { if (window.Recherche) window.Recherche.ouvrir(); };
+lire('/api/projet').then(function (p) { $('titre').textContent = p.titre; }).catch(function () {});
+fetch('/ressources', { method: 'HEAD' }).then(function (r) { if (!r.ok) $('lienRessources').classList.add('bientot'); });
+// le tableau du jour : ce qui attend, les demandes, les versions, les erreurs du jeu
+lire('/api/attend').then(function (a) {
+  var n = (a.compte.decision || 0) + (a.compte.pasfait || 0);
+  tuile('tAttend', '/attend', n, n > 1 ? 'choses t\'attendent (à trancher, pas faites)' : 'chose t\'attend', n ? 'alerte' : 'ok');
+  var d = (a.demandes && a.demandes.attente || []).length;
+  tuile('tDemandes', '/attend', d, d > 1 ? 'demandes à Claude en attente' : 'demande à Claude en attente', d ? 'alerte' : 'ok');
+}).catch(function () {});
+lire('/api/versions').then(function (v) {
+  if (!v.depot) return;
+  var c = (v.changements || []).length, g = v.github || {};
+  tuile('tVersions', '/versions', c, c > 1 ? 'fichiers changés, pas encore dans une version' : 'fichier changé, pas encore dans une version', c ? 'alerte' : 'ok');
+  if (g.amont) tuile('tGithub', '/versions', g.enAvance || 0, (g.enAvance > 1 ? 'versions' : 'version') + ' pas encore sur GitHub' + (g.enRetard ? ' · ' + g.enRetard + ' à récupérer' : ''), g.enAvance || g.enRetard ? 'alerte' : 'ok');
+}).catch(function () {});
+lire('/api/erreurs/mouchard').then(function (m) {
+  var e = (m.erreurs || []).length;
+  tuile('tErreurs', '/erreurs', e, (e > 1 ? 'erreurs notées par le jeu' : 'erreur notée par le jeu') + ((m.gels || []).length ? ' · ' + m.gels.length + ' gel(s)' : ''), e ? 'alerte' : 'ok');
+}).catch(function () {});
+// les derniers outils ouverts (gardés par la recherche, dans ce navigateur)
+(function () {
+  var l = []; try { l = JSON.parse(localStorage.getItem('studio.recents') || '[]'); } catch (e) {}
+  var b = $('recents');
+  l.forEach(function (r) {
+    var carte = document.querySelector('.outil[href="' + r.href + '"]'); if (!carte) return;
+    var a = document.createElement('a'); a.href = r.href; a.textContent = carte.querySelector('.ic').textContent + ' ' + carte.querySelector('h2').textContent;
+    b.appendChild(a);
+  });
+  if (b.children.length) b.insertBefore(Object.assign(document.createElement('span'), { className: 'discret petit', textContent: 'Récemment : ' }), b.firstChild);
+})();
 </script>
 </body>
 </html>

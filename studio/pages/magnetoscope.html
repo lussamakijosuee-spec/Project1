@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le magnétoscope — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  .gauche { border-right: 1px solid var(--bord); overflow: auto; padding: 10px; background: var(--panneau); font-size: 13px; }
+  .droite { overflow: auto; padding: 12px 16px; }
+  fieldset { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .ligne { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  .ligne select, .ligne input[type=text] { flex: 1; min-width: 0; }
+  .enr { border: 1px solid var(--bord); border-radius: 8px; padding: 6px 8px; margin: 5px 0; background: var(--fond); cursor: pointer; }
+  .enr.choisi { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-doux); }
+  .enr .m { font-size: 11px; color: var(--discret); }
+  .verdict { display: inline-block; font-size: 11px; border-radius: 8px; padding: 0 6px; color: #fff; }
+  .verdict.identique { background: #2e9e5b; } .verdict.diverge { background: #d8873b; } .verdict.plante { background: #c0392b; }
+  #jeu { width: 816px; height: 624px; max-width: 100%; border: 0; background: #000; border-radius: 6px; display: block; }
+  .bandeau { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; flex-wrap: wrap; }
+  .rec { color: #c0392b; font-weight: 700; } .rec::before { content: '● '; }
+  #rapport { margin-top: 10px; font-size: 13px; }
+  #rapport .boite { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px; background: var(--panneau); margin: 6px 0; }
+  table.d { border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+  table.d td, table.d th { border-bottom: 1px solid var(--bord); padding: 2px 8px; text-align: left; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📼 Le magnétoscope</h1>
+  <span class="discret petit" style="margin-left:12px">cartes et dialogues, au clavier — pas les combats</span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <fieldset><legend>⏺ Enregistrer</legend>
+      <div class="ligne">D'où <select id="depart"></select></div>
+      <div class="ligne"><input type="text" id="nom" placeholder="Son nom (ex. « parler à Mathurin »)"></div>
+      <div class="ligne"><button id="btnEnregistrer" class="primaire">⏺ Jouer et enregistrer</button><button id="btnArreter" disabled>⏹ Arrêter et garder</button></div>
+      <div class="petit discret">Les départs se font dans 🧪 Essayer. Joue au clavier (flèches, Entrée, Échap, Maj) ; un combat arrête l'enregistrement.</div>
+    </fieldset>
+    <fieldset><legend>📼 Les enregistrements</legend><div id="liste"></div></fieldset>
+  </div>
+  <div class="droite">
+    <div class="bandeau" id="bandeau"><span class="discret">Choisis un départ et enregistre, ou choisis un enregistrement et rejoue-le.</span></div>
+    <iframe id="jeu" title="Le jeu" tabindex="0"></iframe>
+    <div id="rapport"></div>
+  </div>
+</div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, I = null, W = null, M = null, choisi = null;
+function attendreQue(f, ms) {
+  return new Promise(function (ok, ko) { var t0 = Date.now(); (function v() { var r = false; try { r = f(); } catch (e) { } if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })(); });
+}
+function bandeau() { var b = S.vider($('bandeau')); [].slice.call(arguments).forEach(function (x) { b.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); }); }
+
+// ── le jeu, et le départ ──
+function demarrer() {
+  var f = $('jeu');
+  f.src = '/jeu/index.html?magneto=' + Date.now();
+  return attendreQue(function () { W = f.contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000);
+}
+function poserDepart(d) {
+  W.DataManager.setupNewGame();
+  if (!d) return;
+  W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+  W.$gameParty._actors.slice().forEach(function (id) { W.$gameParty.removeActor(id); });
+  d.equipe.forEach(function (id) { W.$gameParty.addActor(id); });
+  if (!d.niveauDeChacun) d.equipe.forEach(function (id) { var a = W.$gameActors.actor(id); a._level = d.niveau; a._exp[a._classId] = a.expForLevel(d.niveau); a.initSkills(); a.refresh(); a.recoverAll(); });
+  W.$gameParty.loseGold(W.$gameParty.gold()); W.$gameParty.gainGold(d.or);
+  [['objets', W.$dataItems], ['armes', W.$dataWeapons], ['armures', W.$dataArmors]].forEach(function (g) { Object.keys(d[g[0]] || {}).forEach(function (id) { if (g[1][id]) W.$gameParty.gainItem(g[1][id], d[g[0]][id]); }); });
+  Object.keys(d.interrupteurs || {}).forEach(function (id) { W.$gameSwitches.setValue(Number(id), !!d.interrupteurs[id]); });
+  Object.keys(d.variables || {}).forEach(function (id) { W.$gameVariables.setValue(Number(id), Number(d.variables[id])); });
+  if (d.heure !== null && d.heure !== undefined && W.$gameSystem.set_hour) { W.$gameSystem.set_hour(d.heure); if (W.$gameSystem.set_minute) W.$gameSystem.set_minute(0); }
+  (d.soi || []).forEach(function (k) { var t = k.split(','); W.$gameSelfSwitches.setValue([Number(t[0]), Number(t[1]), t[2]], true); });
+  (d.commandes || []).forEach(function (c) { try { var it = new W.Game_Interpreter(); it._params = W.JSON.parse(JSON.stringify([String(c).trim()])); it.command356(); } catch (e) {} });
+  W.$gamePlayer.reserveTransfer(d.carte, d.x, d.y, d.direction || 2, 0);
+}
+
+// ── le magnétoscope, dans le jeu ──
+//  Un « pas » = une mise à jour de la scène (pas une image affichée) ; la logique attend qu'une image soit chargée ;
+//  les touches sont posées à chaque pas, le hasard a une graine : deux passages font les mêmes pas.
+var TOUCHES = ['up', 'down', 'left', 'right', 'ok', 'escape', 'cancel', 'menu', 'shift', 'pageup', 'pagedown', 'control', 'tab'];
+// le hasard : une graine, posée avant la nouvelle partie (le temps qu'il fait se tire là)
+function semer(graine) {
+  var etat = graine >>> 0;
+  W.Math.random = function () { etat = (etat + 0x6D2B79F5) >>> 0; var t = etat; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function installer(mode, E) {
+  var graine = (E && E.graine) || 20261211;
+  M = { mode: mode, pas: 0, entrees: [], reperes: [], gel: 0, gels: 0, fini: null, crash: null, dernier: null, i: 0, cur: '', E: E, graine: graine, vitesse: 1, divergence: null };
+  W.Input._pollGamepads = function () {};
+  var oInput = W.SceneManager.updateInputData;
+  W.SceneManager.updateInputData = function () { W.TouchInput.clear(); };     // au clavier seulement ; les touches passent à chaque pas
+  if (mode === 'rejeu') { W.Input._onKeyDown = function () {}; W.Input._onKeyUp = function () {}; W.Input._onLostFocus = function () {}; }
+  var oScene = W.SceneManager.updateScene;
+  function compte(s) { return W.SceneManager._sceneStarted && !(s instanceof W.Scene_Boot) && !(s instanceof W.Scene_Title); }
+  W.SceneManager.updateScene = function () {
+    var s = this._scene;
+    if (!s || M.fini || !compte(s)) { if (M.fini) W.Input.update(); return oScene.call(this); }
+    if (s instanceof W.Scene_Battle) { finir('combat'); return oScene.call(this); }
+    var pret = W.ImageManager.isReady();       // une image en erreur lève ici : c'est un plantage, noté plus bas
+    if (!pret && M.gel < 600) { M.gel++; return; }
+    if (M.gel >= 600) M.gels++;
+    M.gel = 0;
+    if (mode === 'enregistrement') {
+      var k = TOUCHES.filter(function (t) { return W.Input._currentState[t]; }).join(',');
+      if (k !== M.dernier) { M.entrees.push([M.pas, k]); M.dernier = k; }
+    } else {
+      while (M.i < E.entrees.length && E.entrees[M.i][0] <= M.pas) { M.cur = E.entrees[M.i][1]; M.i++; }
+      var on = {}; M.cur.split(',').forEach(function (t) { if (t) on[t] = true; });
+      TOUCHES.forEach(function (t) { W.Input._currentState[t] = !!on[t]; });
+    }
+    W.Input.update();
+    oScene.call(this);
+    M.pas++;
+    if (M.pas % 15 === 0) {
+      var r = empreinte();
+      if (mode === 'enregistrement') M.reperes.push(r);
+      else { var att = E.reperes[M.pas / 15 - 1]; if (att) comparer(att, r); }
+    }
+    if (mode === 'rejeu' && !M.fini && M.pas >= E.fin.pas) finir('fin');
+  };
+  var oMain = W.SceneManager.updateMain;
+  W.SceneManager.updateMain = function () {
+    for (var i = 1; i < M.vitesse && !M.fini; i++) { this.updateInputData(); this.changeScene(); this.updateScene(); }
+    return oMain.apply(this, arguments);
+  };
+  function crash(e) { if (!M.crash) M.crash = { pas: M.pas, message: (e && (e.message || e.name)) || String(e), pile: String((e && e.stack) || '').split('\n').slice(0, 4).join('\n') }; finir('plantage'); }
+  var oCatch = W.SceneManager.catchException; W.SceneManager.catchException = function (e) { crash(e); return oCatch.apply(this, arguments); };
+  var oErr = W.SceneManager.onError; W.SceneManager.onError = function (e) { crash(e); return oErr.apply(this, arguments); };
+  M.restaurer = function () { W.SceneManager.updateInputData = oInput; };
+}
+function hache(a) { var h = 0, s = JSON.stringify(a || []); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+function empreinte() {
+  var s = W.SceneManager._scene, msg = '';
+  try { if (W.$gameMessage.hasText()) msg = W.$gameMessage.allText().replace(/\s+/g, ' ').slice(0, 80); else if (W.$gameMessage.isChoice()) msg = '❓ ' + W.$gameMessage.choices().join(' / ').slice(0, 80); } catch (e) {}
+  return { p: M.pas, scene: s ? s.constructor.name : '', carte: W.$gameMap.mapId(), x: W.$gamePlayer.x, y: W.$gamePlayer.y, d: W.$gamePlayer.direction(), msg: msg,
+    sw: hache(W.$gameSwitches._data), va: hache(W.$gameVariables._data), or: W.$gameParty.gold() };
+}
+var CHAMPS = { scene: 'la scène', carte: 'la carte', x: 'la case (x)', y: 'la case (y)', d: 'la direction', msg: 'le message', sw: 'les interrupteurs', va: 'les variables', or: 'l\'or' };
+function comparer(att, r) {
+  if (M.divergence) return;
+  var diff = Object.keys(CHAMPS).filter(function (k) { return att[k] !== r[k]; });
+  if (diff.length) { M.divergence = { pas: M.pas, attendu: att, obtenu: r, champs: diff }; finir('divergence'); }
+}
+function finir(raison) {
+  if (M.fini) return;
+  M.fini = raison; M.finale = empreinte(); M.restaurer();
+  if (M.mode === 'enregistrement') { $('btnArreter').disabled = false; bandeau(S.h('b', {}, raison === 'combat' ? '⚔ Un combat commence : l\'enregistrement s\'arrête là (le magnétoscope ne rejoue pas les combats). ' : '⏹ Arrêté. '), 'Garde-le.'); }
+  else setTimeout(rapport, 50);
+}
+
+// ── enregistrer ──
+$('btnEnregistrer').onclick = function () {
+  var v = $('depart').value, d = v === '' ? null : I.departs.find(function (x) { return x.nom === v; });
+  var nom = $('nom').value.trim(); if (!nom) { S.toast('Donne-lui un nom d\'abord.', true); $('nom').focus(); return; }
+  S.vider($('rapport')); bandeau('Le jeu démarre…');
+  demarrer().then(function () {
+    semer(20261211); poserDepart(d); installer('enregistrement', null); M.depart = d; M.nom = nom;
+    if (!d) W.SceneManager.goto(W.Scene_Map); else W.SceneManager.goto(W.Scene_Map);
+    $('btnArreter').disabled = false; $('btnEnregistrer').disabled = true;
+    bandeau(S.h('span', { classe: 'rec' }, 'Enregistrement'), S.h('span', { id: 'compteur' }, ''), ' — clique dans le jeu et joue au clavier.');
+    $('jeu').focus(); compteur();
+  }).catch(function (e) { bandeau(e.message); });
+};
+function compteur() { if (!M || M.mode !== 'enregistrement' || !$('compteur')) return; $('compteur').textContent = ' · ' + (M.pas / 60).toFixed(1) + ' s · ' + M.reperes.length + ' repères'; if (!M.fini) setTimeout(compteur, 250); }
+$('btnArreter').onclick = function () {
+  if (!M) return;
+  if (!M.fini) finir('arrêté');
+  var r = M.finale;
+  var o = { nom: M.nom, depart: M.depart, graine: M.graine, entrees: M.entrees, reperes: M.reperes, fin: { pas: M.pas, raison: M.fini, repere: r } };
+  S.api('/api/magnetoscope/garder', o).then(function (x) {
+    S.toast('Gardé : « ' + x.nom + ' » (' + (x.pas / 60).toFixed(1) + ' s, ' + x.reperes + ' repères).');
+    $('btnArreter').disabled = true; $('btnEnregistrer').disabled = false; recharger(x.nom);
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+
+// ── rejouer ──
+function rejouer(nom, vitesse) {
+  S.vider($('rapport'));
+  S.api('/api/magnetoscope/un?nom=' + encodeURIComponent(nom)).then(function (E) {
+    bandeau('Le jeu démarre…');
+    return demarrer().then(function () {
+      semer(E.graine || 20261211); poserDepart(E.depart); installer('rejeu', E); M.vitesse = vitesse || 1; M.nom = nom; M.depuis = E.depuis;
+      W.SceneManager.goto(W.Scene_Map);
+      bandeau('▶ Rejeu de « ' + nom + ' »', S.h('span', { id: 'avance' }, ''), ' — ne touche à rien.');
+      avance();
+    });
+  }).catch(function (e) { bandeau(e.message); });
+}
+function avance() { if (!M || M.mode !== 'rejeu' || M.fini || !$('avance')) return; $('avance').textContent = ' · ' + Math.round(100 * M.pas / M.E.fin.pas) + ' %'; setTimeout(avance, 250); }
+function case_(r) { return '(' + r.x + ', ' + r.y + ')'; }
+function rapport() {
+  var E = M.E, b = S.vider($('rapport')), verdict, texte;
+  if (M.crash) { verdict = 'plante'; texte = 'Le jeu plante à ' + (M.crash.pas / 60).toFixed(1) + ' s (pas ' + M.crash.pas + ') : ' + M.crash.message; }
+  else if (M.divergence) {
+    var dv = M.divergence;
+    verdict = 'diverge';
+    texte = 'La partie diverge à ' + (dv.pas / 60).toFixed(1) + ' s (repère ' + dv.pas / 15 + ') : ' + dv.champs.map(function (k) { return CHAMPS[k]; }).join(', ') + '.';
+  } else if (M.fini === 'combat' && E.fin.raison !== 'combat') { verdict = 'diverge'; texte = 'Un combat commence à ' + (M.pas / 60).toFixed(1) + ' s : il n\'y en avait pas à l\'enregistrement.'; }
+  else {
+    var f = M.finale, att = E.fin.repere, diff = att ? Object.keys(CHAMPS).filter(function (k) { return att[k] !== f[k]; }) : [];
+    if (diff.length && E.fin.raison !== 'combat') { verdict = 'diverge'; texte = 'La fin diffère : ' + diff.map(function (k) { return CHAMPS[k]; }).join(', ') + '.'; M.divergence = { pas: M.pas, attendu: att, obtenu: f, champs: diff }; }
+    else { verdict = 'identique'; texte = 'Identique : ' + (E.fin.pas / 60).toFixed(1) + ' s rejouées, ' + E.reperes.length + ' repères, les mêmes.' + (M.gels ? ' (' + M.gels + ' image(s) jamais chargée(s) : le rejeu a attendu 10 s puis continué.)' : ''); }
+  }
+  b.appendChild(S.h('div', { classe: 'boite', id: 'verdict', 'data-verdict': verdict }, S.h('span', { classe: 'verdict ' + verdict }, verdict === 'identique' ? '✓ identique' : verdict === 'plante' ? '💥 plante' : '≠ diverge'), ' ', texte));
+  if (M.crash && M.crash.pile) b.appendChild(S.h('pre', { classe: 'petit' }, M.crash.pile));
+  if (M.divergence) {
+    var t = S.h('table', { classe: 'd' }, S.h('tr', {}, S.h('th', {}, ''), S.h('th', {}, 'à l\'enregistrement'), S.h('th', {}, 'au rejeu')));
+    Object.keys(CHAMPS).forEach(function (k) {
+      var a = M.divergence.attendu[k], o = M.divergence.obtenu[k]; if (k === 'sw' || k === 'va') { a = a === o ? '=' : '(autres)'; o = a === '=' ? '=' : '(autres)'; }
+      t.appendChild(S.h('tr', { style: M.divergence.champs.indexOf(k) >= 0 ? 'color:#c0392b;font-weight:600' : '' }, S.h('td', {}, CHAMPS[k]), S.h('td', {}, String(a)), S.h('td', {}, String(o))));
+    });
+    b.appendChild(t);
+    var dv2 = M.divergence; if (dv2.obtenu.carte) b.appendChild(S.h('div', {}, S.h('a', { href: '/cartes?carte=' + dv2.obtenu.carte + '&x=' + dv2.obtenu.x + '&y=' + dv2.obtenu.y }, '🗺 Voir la case ' + case_(dv2.obtenu) + ' sur la carte'), ' · ', S.h('a', { href: '/essayer?carte=' + dv2.attendu.carte + '&x=' + dv2.attendu.x + '&y=' + dv2.attendu.y }, '🧪 Démarrer là')));
+  }
+  var dep = M.depuis || [];
+  b.appendChild(S.h('div', { classe: 'boite' }, S.h('b', {}, 'Ce qui a changé depuis l\'enregistrement : '), dep.length ? dep.slice(0, 30).map(function (c) { return c.quoi + ' (' + c.comment + ')'; }).join(' · ') + (dep.length > 30 ? ' …' : '') : 'rien.'));
+  bandeau('▶ Rejeu de « ' + M.nom + ' » fini.');
+  S.api('/api/magnetoscope/rejeu', { nom: M.nom, resultat: { verdict: verdict, texte: texte, pas: M.pas } }).then(function () { recharger(M.nom); });
+}
+
+// ── la liste ──
+function recharger(sel) {
+  S.api('/api/magnetoscope').then(function (l) {
+    var b = S.vider($('liste'));
+    if (!l.length) b.appendChild(S.h('div', { classe: 'petit discret' }, 'Aucun pour l\'instant.'));
+    l.forEach(function (e) {
+      var d = S.h('div', { classe: 'enr' + (e.nom === (sel || choisi) ? ' choisi' : ''), 'data-nom': e.nom },
+        S.h('div', {}, S.h('b', {}, e.nom), ' ', e.rejeu ? S.h('span', { classe: 'verdict ' + e.rejeu.verdict }, e.rejeu.verdict) : ''),
+        S.h('div', { classe: 'm' }, (e.erreur || (e.depart + ' · ' + e.secondes + ' s · ' + e.reperes + ' repères' + (e.fin === 'combat' ? ' · s\'arrête au combat' : '') + ' · ' + e.date))),
+        e.rejeu ? S.h('div', { classe: 'm' }, 'Dernier rejeu (' + e.rejeu.date + ') : ' + e.rejeu.texte) : '',
+        S.h('div', { classe: 'ligne' },
+          S.h('button', { classe: 'primaire', 'data-rejouer': e.nom, onclick: function (ev) { ev.stopPropagation(); rejouer(e.nom, +sel2.value); } }, '▶ Rejouer'),
+          (function () { var s = S.h('select', { title: 'Vitesse du rejeu' }); [1, 2, 4].forEach(function (v) { s.appendChild(S.h('option', { value: v }, '×' + v)); }); sel2 = s; return s; })(),
+          S.h('button', { onclick: function (ev) { ev.stopPropagation(); if (confirm('Ranger « ' + e.nom + ' » dans l\'archive ?')) S.api('/api/magnetoscope/retirer', { nom: e.nom }).then(function () { recharger(); }); } }, '🗃')));
+      var sel2 = d.querySelector('select');
+      d.onclick = function () { choisi = e.nom; recharger(e.nom); };
+      b.appendChild(d);
+    });
+  });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'magnetoscope', enregistrement: choisi }, 'Une demande sur le magnétoscope'); };
+S.api('/api/essayer').then(function (i) {
+  I = i; var s = $('depart');
+  s.appendChild(S.h('option', { value: '' }, 'La nouvelle partie du jeu'));
+  i.departs.forEach(function (d) { s.appendChild(S.h('option', { value: d.nom }, '🧪 ' + d.nom)); });
+  if (i.departs.length) s.value = i.departs[0].nom;
+  recharger();
+});
+</script>
+</body>
+</html>
