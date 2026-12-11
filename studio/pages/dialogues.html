@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les dialogues — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 290px 1fr 440px; min-height: 0; }
+  .gauche { border-right: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .gauche .outils { padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .gauche input[type=search] { width: 100%; box-sizing: border-box; }
+  #sources { flex: 1; overflow: auto; }
+  .src { padding: 5px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; }
+  .src:hover { background: var(--accent-doux); } .src.choisie { background: var(--accent-doux); border-left: 3px solid var(--accent); }
+  .src .m { font-size: 11px; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .milieu { overflow: auto; padding: 12px 16px 90px; }
+  .droite { border-left: 1px solid var(--bord); overflow: auto; padding: 12px; background: var(--panneau); }
+  .tete { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .tete h2 { margin: 0; font-size: 18px; }
+  .corpsB { display: flex; flex-direction: column; align-items: stretch; }
+  .bulle { min-width: 270px; position: relative; border: 2px solid var(--bord); border-radius: 14px; padding: 6px 8px 6px 8px; background: var(--fond); display: flex; gap: 8px; max-width: 640px; }
+  .bulle.choisie { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); }
+  .bulle.change { background: #fff8d8; } @media (prefers-color-scheme: dark) { .bulle.change { background: #3d3720; } }
+  .bulle::after { content: ''; position: absolute; left: 22px; bottom: -9px; border: 8px solid transparent; border-top-color: var(--bord); border-bottom: 0; }
+  .bulle canvas { width: 56px; height: 56px; border-radius: 8px; background: var(--panneau); flex: none; }
+  .bulle textarea { flex: 1; min-height: 56px; font: 13px/1.45 var(--police, sans-serif); resize: vertical; border: 1px solid var(--bord); border-radius: 6px; padding: 4px 6px; background: var(--panneau); color: inherit; }
+  .bulle .boutons { display: flex; flex-direction: column; gap: 2px; }
+  .bulle .boutons button { font-size: 11px; padding: 1px 5px; }
+  .bulle .poignee { cursor: grab; user-select: none; color: var(--discret); font-size: 16px; align-self: center; }
+  .bulle .num { position: absolute; top: -9px; left: 10px; font-size: 10px; background: var(--fond); padding: 0 4px; color: var(--discret); }
+  .constat { font-size: 11px; color: #b9770e; } .constat.alerte { color: #c0392b; }
+  .cmd { font-size: 12px; color: var(--discret); padding: 2px 8px; border-left: 3px solid var(--bord); margin: 2px 0 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px; }
+  .fourche { border: 1px dashed var(--bord); border-radius: 10px; padding: 6px; margin: 6px 0; }
+  .fourche > .titre { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .branches { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; }
+  .branche { flex: 1; min-width: 290px; border-top: 3px solid var(--accent); padding-top: 4px; }
+  .branche.annuler { border-top-color: var(--discret); }
+  .branche > .lib { font-size: 12px; font-weight: 600; margin-bottom: 4px; display: flex; gap: 4px; align-items: center; }
+  .branche > .lib input { flex: 1; font-size: 12px; padding: 2px 4px; }
+  .zone { height: 10px; margin: 1px 0; border-radius: 4px; }
+  .zone.survol { background: var(--accent); opacity: .5; height: 18px; }
+  .ajout { font-size: 11px; color: var(--accent); cursor: pointer; padding: 0 4px; }
+  #apercu { width: 100%; image-rendering: auto; border-radius: 6px; background: #000; }
+  .vis { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 6px 0; }
+  .vis input { width: 170px; display: inline-block; } .vis select { font-size: 12px; width: auto; display: inline-block; }
+  .avert { border: 1px solid #e0a800; background: #fff6d6; color: #6b5200; border-radius: 8px; padding: 6px 10px; font-size: 12px; margin: 6px 0; }
+  @media (prefers-color-scheme: dark) { .avert { background: #3d3410; color: #f2d77a; } }
+  .barre-bas { position: fixed; bottom: 0; left: 290px; right: 440px; display: flex; gap: 8px; align-items: center; padding: 8px 14px; background: var(--panneau); border-top: 1px solid var(--bord); }
+  .barre-bas.cachee { display: none; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>💬 Les dialogues</h1>
+  <span class="pastille" id="pastille" style="margin-left:12px"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="outils">
+      <input type="search" id="cherche" placeholder="Qui, où, carte:29:53:1…">
+      <label><input type="checkbox" id="ateliers"> montrer les ateliers</label>
+    </div>
+    <div id="sources"></div>
+  </div>
+  <div class="milieu" id="milieu"><div class="vide">Choisis une conversation à gauche : chaque message est une bulle, chaque choix une fourche. Écris, glisse (⠿), puis « 📌 Poser ».</div></div>
+  <div class="droite" id="droite">
+    <b>👁 La boîte, telle que le jeu la montrera</b>
+    <div class="petit discret" style="margin:4px 0">Clique une bulle. Les codes \C, \N, \P, \V, \I et le nom (\n&lt;Nom&gt;) sont dessinés ; YEP ne garde que 4 lignes.</div>
+    <canvas id="apercu" width="816" height="216"></canvas>
+    <div id="detail"></div>
+  </div>
+</div>
+<div class="barre-bas cachee" id="barre">
+  <b id="etat"></b><span style="flex:1"></span>
+  <button id="btnDefaire">Défaire le brouillon</button><button id="btnPoser" class="primaire">📌 Poser dans l'événement</button>
+</div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, L = [], TOTAL = 0, D = null, A = null, origine = '', choisi = null, dernierLot = null, VISAGES = [];
+var Q = new URLSearchParams(location.search);
+var NOMS = { 0: '', 108: '✎ note', 111: 'Si', 112: 'Boucle', 113: 'Sortir de la boucle', 115: 'Arrêter l\'événement', 117: '⚙ événement commun', 121: '🔘 interrupteur', 122: '🔢 variable', 123: '🔘 interrupteur local', 125: '💰 or', 126: '🎒 objet', 127: '🗡 arme', 128: '🛡 armure', 129: '👥 équipe', 201: '🚪 transfert', 205: '🚶 déplacement', 212: '✨ animation', 213: '💭 bulle', 221: '🌑 fondu', 222: '🌕 fondu', 223: '🎨 teinte', 230: '⏳ attendre', 231: '🖼 image', 235: '🖼 effacer l\'image', 241: '🎵 musique', 245: '🔉 ambiance', 250: '🔊 son', 301: '⚔ combat', 302: '🏪 boutique', 303: '✍ nom', 311: '❤ PV', 313: '✚ état', 314: '✚ tout soigner', 355: '⌨ script', 356: '🧩 commande de plugin' };
+S.pastilleEditeur($('pastille'), function () {});
+S.api('/api/dialogues/visages').then(function (v) { VISAGES = v; var dl = document.createElement('datalist'); dl.id = 'listeVisages'; v.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); }); document.body.appendChild(dl); });
+
+// ── la liste ──
+function liste() {
+  var b = S.vider($('sources')), at = $('ateliers').checked;
+  var l = L.filter(function (x) { return at || !x.atelier; });
+  l.slice(0, 500).forEach(function (x) {
+    b.appendChild(S.h('div', { classe: 'src' + (D && D.source === x.source ? ' choisie' : ''), 'data-source': x.source, onclick: function () { ouvrir(x.source); } },
+      S.h('div', {}, S.h('b', {}, x.titre), ' ', S.h('span', { classe: 'discret petit' }, x.messages + ' msg' + (x.choix ? ' · ' + x.choix + ' choix' : ''))),
+      S.h('div', { classe: 'm' }, (x.atelier ? '✎ ' : '') + x.ou)));
+  });
+  if (TOTAL > L.length || l.length > 500) b.appendChild(S.h('div', { classe: 'vide' }, (TOTAL - Math.min(l.length, 500)) + ' de plus : cherche (un nom, une carte, « carte:29 »…).'));
+  if (!l.length) b.appendChild(S.h('div', { classe: 'vide' }, 'Aucune.'));
+}
+var tCherche = null;
+function chercher() { S.api('/api/dialogues?q=' + encodeURIComponent($('cherche').value)).then(function (r) { L = r.liste; TOTAL = r.total; liste(); }); }
+$('cherche').oninput = function () { clearTimeout(tCherche); tCherche = setTimeout(chercher, 200); };
+$('ateliers').onchange = liste;
+
+// ── le brouillon ──
+function cleBrouillon() { return 'studio.dialogue.' + D.source; }
+function modifie() { return JSON.stringify(nettoye(A)) !== origine; }
+function nettoye(a) { return JSON.parse(JSON.stringify(a, function (k, v) { return k === 'constats' || k === 'num' || k === '_id' ? undefined : v; })); }
+function apresChangement() {
+  var m = modifie();
+  $('barre').classList.toggle('cachee', !m);
+  $('etat').textContent = m ? 'Brouillon : pas encore posé' : '';
+  try { if (m) localStorage.setItem(cleBrouillon(), JSON.stringify({ version: D.version, arbre: nettoye(A) })); else localStorage.removeItem(cleBrouillon()); } catch (e) {}
+}
+$('btnDefaire').onclick = function () { try { localStorage.removeItem(cleBrouillon()); } catch (e) {} ouvrir(D.source, true); };
+$('btnPoser').onclick = function () {
+  S.api('/api/dialogues/poser', { source: D.source, version: D.version, arbre: nettoye(A), motif: '💬 ' + D.titre }).then(function (r) {
+    try { localStorage.removeItem(cleBrouillon()); } catch (e) {}
+    dernierLot = r.lot || null;
+    S.toast(r.ecrit ? 'Posé dans l\'événement (lot ' + r.lot + ').' : 'Rien n\'a changé.');
+    ouvrir(D.source, true);
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+
+// ── le schéma ──
+var glisse = null, nid = 0;
+function visage(cv, face, idx) {
+  var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  if (!face) { g.fillStyle = '#888'; g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('…', cv.width / 2, cv.height / 2 + 10); return; }
+  var im = new Image(); im.onload = function () { var w = im.width / 4, h = im.height / 2; g.drawImage(im, (idx % 4) * w, Math.floor(idx / 4) * h, w, h, 0, 0, cv.width, cv.height); };
+  im.src = '/jeu/img/faces/' + encodeURIComponent(face) + '.png';
+}
+function nouvelleBulle() { var f = choisi && choisi.cmd ? choisi.cmd.parameters : ['', 0, 0, 2]; return { code: 101, cmd: { code: 101, parameters: [f[0], f[1], 0, 2] }, suite: [{ code: 401, parameters: [''] }], branches: [], fin: null, _id: ++nid }; }
+function zone(arr, idx) {
+  var z = S.h('div', { classe: 'zone' });
+  z.ondragover = function (ev) { if (glisse) { ev.preventDefault(); z.classList.add('survol'); } };
+  z.ondragleave = function () { z.classList.remove('survol'); };
+  z.ondrop = function (ev) {
+    ev.preventDefault(); z.classList.remove('survol'); if (!glisse) return;
+    var n = glisse.arr[glisse.idx], cible = idx;
+    if (glisse.arr === arr && glisse.idx < idx) cible--;
+    glisse.arr.splice(glisse.idx, 1); arr.splice(cible, 0, n); glisse = null; dessiner(); apresChangement();
+  };
+  return z;
+}
+function finVisible(arr) { var k = arr.length; while (k > 0 && arr[k - 1].code === 0 && !arr[k - 1].brut) k--; return k; }
+function corps(arr) {
+  var b = S.h('div', { classe: 'corpsB' }), fin = finVisible(arr);
+  b.appendChild(zone(arr, 0));
+  for (var i = 0; i < fin; i++) { b.appendChild(noeud(arr, i)); b.appendChild(zone(arr, i + 1)); }
+  b.appendChild(S.h('span', { classe: 'ajout', onclick: function () { arr.splice(fin, 0, nouvelleBulle()); dessiner(); apresChangement(); } }, '＋ un message ici'));
+  return b;
+}
+function resumer(n) {
+  var p = n.cmd.parameters || [], t = NOMS[n.code] !== undefined ? NOMS[n.code] : 'commande ' + n.code;
+  if (n.code === 108 || n.code === 355 || n.code === 356) t += ' ' + String(p[0]).slice(0, 60);
+  if (n.code === 121) t += ' ' + p[0] + ' ' + (p[2] === 0 ? 'ON' : 'OFF');
+  if (n.code === 117) t += ' ' + p[0];
+  if (n.code === 201) t += ' → carte ' + p[1];
+  return t;
+}
+function condition(p) {
+  switch (p[0]) {
+    case 0: return 'l\'interrupteur ' + p[1] + ' est ' + (p[2] === 0 ? 'ON' : 'OFF');
+    case 1: return 'la variable ' + p[1] + ' ' + ['=', '≥', '≤', '>', '<', '≠'][p[4]] + ' ' + (p[2] === 0 ? p[3] : 'variable ' + p[3]);
+    case 2: return 'l\'interrupteur local ' + p[1] + ' est ' + (p[2] === 0 ? 'ON' : 'OFF');
+    case 3: return 'le chronomètre';
+    case 4: return 'le héros ' + p[1] + ' (' + (D.acteurs[p[1]] || '') + ')';
+    case 7: return 'l\'or ' + ['≥', '≤', '<'][p[2]] + ' ' + p[1];
+    case 8: return 'l\'objet ' + p[1] + ' est dans le sac';
+    case 12: return String(p[1]).slice(0, 60);
+    default: return '(condition ' + p[0] + ')';
+  }
+}
+function noeud(arr, i) {
+  var n = arr[i];
+  if (!n._id) n._id = ++nid;
+  if (n.code === 101) {
+    var cv = S.h('canvas', { width: 144, height: 144 }); visage(cv, n.cmd.parameters[0], n.cmd.parameters[1]);
+    var ta = S.h('textarea', { rows: Math.max(3, n.suite.length + 1), 'data-bulle': n._id, spellcheck: 'true' }); ta.value = n.suite.map(function (s) { return s.parameters[0]; }).join('\n');
+    ta.oninput = function () { n.suite = ta.value.split('\n').map(function (t) { return { code: 401, parameters: [t] }; }); choisir(n); apresChangement(); verifierPlus(n); };
+    ta.onfocus = function () { choisir(n); };
+    var poignee = S.h('span', { classe: 'poignee', title: 'Glisse pour déplacer', draggable: 'true' }, '⠿');
+    var d = S.h('div', { classe: 'bulle' + (choisi === n ? ' choisie' : ''), 'data-id': n._id },
+      n.num ? S.h('span', { classe: 'num' }, 'message ' + n.num) : S.h('span', { classe: 'num' }, 'neuf'),
+      poignee, cv, ta,
+      S.h('div', { classe: 'boutons' },
+        S.h('button', { title: 'Un message juste après', onclick: function () { arr.splice(i + 1, 0, nouvelleBulle()); dessiner(); apresChangement(); } }, '＋'),
+        S.h('button', { title: 'Ôter ce message', onclick: function () { arr.splice(i, 1); if (choisi === n) choisi = null; dessiner(); apresChangement(); } }, '✕')));
+    poignee.ondragstart = function (ev) { glisse = { arr: arr, idx: i }; ev.dataTransfer.setData('text/plain', 'bulle'); };
+    poignee.ondragend = function () { glisse = null; };
+    d.onclick = function (ev) { if (ev.target.tagName !== 'BUTTON') choisir(n); };
+    var w = S.h('div', {}, d);
+    (n.constats || []).forEach(function (k) { w.appendChild(S.h('div', { classe: 'constat' + (k.alerte ? ' alerte' : '') }, '⚠ ligne ' + (k.ligne + 1) + ' : ' + k.quoi)); });
+    if (n.suite.length > 4) w.appendChild(S.h('div', { classe: 'constat alerte' }, '⚠ ' + n.suite.length + ' lignes : YEP n\'en montre que 4, le reste est jeté. Coupe en deux messages.'));
+    return w;
+  }
+  if (n.branches && n.branches.length) {
+    var f = S.h('div', { classe: 'fourche' });
+    var titre = n.code === 102 ? '❓ Choix' : n.code === 111 ? 'Si ' + condition(n.cmd.parameters) : resumer(n);
+    f.appendChild(S.h('div', { classe: 'titre' }, titre));
+    var bs = S.h('div', { classe: 'branches' });
+    n.branches.forEach(function (b, j) {
+      var lib;
+      if (b.marque && b.marque.code === 402) { var inp = S.h('input', { valeur: b.marque.parameters[1], 'data-choix': j }); inp.oninput = function () { b.marque.parameters[1] = inp.value; apresChangement(); }; lib = S.h('div', { classe: 'lib' }, '▸', inp); }
+      else lib = S.h('div', { classe: 'lib' }, b.marque ? (b.marque.code === 403 ? 'Annuler' : b.marque.code === 411 ? 'Sinon' : b.marque.code === 601 ? 'Victoire' : b.marque.code === 602 ? 'Fuite' : b.marque.code === 603 ? 'Défaite' : 'branche') : (n.code === 111 ? 'Si oui' : ''));
+      bs.appendChild(S.h('div', { classe: 'branche' + (b.marque && b.marque.code === 403 ? ' annuler' : '') }, lib, corps(b.corps)));
+    });
+    f.appendChild(bs);
+    if (n.code === 102) {
+      var opts = n.branches.filter(function (b) { return b.marque && b.marque.code === 402; }).length;
+      if (opts < 6) f.appendChild(S.h('span', { classe: 'ajout', 'data-plus-choix': '1', onclick: function () {
+        var k = n.branches.findIndex(function (b) { return b.marque && b.marque.code !== 402; }); if (k < 0) k = n.branches.length;
+        n.branches.splice(k, 0, { marque: { code: 402, parameters: [opts, 'Nouveau choix'] }, corps: [{ code: 0, cmd: { code: 0, parameters: [] }, suite: [], branches: [], fin: null }], nouveau: true });
+        dessiner(); apresChangement();
+      } }, '＋ un choix'));
+    }
+    return f;
+  }
+  if (n.code === 0) return S.h('span');
+  return S.h('div', { classe: 'cmd', title: JSON.stringify(n.cmd.parameters).slice(0, 300) }, resumer(n) + (n.suite && n.suite.length ? ' (+' + n.suite.length + ')' : ''));
+}
+function dessiner() {
+  var m = S.vider($('milieu'));
+  m.appendChild(S.h('div', { classe: 'tete' }, S.h('h2', {}, '💬 ' + D.titre), S.h('span', { classe: 'discret petit' }, D.ou),
+    S.h('span', { style: 'margin-left:auto' }),
+    D.essai ? S.h('a', { href: D.essai, classe: 'bouton', id: 'essayer' }, '🧪 Essayer devant lui') : '',
+    S.h('a', { href: D.relire, classe: 'bouton' }, '📖 Le script'),
+    S.h('button', { id: 'btnAnnuler', style: dernierLot ? '' : 'display:none', onclick: annulerDernier }, '↶ Annuler la dernière pose')));
+  if (D.genere) m.appendChild(S.h('div', { classe: 'avert', id: 'genere' }, '⚠ Cette page est écrite par ' + D.genere.outil + ' : ce que tu poses ici sera réécrit la prochaine fois qu\'il tourne. ',
+    D.genere.habitant ? S.h('a', { href: '/habitants?cle=' + D.genere.habitant }, 'Retouche plutôt ses mots dans 🏘 Les habitants (gardés à part).') : 'Change plutôt sa source dans l\'outil.'));
+  m.appendChild(corps(A));
+}
+
+// ── l'aperçu : la boîte du jeu ──
+var FENETRE = new Image(), ICONES = new Image(), COUL = [];
+FENETRE.onload = function () { var c = document.createElement('canvas'); c.width = FENETRE.width; c.height = FENETRE.height; var g = c.getContext('2d'); g.drawImage(FENETRE, 0, 0); for (var n = 0; n < 32; n++) { var p = g.getImageData(96 + (n % 8) * 12 + 6, 144 + Math.floor(n / 8) * 12 + 6, 1, 1).data; COUL[n] = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; } if (choisi) apercu(choisi); };
+FENETRE.src = '/jeu/img/system/Window.png'; ICONES.src = '/jeu/img/system/IconSet.png';
+function remplacer(t) {
+  return t.replace(/\\N\[(\d+)\]/gi, function (_, n) { return D.acteurs[n] || ''; }).replace(/\\P\[(\d+)\]/gi, function (_, n) { return D.acteurs[[0, 1, 2, 3, 4][n] || 0] || ''; })
+    .replace(/\\V\[(\d+)\]/gi, '0').replace(/\\G/g, 'G');
+}
+function apercu(n) {
+  var cv = $('apercu'), g = cv.getContext('2d'), W = 816, H = 216;
+  g.clearRect(0, 0, W, H);
+  var lignes = n.suite.map(function (s) { return s.parameters[0]; }), nom = '';
+  if (lignes.length) { var mm = /\\n[lcr]?<([^>]*)>/i.exec(lignes[0]); if (mm) { nom = remplacer(mm[1]); lignes[0] = lignes[0].replace(mm[0], ''); } }
+  var y0 = nom ? 44 : 0, fond = n.cmd.parameters[2];
+  if (fond !== 2) { g.fillStyle = fond === 1 ? 'rgba(0,0,0,.5)' : 'rgba(10,20,50,.86)'; g.fillRect(0, y0, W, H - y0); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.strokeRect(2, y0 + 2, W - 4, H - y0 - 4); }
+  if (nom) { g.fillStyle = 'rgba(10,20,50,.86)'; g.fillRect(0, 0, Math.min(W, 40 + nom.length * 15), 40); g.fillStyle = '#fff'; g.font = '24px sans-serif'; g.fillText(nom, 14, 28); }
+  var x0 = 18;
+  if (n.cmd.parameters[0]) { var im = new Image(); im.onload = function () { var w = im.width / 4, h = im.height / 2, k = n.cmd.parameters[1]; g.drawImage(im, (k % 4) * w, Math.floor(k / 4) * h, w, h, 18, y0 + 18, 144, 144); }; im.src = '/jeu/img/faces/' + encodeURIComponent(n.cmd.parameters[0]) + '.png'; x0 = 180; }
+  lignes.forEach(function (t, li) {
+    var x = x0, y = y0 + 18 + li * 36 + 26, coul = COUL[0] || '#fff', jete = li >= 4;
+    if (jete) { g.fillStyle = '#c0392b'; g.font = '14px sans-serif'; g.fillText('jeté par YEP : ' + t.slice(0, 60), x0, Math.min(H - 4, y0 + 18 + 4 * 36 + 8 + (li - 4) * 16)); return; }
+    t = remplacer(t); g.font = '28px sans-serif';
+    var re = /\\C\[(\d+)\]|\\I\[(\d+)\]|\\[{}.|!><^]|\\[A-Za-z]+(\[[^\]]*\])?|([^\\]+|\\)/g, m;
+    while ((m = re.exec(t))) {
+      if (m[1] !== undefined) { coul = COUL[+m[1]] || '#fff'; continue; }
+      if (m[2] !== undefined) { var ic = +m[2]; if (ICONES.complete) g.drawImage(ICONES, (ic % 16) * 32, Math.floor(ic / 16) * 32, 32, 32, x, y - 26, 32, 32); x += 36; continue; }
+      if (m[4] === undefined) continue;
+      g.fillStyle = coul; g.fillText(m[4], x, y); x += g.measureText(m[4]).width;
+    }
+    if (x > W - 18) { g.fillStyle = '#e67e22'; g.font = '12px sans-serif'; g.fillText('↦ dépasse : TexteQuiTient la coupera', W - 230, y - 22); }
+  });
+}
+function choisir(n) {
+  if (choisi !== n) { choisi = n; [].forEach.call(document.querySelectorAll('.bulle'), function (b) { b.classList.toggle('choisie', +b.getAttribute('data-id') === n._id); }); }
+  apercu(n);
+  var d = S.vider($('detail'));
+  var vi = S.h('input', { valeur: n.cmd.parameters[0], list: 'listeVisages', placeholder: '(sans visage)', id: 'visage' });
+  var ix = S.h('select', { id: 'indexVisage' }); for (var k = 0; k < 8; k++) { var o = S.h('option', { value: k }, String(k)); if (k === n.cmd.parameters[1]) o.selected = true; ix.appendChild(o); }
+  var fo = S.h('select', {}); ['Fenêtre', 'Assombri', 'Transparent'].forEach(function (t, k) { var o = S.h('option', { value: k }, t); if (k === n.cmd.parameters[2]) o.selected = true; fo.appendChild(o); });
+  var po = S.h('select', {}); ['En haut', 'Au milieu', 'En bas'].forEach(function (t, k) { var o = S.h('option', { value: k }, t); if (k === n.cmd.parameters[3]) o.selected = true; po.appendChild(o); });
+  function maj() { n.cmd.parameters = [vi.value.trim(), +ix.value, +fo.value, +po.value]; var c = document.querySelector('.bulle[data-id="' + n._id + '"] canvas'); if (c) visage(c, n.cmd.parameters[0], n.cmd.parameters[1]); apercu(n); apresChangement(); }
+  vi.onchange = maj; ix.onchange = maj; fo.onchange = maj; po.onchange = maj;
+  d.appendChild(S.h('div', { classe: 'vis' }, 'Visage', vi, ix));
+  d.appendChild(S.h('div', { classe: 'vis' }, 'Fond', fo, 'Position', po));
+  var box = S.h('div', { id: 'constatsBulle' }); d.appendChild(box); montrerConstats(n);
+}
+function montrerConstats(n) { var b = $('constatsBulle'); if (!b) return; S.vider(b); (n.constats || []).forEach(function (k) { b.appendChild(S.h('div', { classe: 'constat' + (k.alerte ? ' alerte' : '') }, '⚠ ligne ' + (k.ligne + 1) + ' : ' + k.quoi)); }); if (!(n.constats || []).length) b.appendChild(S.h('div', { classe: 'petit discret' }, '✓ Le relecteur ne voit rien.')); }
+var tVerif = null;
+function verifierPlus(n) { clearTimeout(tVerif); tVerif = setTimeout(function () { S.api('/api/dialogues/verifier', { source: D.source, lignes: n.suite.map(function (s) { return s.parameters[0]; }) }).then(function (k) { n.constats = k; if (choisi === n) montrerConstats(n); }); }, 400); }
+
+function ouvrir(source, sansBrouillon) {
+  history.replaceState(null, '', '/dialogues?source=' + encodeURIComponent(source));
+  return S.api('/api/dialogues/page?source=' + encodeURIComponent(source)).then(function (d) {
+    D = d; A = d.arbre; origine = JSON.stringify(nettoye(A)); choisi = null;
+    if (!sansBrouillon) { try { var b = JSON.parse(localStorage.getItem(cleBrouillon()) || 'null'); if (b && b.version === d.version) { A = b.arbre; S.toast('Ton brouillon de cette page est repris.'); } else if (b) localStorage.removeItem(cleBrouillon()); } catch (e) {} }
+    liste(); dessiner(); apresChangement();
+    $('apercu').getContext('2d').clearRect(0, 0, 816, 216); S.vider($('detail'));
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function annulerDernier() {
+  if (!dernierLot) return;
+  S.api('/api/panneau/annuler', { lot: dernierLot }).then(function () { S.toast('Lot ' + dernierLot + ' annulé.'); dernierLot = null; ouvrir(D.source, true); }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'dialogues', source: D && D.source, titre: D && D.titre }, 'Une demande sur ce dialogue'); };
+window.addEventListener('beforeunload', function (e) { if (D && modifie()) { e.preventDefault(); e.returnValue = ''; } });
+
+S.api('/api/dialogues').then(function (r) { L = r.liste; TOTAL = r.total; liste(); var s = Q.get('source'); if (s) ouvrir(s); });
+</script>
+</body>
+</html>
