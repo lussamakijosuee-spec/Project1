@@ -571,6 +571,24 @@ contrôles, sur une copie : le vrai jeu depuis les deux départs, trois combats 
 Forêt, ses trois combats à l'étape 2, les Âmes Errantes dans la Ville, un mur ×12,9 —, l'XP refaite à la main, une mesure perdue puis gagnée, le plan et quatre refus, garder le
 départ, les contre-épreuves, simuler, la page — le mur en rouge, un point cliqué, prévoir par la page ; le vrai projet intact).
 
+**📖 Les recettes** (`/recettes`, `studio/recettes.js`, `studio/pages/recettes.html`, 2026-12-11 ; JOKO, dans l'ordre des outils : *« des pas-à-pas pour les tâches
+courantes, chacun relié au bon outil »*). Six recettes : **un nouvel habitant** (« 29:53 » : son événement et son image, sa fiche, ses mots, l'essayer, le poser, le relire,
+une version), **un boss avec sa phase 2** (sa troupe : la créer, la page « PV de l'ennemi » qui « Transforme » — en « Moment », attrapée —, Immortel s'il parle avant de
+tomber, ses balises, l'essayer, le poser, sa place dans la courbe ; des phases tenues par un plugin — `<Meca…>`, `<Phases>`, `<Mahoraga>`, `<Chant>` — comptent), **une
+région** (la carte hors atelier, une entrée, une sortie, ses combats, ses habitants, s'y promener, la courbe), **une quête** (définie, ses objectifs, donnée, finie, aucun signe,
+ses deux moments), **une compétence** (créée, sa formule se compile — vide : elle fait 0 —, une classe l'apprend, son type ouvert — sinon invisible —, ses dégâts, en combat),
+**mettre le jeu en ligne** (RPG Maker fermé, le médecin, une version, GitHub, publier). Chaque étape : ce qu'on fait, **où cliquer dans RPG Maker**, **le piège** déjà
+rencontré ici (« Traitement du combat » en combat, la page « Moment », « Soigner » qui retire Immortel, supprimer une carte et ses filles, le type jamais ouvert, la formule
+soustraction…), le bouton vers l'outil du Studio (avec ce qu'on fabrique : `/arene?troupe=n`, `/habitants?cle=29:53` — la page des habitants ouvre maintenant une fiche par son
+adresse —, `/relire?source=carte:29:53`…). Ce qu'on fabrique se donne à la recette (une troupe, une carte, « 29:53 », une quête, une compétence ; la liste propose), et **chaque
+étape se vérifie sur le projet** quand elle le peut (✅ fait, ⭕ à faire et pourquoi, ⏳ en attente de ce qu'on fabrique) ; une étape qu'on ne peut pas vérifier se coche à la
+main (☐ / ☑, dans **`studio/recettes.json`**, par recette et par chose fabriquée ; une étape vérifiée ne se coche pas). Rien d'autre n'est écrit. `/recettes?id=boss&valeur=92`.
+Vu en le faisant — **à JOKO** : « Relève-toi. » (98) a maintenant une formule **vide** (type « PV rendus » : 0, ou NaN selon le moteur) et aucune classe ne l'apprend.
+Banc : `navigateur/les_recettes_du_studio.js` (27 contrôles, sur une copie : la liste et trois refus, Mathurin, un habitant planté pas à pas jusqu'à cinq lignes attrapées par
+le relecteur puis corrigées, un boss planté — sans phase 2, à 50 %, en « Moment », posé dans la Ville, à l'étape 3 depuis la Caverne —, le Marécage puis un combat planté, le
+Bras de fer, « Relève-toi. », la quête des chauves-souris, les coches et deux refus, la page — par son adresse, une valeur tapée, une coche cliquée ; le vrai projet intact).
+(`les_recettes.js` est un autre banc : il fait tourner les événements communs ✎.)
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
