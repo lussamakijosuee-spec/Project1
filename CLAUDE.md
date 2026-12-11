@@ -389,6 +389,22 @@ combattues. `References.resume(genre)`, `detail(genre, id)`, `chercher(q)` ; l'a
 copie : le vrai jeu — l'interrupteur 27 lu par le réglage de LaBibliothequeDAel, pas « jamais allumé » —, un interrupteur allumé, un lu, une variable écrite par script, un objet vendu, un événement
 commun parallèle plantés et trouvés à leur ligne, puis les contre-épreuves : éteint, lu, vendu, les signes partent ; un numéro libre voisin reste vide ; la page ; le vrai projet intact).
 
+**📓 Le carnet** (`/carnet`, `studio/carnet.js`, 2026-12-11 ; JOKO : *« l'histoire comme avec l'application Obsidian pour relier les histoires »*, puis *« juste un schéma qui ressemble à
+Obsidian, pas forcément compatible »*). L'histoire en notes reliées : une note = un fichier **`carnet/<titre>.md`** (un en-tête de champs entre deux `---` — `type`, `lieu`, `chapitre`, `naissance`,
+`date`, `jeu`, `alias`… —, puis le texte). `[[Titre]]` relie deux notes (`[[ludwing]]` mène à Ludwig par son `alias`) ; `[[Héros 1]]`, `[[Carte 29]]`, `[[Ennemi 21]]`, `[[Interrupteur 27]]`,
+`[[Habitant 29:53]]`… relient au jeu (son nom, son visage ou son image de combat, où il sert — `🔗` —, ses répliques — `🏘`) ; le champ `jeu:` dit ce qu'une note **est** dans le jeu (un seul rond
+dans le graphe). Chaque note : lire / écrire (taper `[[` propose les notes et le jeu, Ctrl+S), les rétroliens (qui parle d'elle), « la nomment sans lien », renommer (les liens des autres notes
+suivent), archiver (`carnet/_archive`, rien n'est effacé), une écriture d'après une version périmée refusée. Des modèles : personnage, lieu, scène, fait d'histoire, secret, fil, quête,
+organisation, chapitre, idée. **Le graphe** : chaque note, colorée par son type, ses liens, le jeu, les notes à créer (des liens vers rien), les sommaires de la Bible ; zoom, glisser, un clic
+ouvre la note, « autour de la note ouverte ». **L'import** (« 📥 ») : **la Bible** (le .docx lu sans rien installer : chaque partie Heading2 / Heading3 est une note, son type d'après sa
+grande partie, les personnes avec leur surnom, les noms connus reliés dans le texte la première fois ; un sommaire par grande partie), **les héros** (leur profil du jeu ajouté à leur note de la
+Bible, `jeu: Héros n` ; Ludwig a l'alias ludwing), **les habitants** (leur fiche OC : allure, caractère, aime, déteste, rêve, peur, secret, manie, phrase, vécu, ce qu'il sait, liens ; la même
+personne sur deux pages, une seule note) et **les cartes où ils vivent**. Une note importée garde son empreinte : retouchée, l'import ne la réécrit plus. Importé le 2026-12-11 : **311 notes**
+(155 personnages, 29 lieux, 15 organisations, 9 chapitres, 11 faits d'histoire, 45 de lore, 2 mystères, 45 sommaires) ; la Bible fait toujours foi, ces notes en sont une copie à relier. Les
+liens vers des habitants absents du jeu (Petit-Louis, Évariste, Zéphyrin…, retirés par JOKO) sont des notes à créer. `Carnet.lire / ecrire / creer / renommer / archiver / graphe / infoJeu /
+aImporter / importer / chercher`. Banc : `navigateur/le_carnet.js` (35 contrôles, sur une copie au carnet vide : l'import et sa relance, une note retouchée gardée, créer, refus, liens, alias,
+rétroliens, mentions, renommer, archiver, le jeu et un numéro introuvable, le graphe, la page — le visage dessiné, un lien, `[[` qui propose, Ctrl+S, le graphe dessiné —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

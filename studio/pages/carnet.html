@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le carnet — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { overflow: hidden; }
+  .onglets { display: flex; gap: 2px; margin-left: 12px; }
+  .onglets button { border-radius: 8px 8px 0 0; padding: 5px 12px; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vue { display: none; height: calc(100vh - 58px); }
+  .vue.active { display: flex; }
+  /* les notes */
+  .gauche { width: 290px; min-width: 220px; border-right: 1px solid var(--bord); display: flex; flex-direction: column; background: var(--panneau); }
+  .gauche .haut { padding: 8px; border-bottom: 1px solid var(--bord); display: flex; flex-direction: column; gap: 6px; }
+  .puces { display: flex; flex-wrap: wrap; gap: 3px; }
+  .puce { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--bord); cursor: pointer; background: var(--fond); user-select: none; }
+  .puce.on { background: var(--accent-doux); border-color: var(--accent); }
+  .notes { overflow: auto; flex: 1; }
+  .note-l { padding: 4px 10px; cursor: pointer; display: flex; gap: 6px; align-items: baseline; font-size: 14px; border-left: 3px solid transparent; }
+  .note-l:hover { background: var(--accent-doux); }
+  .note-l.choisie { background: var(--accent-doux); border-left-color: var(--accent); }
+  .note-l .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .note-l .n { font-size: 11px; color: var(--discret); }
+  .centre { flex: 1; overflow: auto; padding: 18px 28px 60px; }
+  .droite { width: 300px; border-left: 1px solid var(--bord); overflow: auto; padding: 10px 12px; background: var(--panneau); font-size: 13px; }
+  @media (max-width: 1100px) { .droite { display: none; } }
+  .barre-note { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .barre-note h1 { margin: 0; font-size: 24px; flex: 1; }
+  .type { font-size: 12px; padding: 2px 9px; border-radius: 10px; color: #fff; }
+  .champs { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; margin: 6px 0 14px; padding: 8px 12px; background: var(--fond); border-radius: 8px; }
+  .champs .k { color: var(--discret); }
+  .rendu { line-height: 1.55; max-width: 820px; }
+  .rendu h1 { font-size: 22px; } .rendu h2 { font-size: 17px; margin-top: 20px; border-bottom: 1px solid var(--bord); padding-bottom: 3px; } .rendu h3 { font-size: 15px; }
+  .rendu blockquote { border-left: 3px solid var(--accent); margin: 8px 0; padding: 2px 12px; color: var(--discret); }
+  a.lien { color: var(--accent); cursor: pointer; text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  a.lien.manque { color: var(--discret); border-bottom-color: var(--discret); opacity: .8; }
+  a.lien.jeu { background: var(--accent-doux); border: 1px solid var(--accent); border-radius: 10px; padding: 0 6px; font-size: 13px; }
+  textarea.edition { width: 100%; min-height: 70vh; font-family: Consolas, monospace; font-size: 14px; line-height: 1.5; padding: 10px; border-radius: 8px; border: 1px solid var(--bord); background: var(--panneau); color: var(--texte); resize: vertical; }
+  .carte-jeu { display: flex; gap: 10px; align-items: center; border: 1px solid var(--bord); border-radius: 10px; padding: 8px; margin-bottom: 12px; background: var(--fond); max-width: 820px; }
+  .carte-jeu canvas { image-rendering: pixelated; border-radius: 6px; background: rgba(0,0,0,.05); }
+  .carte-jeu .tx { font-size: 13px; }
+  .droite h3 { font-size: 13px; margin: 12px 0 4px; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; }
+  .retro { padding: 5px 0; border-bottom: 1px dashed var(--bord); }
+  .retro .ex { font-size: 12px; color: var(--discret); }
+  .auto { position: fixed; z-index: 50; background: var(--panneau); border: 1px solid var(--bord); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.2); max-height: 260px; overflow: auto; min-width: 240px; display: none; }
+  .auto div { padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  .auto div.sel, .auto div:hover { background: var(--accent-doux); }
+  /* le graphe */
+  #vueGraphe { position: relative; }
+  #toile { width: 100%; height: 100%; display: block; cursor: grab; background: var(--fond); }
+  .panneau-graphe { position: absolute; top: 10px; left: 10px; background: var(--panneau); border: 1px solid var(--bord); border-radius: 10px; padding: 10px; font-size: 12px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+  .panneau-graphe label { display: flex; gap: 6px; align-items: center; margin: 2px 0; cursor: pointer; }
+  .pastille-type { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bulle-graphe { position: absolute; pointer-events: none; background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; padding: 3px 8px; font-size: 12px; display: none; }
+  .modale .cadre { max-width: 620px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📓 Le carnet</h1>
+  <div class="onglets" id="onglets">
+    <button data-vue="notes" class="actif">📝 Notes</button>
+    <button data-vue="graphe">🕸 Graphe</button>
+  </div>
+  <span style="flex:1"></span>
+  <button id="btnImporter">📥 Importer du jeu et de la Bible</button>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+
+<div class="vue active" id="vueNotes">
+  <div class="gauche">
+    <div class="haut">
+      <div class="rangee"><input id="recherche" placeholder="Chercher (titre ou texte)…" style="flex:1"><button id="btnNouvelle" class="principal" title="Nouvelle note">＋</button></div>
+      <div class="puces" id="filtres"></div>
+    </div>
+    <div class="notes" id="liste"></div>
+    <div class="petit discret" style="padding:6px 10px;border-top:1px solid var(--bord)" id="compte"></div>
+  </div>
+  <div class="centre" id="centre"><div class="vide">Choisis une note à gauche, ou crée-en une (＋). Écris <code>[[Nom]]</code> pour relier deux notes, et <code>[[Héros 1]]</code>, <code>[[Carte 29]]</code>, <code>[[Ennemi 21]]</code>, <code>[[Interrupteur 27]]</code>, <code>[[Habitant 29:53]]</code> pour relier une note au jeu.</div></div>
+  <div class="droite" id="droite"></div>
+</div>
+
+<div class="vue" id="vueGraphe">
+  <canvas id="toile"></canvas>
+  <div class="panneau-graphe" id="panneauGraphe">
+    <div class="rangee" style="margin-bottom:6px"><input id="chercheGraphe" placeholder="Trouver dans le graphe…" style="flex:1"></div>
+    <div id="typesGraphe"></div>
+    <label><input type="checkbox" id="voirJeu" checked> ce qui est dans le jeu</label>
+    <label><input type="checkbox" id="voirManques"> les notes à créer</label>
+    <label><input type="checkbox" id="voirSommaires"> les sommaires de la Bible</label>
+    <label><input type="checkbox" id="local"> autour de la note ouverte seulement</label>
+    <div class="petit discret" style="margin-top:6px">Molette : zoom · glisser le fond : bouger · glisser un rond : le placer · clic : ouvrir la note</div>
+  </div>
+  <div class="bulle-graphe" id="bulleGraphe"></div>
+</div>
+
+<div class="auto" id="auto"></div>
+
+<div class="modale" id="modaleNouvelle"><div class="cadre">
+  <h2 style="margin-top:0">＋ Une note</h2>
+  <label>Son titre <input id="nvTitre" placeholder="Mado, La faille, La veille du départ…"></label>
+  <label>Ce que c'est <select id="nvModele"></select></label>
+  <div class="rangee"><button class="principal" id="nvCreer">Créer</button><button onclick="S.$('modaleNouvelle').className='modale'">Fermer</button></div>
+</div></div>
+
+<div class="modale" id="modaleImport"><div class="cadre">
+  <h2 style="margin-top:0">📥 Importer</h2>
+  <p class="petit">Le carnet se remplit avec ce qui existe déjà : <b>la Bible</b> (chaque partie devient une note, les noms connus reliés), <b>les héros</b> (leur profil du jeu, ajouté à leur note de la Bible), <b>les habitants</b> (leur fiche : allure, caractère, secret, vécu, liens) et <b>les cartes où ils vivent</b>. Une note que tu as retouchée n'est jamais réécrite. La Bible reste celle qui fait foi : ces notes en sont une copie à relier.</p>
+  <div id="bilanImport" class="petit">…</div>
+  <div class="rangee"><button class="principal" id="btnImporterOui">Importer</button><button onclick="S.$('modaleImport').className='modale'">Fermer</button></div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var E = { liste: null, types: {}, filtres: {}, note: null, edition: false, cacheJeu: {}, graphe: null };
+var Q = new URLSearchParams(location.search);
+
+// ── les onglets ─────────────────────────────────────────────────────────────
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.getAttribute('data-vue')); }; });
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === v); });
+  [].forEach.call(document.querySelectorAll('.vue'), function (d) { d.classList.toggle('active', d.id === 'vue' + v.charAt(0).toUpperCase() + v.slice(1)); });
+  E.vue = v; majAdresse();
+  if (v === 'graphe') Graphe.ouvrir();
+  if (window.Histoire && Histoire.vues[v]) Histoire.vues[v]();
+}
+function majAdresse() {
+  var p = new URLSearchParams(); if (E.note) p.set('note', E.note.titre); if (E.vue && E.vue !== 'notes') p.set('vue', E.vue);
+  history.replaceState(null, '', '/carnet' + (p.toString() ? '?' + p : ''));
+}
+
+// ── la liste ────────────────────────────────────────────────────────────────
+function charger(ouvrirTitre) {
+  return S.api('/api/carnet').then(function (l) {
+    E.liste = l; E.types = l.types;
+    var f = S.vider(S.$('filtres'));
+    var compte = {}; l.notes.forEach(function (n) { compte[n.type] = (compte[n.type] || 0) + 1; });
+    Object.keys(l.types).forEach(function (t) {
+      if (!compte[t]) return;
+      f.appendChild(S.h('span', { classe: 'puce' + (E.filtres[t] ? ' on' : ''), onclick: function () { E.filtres[t] = !E.filtres[t]; charger(); } }, l.types[t].ic + ' ' + l.types[t].titre + ' ' + compte[t]));
+    });
+    dessinerListe();
+    if (ouvrirTitre) ouvrir(ouvrirTitre);
+    else if (!E.note && Q.get('note')) ouvrir(Q.get('note'));
+    if (!l.notes.length) S.vider(S.$('liste')).appendChild(S.h('div', { classe: 'vide' }, 'Le carnet est vide. « 📥 Importer » le remplit avec la Bible, les héros et les habitants ; « ＋ » crée une note.'));
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function ic(t) { return (E.types[t] || {}).ic || '📄'; }
+function couleur(t) { return (E.types[t] || {}).couleur || '#888'; }
+var dernierRecherche = '';
+function dessinerListe() {
+  var l = E.liste; if (!l) return;
+  var q = S.$('recherche').value.trim().toLowerCase();
+  var actifs = Object.keys(E.filtres).filter(function (k) { return E.filtres[k]; });
+  var box = S.vider(S.$('liste')), n = 0;
+  function ligne(x, ex) {
+    n++;
+    return S.h('div', { classe: 'note-l' + (E.note && E.note.titre === x.titre ? ' choisie' : ''), 'data-t': x.titre, onclick: function () { ouvrir(x.titre); }, title: ex || x.titre },
+      S.h('span', {}, ic(x.type)), S.h('span', { classe: 't' }, x.titre), S.h('span', { classe: 'n' }, x.nRetro ? '←' + x.nRetro : ''));
+  }
+  if (q && q.length >= 2) {
+    S.api('/api/carnet/chercher?q=' + encodeURIComponent(q)).then(function (r) {
+      if (S.$('recherche').value.trim().toLowerCase() !== q) return;
+      S.vider(box);
+      r.forEach(function (x) { if (!actifs.length || actifs.indexOf(x.type) >= 0) box.appendChild(ligne({ titre: x.titre, type: x.type }, x.extrait)); });
+      S.$('compte').textContent = r.length + ' résultat' + (r.length > 1 ? 's' : '');
+    });
+    return;
+  }
+  l.notes.forEach(function (x) { if (!actifs.length || actifs.indexOf(x.type) >= 0) box.appendChild(ligne(x)); });
+  S.$('compte').textContent = n + ' note' + (n > 1 ? 's' : '') + ' sur ' + l.notes.length;
+}
+S.$('recherche').oninput = function () { clearTimeout(dernierRecherche); dernierRecherche = setTimeout(dessinerListe, 150); };
+
+// ── une note ────────────────────────────────────────────────────────────────
+function ouvrir(titre, edition) {
+  return S.api('/api/carnet/note?titre=' + encodeURIComponent(titre)).then(function (n) {
+    E.note = n; E.edition = !!edition;
+    if (E.vue && E.vue !== 'notes') vue('notes');
+    [].forEach.call(document.querySelectorAll('.note-l'), function (d) { d.classList.toggle('choisie', d.getAttribute('data-t') === titre); });
+    dessinerNote(); majAdresse();
+  }).catch(function (e) {
+    if (/Pas de note/.test(e.message)) { proposerCreation(titre); return; }
+    S.toast(e.message, true);
+  });
+}
+function proposerCreation(titre) {
+  S.$('nvTitre').value = titre; S.$('modaleNouvelle').className = 'modale ouverte';
+}
+function brut(n) {
+  var ks = Object.keys(n.champs);
+  return (ks.length ? '---\n' + ks.map(function (k) { return k + ': ' + n.champs[k]; }).join('\n') + '\n---\n' : '') + n.texte;
+}
+var CACHES = { empreinte: 1, source: 1 };
+var NOMS_CHAMPS = { type: 'Type', surnom: 'Surnom', alias: 'Autres noms', jeu: 'Dans le jeu', lieu: 'Lieu', chapitre: 'Chapitre', age: 'Âge', naissance: 'Naissance (an)', role: 'Rôle', date: 'Date (an)', ordre: 'Ordre', etat: 'État', seme: 'Semé', paye: 'Payé', revele: 'Révélé', donneur: 'Donné par', royaume: 'Royaume', numero: 'Numéro', mort: 'Mort (an)' };
+function dessinerNote() {
+  var n = E.note, box = S.vider(S.$('centre'));
+  var t = n.champs.type || '';
+  box.appendChild(S.h('div', { classe: 'barre-note' },
+    S.h('h1', {}, ic(t) + ' ' + n.titre),
+    t ? S.h('span', { classe: 'type', style: 'background:' + couleur(t) }, (E.types[t] || {}).titre || t) : null,
+    S.h('button', { onclick: function () { E.edition = !E.edition; dessinerNote(); } }, E.edition ? '👁 Lire' : '✏ Écrire'),
+    S.h('button', { onclick: renommer }, '✎ Renommer'),
+    S.h('button', { onclick: archiver, title: 'La note part dans carnet/_archive (rien n\'est effacé)' }, '🗄 Archiver')));
+  if (n.champs.source && !E.edition) box.appendChild(S.h('p', { classe: 'petit discret', style: 'margin-top:-4px' }, n.champs.source === 'bible' ? '📖 Copiée de la Bible (elle fait foi). Tu peux la retoucher : un nouvel import ne la réécrira plus.' : '🎮 Copiée du jeu. Retouchée, un nouvel import ne la réécrira plus.'));
+  if (E.edition) {
+    var ta = S.h('textarea', { classe: 'edition', id: 'edition', spellcheck: 'false' });
+    ta.value = brut(n);
+    box.appendChild(ta);
+    box.appendChild(S.h('div', { classe: 'rangee', style: 'margin-top:8px' },
+      S.h('button', { classe: 'principal', onclick: enregistrer }, '💾 Enregistrer (Ctrl+S)'),
+      S.h('span', { classe: 'petit discret' }, 'Tape [[ pour relier une note ou le jeu. L\'en-tête entre les deux --- garde les champs (type, lieu, chapitre, naissance, jeu…).')));
+    Auto.brancher(ta);
+    ta.focus();
+  } else {
+    if (n.champs.jeu) box.appendChild(carteJeu(n.champs.jeu));
+    var ks = Object.keys(n.champs).filter(function (k) { return !CACHES[k] && k !== 'type'; });
+    if (ks.length) {
+      var ch = S.h('div', { classe: 'champs' });
+      ks.forEach(function (k) { ch.appendChild(S.h('span', { classe: 'k' }, NOMS_CHAMPS[k] || k)); var v = S.h('span'); v.innerHTML = enLigne(n.champs[k]); ch.appendChild(v); });
+      box.appendChild(ch);
+    }
+    var r = S.h('div', { classe: 'rendu' }); r.innerHTML = rendre(n.texte.replace(/^# .*\n+/, ''));
+    box.appendChild(r);
+  }
+  brancherLiens(box);
+  dessinerDroite();
+}
+function dessinerDroite() {
+  var n = E.note, d = S.vider(S.$('droite'));
+  d.appendChild(S.h('h3', {}, '← Qui en parle (' + n.retro.length + ')'));
+  if (!n.retro.length) d.appendChild(S.h('div', { classe: 'petit discret' }, 'Aucune note ne la relie encore.'));
+  n.retro.forEach(function (r) { d.appendChild(S.h('div', { classe: 'retro' }, S.h('a', { classe: 'lien', 'data-note': r.titre }, ic(r.type) + ' ' + r.titre), S.h('div', { classe: 'ex' }, r.extrait))); });
+  d.appendChild(S.h('h3', {}, '→ Elle relie (' + n.liens.filter(function (l) { return l.note !== n.titre; }).length + ')'));
+  n.liens.forEach(function (l) {
+    if (l.note === n.titre) return;
+    var a = S.h('a', { classe: 'lien' + (l.manque ? ' manque' : '') + (l.jeu ? ' jeu' : ''), 'data-note': l.note || l.manque || '', 'data-jeu': l.jeu && !l.note ? l.cible : '' }, l.jeu ? '🎮 ' + (l.note ? l.note + ' (' + l.cible + ')' : l.cible) : (l.manque ? '＋ ' : '') + (l.note || l.manque));
+    d.appendChild(S.h('div', { style: 'padding:2px 0' }, a));
+  });
+  if (n.mentions.length) {
+    d.appendChild(S.h('h3', {}, '≈ La nomment sans lien (' + n.mentions.length + ')'));
+    n.mentions.forEach(function (r) { d.appendChild(S.h('div', { classe: 'retro' }, S.h('a', { classe: 'lien', 'data-note': r.titre }, ic(r.type) + ' ' + r.titre), S.h('div', { classe: 'ex' }, r.extrait))); });
+  }
+  brancherLiens(d);
+}
+function brancherLiens(box) {
+  [].forEach.call(box.querySelectorAll('a.lien'), function (a) {
+    a.onclick = function (ev) {
+      ev.preventDefault();
+      var j = a.getAttribute('data-jeu');
+      if (j) { var info = E.cacheJeu[j]; if (info && info.lien) window.open(info.lien, '_blank'); else infoJeu(j).then(function (i) { if (i.lien) window.open(i.lien, '_blank'); }); return; }
+      var t = a.getAttribute('data-note'); if (t) ouvrir(t);
+    };
+  });
+}
+function enregistrer() {
+  var n = E.note, ta = S.$('edition'); if (!ta) return;
+  S.api('/api/carnet/ecrire', { titre: n.titre, contenu: ta.value, avant: n.empreinte }).then(function () {
+    S.toast('Enregistrée.'); E.edition = false; return charger(n.titre);
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 's' && E.edition) { e.preventDefault(); enregistrer(); } });
+function renommer() {
+  var nv = prompt('Nouveau titre pour « ' + E.note.titre + ' » (les liens des autres notes suivent) :', E.note.titre);
+  if (!nv || nv === E.note.titre) return;
+  S.api('/api/carnet/renommer', { ancien: E.note.titre, nouveau: nv }).then(function (r) { S.toast('Renommée · ' + r.liensChanges + ' lien(s) suivi(s).'); E.note = null; charger(r.titre); }).catch(function (e) { S.toast(e.message, true); });
+}
+function archiver() {
+  if (!confirm('Ranger « ' + E.note.titre + ' » dans carnet/_archive ? Rien n\'est effacé.')) return;
+  S.api('/api/carnet/archiver', { titre: E.note.titre }).then(function () { E.note = null; S.vider(S.$('centre')); S.vider(S.$('droite')); charger(); }).catch(function (e) { S.toast(e.message, true); });
+}
+
+// ── le texte : un petit Markdown, les [[liens]] ─────────────────────────────
+var RE_JEU = /^\s*(héros|heros|carte|ennemi|interrupteur|variable|objet|arme|armure|état|etat|compétence|competence|événement commun|evenement commun|troupe|classe|animation|habitant)\s+\d+(:\d+(\/\d+)?)?\s*$/i;
+function existe(t) { var l = E.liste; if (!l) return true; t = t.toLowerCase(); return l.notes.some(function (n) { return n.titre.toLowerCase() === t || (n.alias || []).some(function (a) { return a.toLowerCase() === t; }); }); }
+function enLigne(s) {
+  s = S.echapper(String(s || ''));
+  s = s.replace(/\[\[([^\[\]|#\n]+)(?:#[^\[\]|\n]*)?(?:\|([^\[\]\n]+))?\]\]/g, function (_, cible, vu) {
+    cible = cible.trim();
+    if (RE_JEU.test(cible)) return '<a class="lien jeu" data-jeu="' + cible + '">🎮 ' + (vu || cible) + '</a>';
+    return '<a class="lien' + (existe(S.echapper ? cible.replace(/&amp;/g, '&') : cible) ? '' : ' manque') + '" data-note="' + cible + '">' + (vu || cible) + '</a>';
+  });
+  return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function rendre(md) {
+  var out = [], liste = null, para = [];
+  function finPara() { if (para.length) { out.push('<p>' + para.map(enLigne).join('<br>') + '</p>'); para = []; } }
+  function finListe() { if (liste) { out.push('</' + liste + '>'); liste = null; } }
+  String(md || '').split('\n').forEach(function (l) {
+    var m;
+    if (!l.trim()) { finPara(); finListe(); return; }
+    if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { finPara(); finListe(); out.push('<h' + (m[1].length + 1) + '>' + enLigne(m[2]) + '</h' + (m[1].length + 1) + '>'); return; }
+    if ((m = /^\s*[-*]\s+(.*)$/.exec(l))) { finPara(); if (liste !== 'ul') { finListe(); out.push('<ul>'); liste = 'ul'; } out.push('<li>' + enLigne(m[1]) + '</li>'); return; }
+    if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(l))) { finPara(); if (liste !== 'ol') { finListe(); out.push('<ol>'); liste = 'ol'; } out.push('<li>' + enLigne(m[1]) + '</li>'); return; }
+    if ((m = /^>\s?(.*)$/.exec(l))) { finPara(); finListe(); out.push('<blockquote>' + enLigne(m[1]) + '</blockquote>'); return; }
+    finListe(); para.push(l);
+  });
+  finPara(); finListe();
+  return out.join('\n');
+}
+
+// ── le jeu : une carte avec l'image ─────────────────────────────────────────
+function infoJeu(cible) {
+  if (E.cacheJeu[cible]) return Promise.resolve(E.cacheJeu[cible]);
+  var m = /^\s*(\S+(?:\s+commun)?)\s+(\S+)\s*$/.exec(cible);
+  var g = { 'héros': 'heros', heros: 'heros', carte: 'carte', ennemi: 'ennemi', interrupteur: 'interrupteur', variable: 'variable', objet: 'objet', arme: 'arme', armure: 'armure', 'état': 'etat', etat: 'etat', 'compétence': 'competence', competence: 'competence', 'événement commun': 'evenement', 'evenement commun': 'evenement', troupe: 'troupe', classe: 'classe', animation: 'animation', habitant: 'habitant' }[m[1].toLowerCase()];
+  return S.api('/api/carnet/jeu?genre=' + g + '&id=' + encodeURIComponent(m[2])).then(function (i) { E.cacheJeu[cible] = i; return i; });
+}
+function dessinerImage(canvas, im, taille) {
+  var img = new Image();
+  img.onload = function () {
+    var ctx = canvas.getContext('2d'), sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (im.sorte === 'visage') { sw = img.width / 4; sh = img.height / 2; sx = (im.index % 4) * sw; sy = Math.floor(im.index / 4) * sh; }
+    if (im.sorte === 'perso') {
+      var un = /(^|\/)[!]?\$/.test(im.fichier.split('/').pop());
+      var cw = un ? img.width / 3 : img.width / 12, ch = un ? img.height / 4 : img.height / 8;
+      var bx = un ? 0 : (im.index % 4) * 3 * cw, by = un ? 0 : Math.floor(im.index / 4) * 4 * ch;
+      sx = bx + cw; sy = by; sw = cw; sh = ch;
+    }
+    var k = Math.min(taille / sw, taille / sh); canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k);
+    ctx.imageSmoothingEnabled = im.sorte !== 'perso';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  };
+  img.src = '/jeu/' + im.fichier.split('/').map(encodeURIComponent).join('/');
+}
+function carteJeu(cible) {
+  var box = S.h('div', { classe: 'carte-jeu' }, S.h('span', { classe: 'petit discret' }, '🎮 ' + cible + '…'));
+  infoJeu(cible).then(function (i) {
+    S.vider(box);
+    [i.image, i.sprite].forEach(function (im) { if (!im) return; var c = S.h('canvas', { width: 10, height: 10 }); box.appendChild(c); dessinerImage(c, im, im.sorte === 'perso' ? 72 : 96); });
+    box.appendChild(S.h('div', { classe: 'tx' },
+      S.h('div', {}, S.h('b', {}, '🎮 ' + i.un + ' ' + i.id + (i.nom ? ' « ' + i.nom + ' »' : '')), i.trouve ? '' : ' — ⚠ introuvable dans le jeu'),
+      i.texte ? S.h('div', { classe: 'petit discret', style: 'max-width:560px' }, String(i.texte).slice(0, 300)) : null,
+      i.lien ? S.h('a', { href: i.lien, target: '_blank', classe: 'petit' }, i.genre === 'habitant' ? '🏘 Ses répliques' : '🔗 Où il sert dans le jeu') : null));
+  });
+  return box;
+}
+
+// ── [[ : proposer les notes et le jeu ───────────────────────────────────────
+var Auto = (function () {
+  var ta = null, choix = [], sel = 0, debut = -1;
+  var box = S.$('auto');
+  var JEU = ['Héros ', 'Carte ', 'Habitant ', 'Ennemi ', 'Interrupteur ', 'Variable ', 'Objet ', 'Troupe ', 'Événement commun ', 'Compétence ', 'État '];
+  function fermer() { box.style.display = 'none'; debut = -1; }
+  function maj() {
+    var v = ta.value, p = ta.selectionStart, i = v.lastIndexOf('[[', p);
+    if (i < 0 || v.slice(i, p).indexOf(']]') >= 0 || v.slice(i, p).indexOf('\n') >= 0) return fermer();
+    debut = i + 2;
+    var q = v.slice(debut, p).toLowerCase();
+    choix = (E.liste ? E.liste.notes : []).filter(function (n) { return !q || n.titre.toLowerCase().indexOf(q) >= 0; }).slice(0, 12).map(function (n) { return n.titre; });
+    JEU.forEach(function (j) { if (j.toLowerCase().indexOf(q) === 0 || (q && q.indexOf(j.toLowerCase().trim()) === 0)) choix.push(q.length > j.length ? v.slice(debut, p) : j); });
+    if (q && choix.indexOf(v.slice(debut, p)) < 0) choix.push('＋ ' + v.slice(debut, p));
+    if (!choix.length) return fermer();
+    sel = 0; dessiner();
+    var r = ta.getBoundingClientRect();
+    box.style.left = (r.left + 20) + 'px'; box.style.top = Math.min(window.innerHeight - 270, r.top + 40) + 'px'; box.style.display = 'block';
+  }
+  function dessiner() { S.vider(box); choix.forEach(function (c, k) { box.appendChild(S.h('div', { classe: k === sel ? 'sel' : '', onmousedown: function (e) { e.preventDefault(); sel = k; prendre(); } }, c)); }); }
+  function prendre() {
+    var c = choix[sel].replace(/^＋ /, ''), v = ta.value, p = ta.selectionStart;
+    var finJeu = /\s$/.test(c);
+    var apres = finJeu ? '' : ']]';
+    ta.value = v.slice(0, debut) + c + apres + v.slice(p).replace(/^\]\]/, '');
+    var pos = debut + c.length + apres.length; ta.setSelectionRange(pos, pos); ta.focus();
+    fermer(); if (finJeu) maj();
+  }
+  return { brancher: function (t) {
+    ta = t;
+    t.addEventListener('input', maj);
+    t.addEventListener('keydown', function (e) {
+      if (box.style.display !== 'block') return;
+      if (e.key === 'ArrowDown') { sel = (sel + 1) % choix.length; dessiner(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { sel = (sel - 1 + choix.length) % choix.length; dessiner(); e.preventDefault(); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { prendre(); e.preventDefault(); }
+      else if (e.key === 'Escape') fermer();
+    });
+    t.addEventListener('blur', function () { setTimeout(fermer, 150); });
+  } };
+})();
+
+// ── créer, importer ─────────────────────────────────────────────────────────
+S.$('btnNouvelle').onclick = function () { S.$('nvTitre').value = ''; S.$('modaleNouvelle').className = 'modale ouverte'; S.$('nvTitre').focus(); };
+S.$('nvCreer').onclick = function () {
+  S.api('/api/carnet/creer', { titre: S.$('nvTitre').value, modele: S.$('nvModele').value }).then(function (r) {
+    S.$('modaleNouvelle').className = 'modale'; return charger().then(function () { return ouvrir(r.titre, true); });
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+S.$('btnImporter').onclick = function () {
+  S.$('modaleImport').className = 'modale ouverte'; S.$('bilanImport').textContent = 'Lecture de la Bible, du jeu et des habitants…';
+  S.api('/api/carnet/import').then(function (b) {
+    S.$('bilanImport').innerHTML = '<b>' + b.nouvelles.length + '</b> notes nouvelles · <b>' + b.misesAJour.length + '</b> mises à jour · ' + b.identiques.length + ' déjà à jour · <b>' + b.gardees.length + '</b> gardées telles quelles (retouchées par toi)' +
+      (b.gardees.length ? '<br><span class="discret">' + S.echapper(b.gardees.slice(0, 20).join(', ')) + (b.gardees.length > 20 ? '…' : '') + '</span>' : '');
+  }).catch(function (e) { S.$('bilanImport').textContent = e.message; });
+};
+S.$('btnImporterOui').onclick = function () {
+  S.$('bilanImport').textContent = 'Import…';
+  S.api('/api/carnet/import', {}).then(function (b) { S.toast(b.nouvelles.length + ' notes nouvelles, ' + b.misesAJour.length + ' mises à jour.'); S.$('modaleImport').className = 'modale'; E.graphe = null; charger(); }).catch(function (e) { S.toast(e.message, true); });
+};
+S.$('btnDemander').onclick = function () { S.demander({ outil: 'carnet', note: E.note ? E.note.titre : '', details: E.note ? brut(E.note).slice(0, 3000) : '' }, E.note ? 'À propos de « ' + E.note.titre + ' »' : 'Le carnet'); };
+
+// ── le graphe ───────────────────────────────────────────────────────────────
+var Graphe = (function () {
+  var centrer = null, cv = S.$('toile'), ctx = cv.getContext('2d'), N = [], A = [], parId = {}, vx = 0, vy = 0, zoom = 1, chaleur = 1, tire = null, survol = null, bouge = false, depart = null, anim = 0;
+  function taille() { var r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio; }
+  function visibles() {
+    var voirJeu = S.$('voirJeu').checked, voirM = S.$('voirManques').checked, voirS = S.$('voirSommaires').checked, local = S.$('local').checked && E.note;
+    var types = {}; [].forEach.call(document.querySelectorAll('#typesGraphe input'), function (c) { types[c.value] = c.checked; });
+    var ok = {};
+    N.forEach(function (n) {
+      ok[n.id] = n.type === 'jeu' ? voirJeu : n.type === 'manque' ? voirM : n.type === 'groupe' ? voirS : types[n.type] !== false;
+    });
+    if (local) {
+      var proche = {}, c = 'n:' + E.note.titre; proche[c] = 1;
+      for (var k = 0; k < 2; k++) A.forEach(function (a) { if (proche[a.a] === k + 1 || proche[a.b] === k + 1) { if (!proche[a.a]) proche[a.a] = k + 2; if (!proche[a.b]) proche[a.b] = k + 2; } });
+      N.forEach(function (n) { if (!proche[n.id]) ok[n.id] = false; });
+      ok[c] = true;
+    }
+    return ok;
+  }
+  function charger() {
+    return S.api('/api/carnet/graphe').then(function (g) {
+      var vieux = {}; N.forEach(function (n) { vieux[n.id] = n; });
+      N = g.noeuds.map(function (n, i) {
+        var v = vieux[n.id]; var a = i * 2.39996, r = 12 * Math.sqrt(i + 1);
+        n.x = v ? v.x : Math.cos(a) * r; n.y = v ? v.y : Math.sin(a) * r; n.dx = 0; n.dy = 0; return n;
+      });
+      parId = {}; N.forEach(function (n) { parId[n.id] = n; });
+      A = g.aretes.filter(function (a) { return parId[a.a] && parId[a.b]; });
+      var tg = S.vider(S.$('typesGraphe')), compte = {};
+      N.forEach(function (n) { compte[n.type] = (compte[n.type] || 0) + 1; });
+      Object.keys(g.types).forEach(function (t) {
+        if (!compte[t] || t === 'groupe') return;
+        tg.appendChild(S.h('label', {}, S.h('input', { type: 'checkbox', value: t, coche: true, onchange: relancer }), S.h('span', { classe: 'pastille-type', style: 'background:' + g.types[t].couleur }), g.types[t].ic + ' ' + g.types[t].titre + ' (' + compte[t] + ')'));
+      });
+      E.graphe = g; chaleur = 1; boucle();
+    });
+  }
+  function relancer() { chaleur = Math.max(chaleur, 0.5); boucle(); }
+  function pas(ok) {
+    var vs = N.filter(function (n) { return ok[n.id]; });
+    var k = 60;
+    for (var i = 0; i < vs.length; i++) { var a = vs[i];
+      for (var j = i + 1; j < vs.length; j++) { var b = vs[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 0.01;
+        if (d2 > 250000) continue;
+        var f = k * k / d2; a.dx += dx * f * 0.05; a.dy += dy * f * 0.05; b.dx -= dx * f * 0.05; b.dy -= dy * f * 0.05; } }
+    A.forEach(function (e) { var a = parId[e.a], b = parId[e.b]; if (!ok[a.id] || !ok[b.id]) return;
+      var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - k) * 0.02;
+      a.dx += dx / d * f * d * 0.05; a.dy += dy / d * f * d * 0.05; b.dx -= dx / d * f * d * 0.05; b.dy -= dy / d * f * d * 0.05; });
+    vs.forEach(function (n) { n.dx -= n.x * 0.002; n.dy -= n.y * 0.002;
+      if (n === tire) { n.dx = n.dy = 0; return; }
+      var m = Math.sqrt(n.dx * n.dx + n.dy * n.dy), lim = 30 * chaleur; if (m > lim) { n.dx *= lim / m; n.dy *= lim / m; }
+      n.x += n.dx; n.y += n.dy; n.dx *= 0.5; n.dy *= 0.5; });
+    chaleur *= 0.985;
+  }
+  function rayon(n) { return 3 + Math.min(14, Math.sqrt(n.liens) * 1.6); }
+  function coul(n) { return n.type === 'jeu' ? '#4a90d9' : n.type === 'manque' ? '#bbb' : (E.graphe.types[n.type] || {}).couleur || '#888'; }
+  function dessiner(ok) {
+    var W = cv.width, H = cv.height, dpr = devicePixelRatio;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, W / 2 + vx * dpr, H / 2 + vy * dpr);
+    var proches = {};
+    if (survol) { proches[survol.id] = 1; A.forEach(function (e) { if (e.a === survol.id) proches[e.b] = 1; if (e.b === survol.id) proches[e.a] = 1; }); }
+    var ouverte = E.note ? 'n:' + E.note.titre : '';
+    ctx.lineWidth = 1 / zoom;
+    A.forEach(function (e) { var a = parId[e.a], b = parId[e.b]; if (!ok[a.id] || !ok[b.id]) return;
+      var fort = survol && (e.a === survol.id || e.b === survol.id);
+      ctx.strokeStyle = fort ? 'rgba(107,79,216,.9)' : (survol ? 'rgba(128,128,128,.08)' : 'rgba(128,128,128,.28)');
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+    var cherche = S.$('chercheGraphe').value.trim().toLowerCase();
+    N.forEach(function (n) { if (!ok[n.id]) return;
+      var r = rayon(n), terne = (survol && !proches[n.id]) || (cherche && n.titre.toLowerCase().indexOf(cherche) < 0);
+      ctx.globalAlpha = terne ? 0.18 : 1;
+      ctx.fillStyle = coul(n); ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill();
+      if (n.id === ouverte) { ctx.strokeStyle = '#6b4fd8'; ctx.lineWidth = 3 / zoom; ctx.stroke(); ctx.lineWidth = 1 / zoom; }
+      if (zoom > 0.9 || r > 9 || proches[n.id] || (cherche && !terne) || n.id === ouverte) {
+        ctx.fillStyle = getComputedStyle(document.body).color; ctx.font = (11 / Math.max(zoom, 0.6)) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(n.titre.length > 28 ? n.titre.slice(0, 27) + '…' : n.titre, n.x, n.y + r + 11 / Math.max(zoom, 0.6)); }
+      ctx.globalAlpha = 1; });
+  }
+  function boucle() {
+    if (anim) return;
+    function f() {
+      anim = 0;
+      if (!S.$('vueGraphe').classList.contains('active')) return;
+      var ok = visibles();
+      if (chaleur > 0.02 || tire) { for (var i = 0; i < 2; i++) pas(ok); }
+      if (centrer && chaleur < 0.4) { var c = parId[centrer]; if (c) { vx = -c.x * zoom; vy = -c.y * zoom; } centrer = null; }
+      dessiner(ok);
+      if (chaleur > 0.02 || tire) anim = requestAnimationFrame(f);
+    }
+    anim = requestAnimationFrame(f);
+  }
+  function versMonde(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left - r.width / 2 - vx) / zoom, y: (ev.clientY - r.top - r.height / 2 - vy) / zoom }; }
+  function sous(ev) { var p = versMonde(ev), ok = visibles(), best = null, bd = 1e9;
+    N.forEach(function (n) { if (!ok[n.id]) return; var d = Math.hypot(n.x - p.x, n.y - p.y); if (d < rayon(n) + 4 / zoom && d < bd) { bd = d; best = n; } }); return best; }
+  cv.addEventListener('mousedown', function (ev) { var n = sous(ev); depart = { x: ev.clientX, y: ev.clientY, vx: vx, vy: vy }; bouge = false; if (n) { tire = n; chaleur = Math.max(chaleur, 0.3); boucle(); } });
+  window.addEventListener('mousemove', function (ev) {
+    if (!S.$('vueGraphe').classList.contains('active')) return;
+    if (depart) { if (Math.hypot(ev.clientX - depart.x, ev.clientY - depart.y) > 3) bouge = true;
+      if (tire) { var p = versMonde(ev); tire.x = p.x; tire.y = p.y; } else { vx = depart.vx + ev.clientX - depart.x; vy = depart.vy + ev.clientY - depart.y; boucle(); dessiner(visibles()); } return; }
+    var n = sous(ev); if (n !== survol) { survol = n; dessiner(visibles()); }
+    var b = S.$('bulleGraphe');
+    if (n) { b.style.display = 'block'; b.textContent = (n.type === 'jeu' ? '🎮 ' : n.type === 'manque' ? '＋ à créer : ' : ic(n.type) + ' ') + n.titre + ' · ' + n.liens + ' lien' + (n.liens > 1 ? 's' : ''); var r = cv.getBoundingClientRect(); b.style.left = (ev.clientX - r.left + 14) + 'px'; b.style.top = (ev.clientY - r.top + 10) + 'px'; }
+    else b.style.display = 'none';
+  });
+  window.addEventListener('mouseup', function (ev) {
+    if (!depart) return;
+    var n = tire; depart = null; tire = null;
+    if (n && !bouge) { if (n.type === 'jeu') infoJeu(n.titre).then(function (i) { if (i.lien) window.open(i.lien, '_blank'); }); else ouvrir(n.titre); }
+  });
+  cv.addEventListener('wheel', function (ev) { ev.preventDefault(); var f = ev.deltaY < 0 ? 1.15 : 1 / 1.15; zoom = Math.max(0.1, Math.min(5, zoom * f)); dessiner(visibles()); }, { passive: false });
+  ['voirJeu', 'voirManques', 'voirSommaires', 'local'].forEach(function (id) { S.$(id).onchange = relancer; });
+  S.$('chercheGraphe').oninput = function () { dessiner(visibles()); };
+  window.addEventListener('resize', function () { if (S.$('vueGraphe').classList.contains('active')) { taille(); dessiner(visibles()); } });
+  return {
+    ouvrir: function () { taille(); centrer = E.note ? 'n:' + E.note.titre : null; if (!E.graphe) charger(); else { if (centrer && parId[centrer]) { vx = -parId[centrer].x * zoom; vy = -parId[centrer].y * zoom; centrer = null; } relancer(); } },
+    noeuds: function () { return N; }, chaleur: function () { return chaleur; }
+  };
+})();
+
+S.api('/api/carnet').then(function (l) {
+  var sel = S.$('nvModele');
+  l.modeles.forEach(function (m) { sel.appendChild(S.h('option', { valeur: m }, (l.types[m] || {}).ic + ' ' + ((l.types[m] || {}).titre || m))); });
+});
+charger().then(function () { if (Q.get('vue')) vue(Q.get('vue')); });
+</script>
+<script src="/pages/histoire.js"></script>
+</body>
+</html>
