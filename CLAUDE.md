@@ -404,6 +404,22 @@ personne sur deux pages, une seule note) et **les cartes où ils vivent**. Une n
 liens vers des habitants absents du jeu (Petit-Louis, Évariste, Zéphyrin…, retirés par JOKO) sont des notes à créer. `Carnet.lire / ecrire / creer / renommer / archiver / graphe / infoJeu /
 aImporter / importer / chercher`. Banc : `navigateur/le_carnet.js` (35 contrôles, sur une copie au carnet vide : l'import et sa relance, une note retouchée gardée, créer, refus, liens, alias,
 rétroliens, mentions, renommer, archiver, le jeu et un numéro introuvable, le graphe, la page — le visage dessiné, un lien, `[[` qui propose, Ctrl+S, le graphe dessiné —, le vrai projet intact).
+**L'histoire** (onglets du carnet ; `studio/histoire.js`, `studio/pages/histoire.js`, 2026-12-11 ; JOKO, sur les idées : la frise et les âges, le tableau des scènes, qui sait quoi, les
+fils ouverts, le script, l'arbre des liens, les arcs). Tout est **lu dans les notes** du carnet, et ce qui s'y change s'écrit dans les notes. **📅 La frise** : les années comptent depuis le jeu
+(0 = aujourd'hui, -20 = il y a vingt ans) ; une personne par `naissance: -50`, sinon son âge (le champ `age`, ou « 40 ans », « né il y a vingt ans » dans son texte — jamais « la Grande Chute, il
+y a douze ans ») ; un fait d'histoire (note « evenement ») par `date:` et `cles:` ; les faits connus (la Grande Chute, la révolution, la famine du roi Thibaut, la Marche, la route royale, la
+guerre) et ceux des notes sont cherchés dans les phrases : « … la Grande Chute, il y a douze ans » est un **indice**, « né il y a sept ans, après la Grande Chute » une **contrainte** ; la frise
+dit deux dates qui ne vont pas ensemble, un fait d'avant la naissance, un souvenir à moins de 5 ans, une naissance « avant / après » qui ne tient pas ; les 100 ou 40 dernières années ou tout (les
+lignées de la Bible ont des siècles). Mesuré sur le vrai carnet : 135 personnes datées, aucune alerte. **🎬 Les scènes** : une colonne par Chapitre (un par jeu) et « sans chapitre », une carte par note
+« scène » (`chapitre`, `ordre`, `etat`, ## Qui, ## Ce qui se passe) ; glisser change son Chapitre et les ordres, un clic sur l'état le fait avancer (idée → écrite → posée → essayée), « ＋ » en crée une
+à la suite. **🤫 Qui sait quoi** : une note « secret » (## Qui le sait, « depuis le Chapitre n » ; ## Qui ne doit pas le savoir ; `mots:`) ; le tableau, et **les fuites** : un habitant qui ne doit pas
+savoir et dont une **vraie réplique** (lue par `poser_les_habitants.js --json`) dit un de ces mots. **🧵 Les fils** : `seme:` et `paye:` (deux scènes), `chapitre:` ; ouvert sans `paye`, attrapé s'il paie
+à un Chapitre d'avant celui où il est semé. **👪 Les liens** : la partie ## Ses liens de chaque personnage, la famille (père, sœur, mari…) en rouge. **🌿 Les arcs** : les héros et ceux dont six notes
+parlent, leur ## Son arc (« - Chapitre 1 : … ») ; au 2026-12-11, aucun n'est écrit (35). **📖 Le script** : les répliques d'un habitant (sa fiche, partie par partie), le texte d'un événement commun
+(`jeu: Événement commun n`) ou la note, en page de scénario, imprimable ; il attrape « Ludwing » / « ludwig », « lac », une réplique en double. Routes `/api/carnet/histoire`, `/script`, `/champs`
+(refusé d'après une version périmée), `/creer-avec`. Banc : `navigateur/lhistoire.js` (36 contrôles : un carnet planté — deux dates de la Grande Chute, un enfant pas né, un autre de deux ans, une
+naissance avant la révolution qui ne tient pas, un âge qui n'en est pas un —, les scènes déplacées, une fuite de Mathurin dans ses vraies répliques, un fil payé trop tôt, la famille, un arc, le script,
+puis les contre-épreuves corrigées sans alerte, et la page : chaque vue, une scène glissée à la souris, un état cliqué ; le vrai projet intact).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes

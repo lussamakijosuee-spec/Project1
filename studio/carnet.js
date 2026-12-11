@@ -518,6 +518,7 @@ module.exports.route = function (req, res, sous, url, A) {
         if (sous === '/chercher') return essai(function () { return chercher(q.get('q')); });
         if (sous === '/import') return essai(function () { return importer(null, false); });
         if (sous === '/histoire') return essai(function () { return require('./histoire.js').tout(module.exports); });
+        if (sous === '/script') return essai(function () { return require('./histoire.js').script(module.exports, q.get('titre')); });
     } else {
         return A.corps(function (d) {
             essai(function () {
@@ -526,6 +527,8 @@ module.exports.route = function (req, res, sous, url, A) {
                 if (sous === '/renommer') return renommer(String(d.ancien || ''), String(d.nouveau || '').trim());
                 if (sous === '/archiver') return archiver(String(d.titre || ''));
                 if (sous === '/import') return importer(d.quoi || null, true);
+                if (sous === '/champs') return require('./histoire.js').champs(module.exports, String(d.titre || ''), d.champs || {}, d.avant);
+                if (sous === '/creer-avec') { var r = creer(String(d.titre || '').trim(), d.modele); if (d.champs) require('./histoire.js').champs(module.exports, r.titre, d.champs); return r; }
                 throw erreur('Inconnu.', 404);
             });
         });
