@@ -466,15 +466,16 @@ function detail(genre, id) {
         signes: signes(genre, rs, n[id] || ''),
         refs: rs.map(function (r) { return { lieu: r.lieu, ou: ou(r.lieu), action: r.action, mot: MOTS[r.action] || r.action, texte: r.texte, plugin: !!r.plugin || r.action === 'reglage', x: r.x, y: r.y }; }) };
 }
+function plat(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function chercher(q) {
-    var ix = index(); q = String(q || '').toLowerCase().trim();
+    var ix = index(); q = plat(q).trim();   // sans accents ni majuscules : « keveratus » trouve Kevératus
     if (!q) return [];
     var out = [];
     Object.keys(GENRES).forEach(function (g) {
         var n = noms(g, ix);
         n.forEach(function (nom, id) {
             if (!id || !nom) return;
-            if (String(nom).toLowerCase().indexOf(q) >= 0 || String(id) === q) out.push({ genre: g, id: id, nom: nom, ic: GENRES[g].ic, un: GENRES[g].un, n: (ix.par[g + ':' + id] || []).length });
+            if (plat(nom).indexOf(q) >= 0 || String(id) === q) out.push({ genre: g, id: id, nom: nom, ic: GENRES[g].ic, un: GENRES[g].un, n: (ix.par[g + ':' + id] || []).length });
         });
     });
     return out.slice(0, 200);

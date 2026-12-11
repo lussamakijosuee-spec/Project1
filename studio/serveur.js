@@ -37,7 +37,7 @@ var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
-var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js') };
+var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js') };
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
@@ -428,11 +428,19 @@ function envoyerJSON(res, code, objet) {
     res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': corps.length, 'Cache-Control': 'no-store' });
     res.end(corps);
 }
+var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur chaque page du Studio
 function servirFichier(res, base, relatif) {
     var f = path.resolve(base, '.' + path.sep + relatif);
     if (f.indexOf(base) !== 0) { res.writeHead(403); return res.end(); }
     fs.stat(f, function (err, st) {
         if (err || !st.isFile()) { res.writeHead(404); return res.end(); }
+        if (base === PAGES && /\.html$/i.test(f)) {
+            var html = fs.readFileSync(f, 'utf8');
+            if (html.indexOf('/pages/recherche.js') < 0) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, RECHERCHE + '\n</body>') : html + RECHERCHE;
+            var b = Buffer.from(html, 'utf8');
+            res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-store' });
+            return res.end(b);
+        }
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store' });
         fs.createReadStream(f).pipe(res);
     });

@@ -26,7 +26,7 @@ function F() { return path.join.apply(path, [C.racine].concat([].slice.call(argu
 function lireJ(f, defaut) { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch (e) { if (defaut !== undefined) return defaut; throw e; } }
 function data(n) { return lireJ(F('data', n + '.json')); }
 function erreur(m, code) { var e = new Error(m); e.code = code || 400; return e; }
-function mod(n) { var m = require('./' + n + '.js'); m.configurer({ racine: C.racine }); return m; }
+function mod(n) { var m = require('./' + n + '.js'); if (!m.C || m.C.racine !== C.racine) m.configurer({ racine: C.racine }); return m; }   // sans vider son cache s'il est déjà réglé
 function carteJ(id) { return lireJ(F('data', 'Map' + String(id).padStart(3, '0') + '.json'), null); }
 var ATELIER = /^[■★✎]|^MAP\d+$|\(DÉMO\)/;
 

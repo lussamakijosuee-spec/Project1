@@ -42,7 +42,7 @@ function F() { return path.join.apply(path, [C.racine].concat([].slice.call(argu
 function lireJ(f) { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')); }
 function data(n) { return lireJ(F('data', n + '.json')); }
 function erreur(m, code) { var e = new Error(m); e.code = code || 400; return e; }
-function mod(n) { var m = require('./' + n + '.js'); m.configurer({ racine: C.racine }); return m; }
+function mod(n) { var m = require('./' + n + '.js'); if (!m.C || m.C.racine !== C.racine) m.configurer({ racine: C.racine }); return m; }   // sans vider son cache s'il est déjà réglé
 function panneau() { var p = require('./panneau.js'); if (!p.C.racine) p.configurer({ racine: C.racine }); return p; }
 
 var RANGS = ['D', 'C', 'B', 'A', 'S', 'BOSS'];

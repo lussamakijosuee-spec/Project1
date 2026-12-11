@@ -589,6 +589,24 @@ le relecteur puis corrigées, un boss planté — sans phase 2, à 50 %, en « M
 Bras de fer, « Relève-toi. », la quête des chauves-souris, les coches et deux refus, la page — par son adresse, une valeur tapée, une coche cliquée ; le vrai projet intact).
 (`les_recettes.js` est un autre banc : il fait tourner les événements communs ✎.)
 
+**🔎 Chercher partout (Ctrl+K) et le nouvel accueil** (`studio/chercher.js`, `studio/pages/recherche.js`, `studio/pages/accueil.html`, 2026-12-11 ; JOKO, dans l'ordre des outils).
+**Ctrl+K** (⌘K, ou « / » hors d'une case où l'on écrit) sur **n'importe quelle page du Studio** — le serveur ajoute `recherche.js` à chaque page de `studio/pages` (même celles sans
+`commun.js`, et celles qui viendront) — ouvre une recherche ; ↑ ↓, Entrée (Ctrl+Entrée : un nouvel onglet), Échap. Elle trouve, sans accents ni majuscules (« keveratus » →
+Kevératus ; un nombre trouve le numéro de chaque genre) : **les outils** (lus sur les cartes de l'accueil : un outil ajouté y est), **les recettes**, **le jeu** par l'index de « Où
+c'est utilisé ? » — une troupe mène à l'arène, un objet / une arme / une armure au butin, une carte aux cartes, le reste (ennemis, compétences, états, interrupteurs, variables,
+événements communs, héros, classes, animations) à « Où c'est utilisé ? » —, **les habitants** (la ligne « ◆ FICHE » ou « ◆ HABITANT » des cartes du jeu → leur fiche,
+`/habitants?cle=`), **les quêtes**, **les notes du carnet**, **les articles du guide** (CLAUDE.md → `/manuel?article=n`) et, à partir de 4 lettres, **une phrase que dit le jeu**
+(→ le script de l'événement au relecteur). `GET /api/chercher?q=` (~100 ms), `/api/chercher/outils`. « Où c'est utilisé ? » cherche aussi sans accents. Trouvé en le faisant : les
+nouveaux outils (`courbe.js`, `recettes.js`, `chercher.js`) reconfiguraient les autres à chaque appel, ce qui vidait leurs caches (une recherche à 600 ms) : un module déjà réglé
+sur le même projet n'est plus reconfiguré. **L'accueil** : la barre de recherche ; **le tableau du jour** (ce qui t'attend — à trancher et pas fait —, les demandes à Claude, les
+fichiers pas encore dans une version, les versions pas encore sur GitHub, les erreurs et les gels notés par le jeu ; chacun mène à son outil) ; **récemment** (les derniers outils
+ouverts, gardés dans le navigateur) ; puis les 25 outils **en six groupes** — Pour commencer, Le monde et ses gens, Les combats, Essayer et réparer, Images et sons, Le projet —
+leur texte sur trois lignes, entier au survol. Banc : `navigateur/chercher_partout.js` (24 contrôles, sur une copie : la recherche — sans accent, un numéro de chaque genre, un
+habitant, un outil, une phrase de Mathurin, un article, une recette, rien —, un habitant et une quête plantés trouvés puis retirés, chaque carte de l'accueil mène à une page et
+chaque outil du serveur a sa carte, les 26 pages portent la recherche, Ctrl+K sur les plugins mène à la fiche de Mathurin, « / » et Échap sur une page sans `commun.js`, « / »
+dans une case s'écrit, l'accueil — six groupes, le tableau du jour, récemment, la barre ; le vrai projet intact). **Un outil neuf** : sa carte sur l'accueil, dans un groupe (le
+banc le vérifie).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
