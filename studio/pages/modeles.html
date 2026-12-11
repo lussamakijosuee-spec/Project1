@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les modèles — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .onglets { display: flex; gap: 4px; margin: 10px 0 14px; flex-wrap: wrap; }
+  .onglets button.choisi { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .deux { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; }
+  .champs label, .plein label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--discret); }
+  .plein { margin-top: 8px; }
+  .mecas { max-height: 260px; overflow-y: auto; border: 1px solid var(--bord); border-radius: 6px; padding: 4px 8px; }
+  .meca { display: grid; grid-template-columns: auto 150px 1fr; gap: 6px; align-items: center; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--bord); }
+  .meca code { font-size: 12px; }
+  .action { display: grid; grid-template-columns: 1fr 80px; gap: 6px; margin-bottom: 4px; }
+  pre.note { white-space: pre-wrap; font: 12px/1.4 Consolas, monospace; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+  .fiche { border-bottom: 1px solid var(--bord); padding: 8px 0; }
+  .stats { font-size: 12.5px; }
+  #modaleJeu .cadre { width: 860px; }
+  #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+  .apercu-image { max-width: 100%; max-height: 180px; image-rendering: pixelated; background: repeating-conic-gradient(#ccc 0 25%, #eee 0 50%) 0 0 / 16px 16px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🧱 Les modèles</h1>
+  <span class="pastille" id="pastille"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret" style="margin-top:0">Une nouvelle compétence, un nouvel ennemi ou un nouveau boss (avec sa troupe), avec les balises que les plugins du jeu lisent et des chiffres tirés de tes fiches (la médiane de son rang). <b>Essaie-le dans le vrai jeu avant de le créer</b> : rien n'est écrit. « Créer » prend une place libre, jamais une fiche existante, et peut être annulé.</p>
+  <div class="onglets" id="onglets">
+    <button data-s="competence" class="choisi">⚔ Une compétence</button>
+    <button data-s="ennemi">👹 Un ennemi</button>
+    <button data-s="boss">👑 Un boss</button>
+  </div>
+  <div class="deux">
+    <div>
+      <section class="bloc" id="f-competence">
+        <div class="champs">
+          <label>Nom<input id="cNom" placeholder="Parole du Feu : Braise"></label>
+          <label>Art (ce qu'elle est)<select id="cSorte">
+            <option value="mouvement">Mouvement (le corps, PT, ATQ)</option>
+            <option value="parole">Parole (l'esprit, PM, MAG)</option>
+            <option value="rune">Rune (l'âme, PV, MAG)</option>
+            <option value="soin">Soin (une Parole qui soigne)</option></select></label>
+          <label>Puissance (× la stat)<input id="cPuissance" type="number" step="0.1" value="4"></label>
+          <label><span id="cCoutTitre">Coût</span><input id="cCout" type="number" value="10"></label>
+          <label>Portée<select id="cPortee">
+            <option value="1">1 ennemi</option><option value="2">Tous les ennemis</option><option value="3">1 ennemi au hasard</option>
+            <option value="7">1 allié</option><option value="8">Tous les alliés</option><option value="11">Soi-même</option></select></label>
+          <label>Élément<select id="cElement"></select></label>
+          <label>Type (le menu)<select id="cType"></select></label>
+          <label>Icône (n°)<input id="cIcone" type="number" value="64"></label>
+          <label>Animation<select id="cAnimation"></select></label>
+          <label>Recharge (tours, 0 = aucune)<input id="cRecharge" type="number" value="0" min="0"></label>
+        </div>
+        <div class="plein"><label>Description (2 lignes à l'écran)<textarea id="cDescription" rows="2"></textarea></label></div>
+        <div class="plein"><label>Formule à la main (vide : celle de l'art, la formule ratio du jeu)<input id="cFormule" placeholder="" style="font-family:Consolas,monospace"></label></div>
+        <div class="champs plein">
+          <label>Apprise par la classe<select id="cClasse"><option value="0">— personne (je la donnerai moi-même)</option></select></label>
+          <label>au niveau<input id="cNiveau" type="number" value="1" min="1" max="99"></label>
+        </div>
+        <div class="plein"><label>Balises en plus (une par ligne : &lt;Voie: onde&gt;, &lt;Premier&gt;…)<textarea id="cBalises" rows="2" style="font-family:Consolas,monospace"></textarea></label></div>
+      </section>
+
+      <section class="bloc" id="f-ennemi" style="display:none">
+        <div class="champs">
+          <label>Nom<input id="eNom" placeholder="Gelée"></label>
+          <label id="eRangCase">Rang<select id="eRang"><option>D</option><option>C</option><option>B</option><option>A</option><option>S</option></select></label>
+          <label>PV (% de la médiane)<input id="ePV" type="number" value="100" min="1"></label>
+          <label>Force (% de la médiane)<input id="eForce" type="number" value="100" min="1"></label>
+          <label>Expérience (vide : la médiane)<input id="eExp" type="number"></label>
+          <label>Or (vide : la médiane)<input id="eOr" type="number"></label>
+          <label>Image<input id="eImage" list="listeImages"></label>
+          <label>Teinte (0-360)<input id="eTeinte" type="number" value="0" min="0" max="360"></label>
+          <label id="eInstinctCase">Instinct<select id="eInstinct"><option value="">— aucun</option></select></label>
+          <label>Monde<input id="eMonde" list="listeMondes"></label>
+          <label>Peuple<input id="ePeuple" list="listePeuples"></label>
+          <label id="eCombienCase">Dans sa troupe<select id="eCombien"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
+          <label>Faible à<select id="eFaible"><option value="0">—</option></select></label>
+          <label>Résiste à<select id="eResiste"><option value="0">—</option></select></label>
+        </div>
+        <img id="eApercu" class="apercu-image" alt="" style="display:none;margin-top:8px">
+        <div class="plein"><label>Ce qu'il fait (compétence · priorité 1-9 ; vide : l'Attaque)</label><div id="eActions"></div></div>
+        <div class="plein"><label>Sa description (le bestiaire)<input id="eDescription"></label></div>
+        <div class="plein" id="eMecasCase" style="display:none"><label>Ses mécaniques (les balises de boss que le jeu lit)</label><div class="mecas" id="eMecas"></div></div>
+        <div class="plein"><label>Balises en plus (une par ligne)<textarea id="eBalises" rows="2" style="font-family:Consolas,monospace"></textarea></label></div>
+        <label class="petit" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="eRespire" checked> il respire (&lt;Breathing&gt;, comme presque tous les ennemis du jeu)</label>
+      </section>
+      <datalist id="listeImages"></datalist><datalist id="listeMondes"></datalist><datalist id="listePeuples"></datalist><datalist id="listeCompetences"></datalist>
+      <div class="rangee">
+        <button class="principal" id="btnApercu">👁 Voir ce qui sera créé</button>
+        <span class="petit discret" id="etat"></span>
+      </div>
+    </div>
+    <div>
+      <div class="bloc" id="apercu"><div class="vide">Remplis le formulaire, puis « Voir ce qui sera créé ».</div></div>
+      <div class="bloc" id="blocEssai" style="display:none">
+        <b>🎮 L'essayer dans le vrai jeu</b> <span class="petit discret">(rien n'est écrit)</span>
+        <div class="rangee" style="margin-top:6px">
+          <label>Niveau de l'équipe<input id="essaiNiveau" type="number" value="30" min="1" max="99" style="width:80px"></label>
+          <label id="essaiHerosCase">Qui la reçoit<select id="essaiHeros"></select></label>
+          <label id="essaiTroupeCase">Contre la troupe<input id="essaiTroupe" type="number" value="1" min="1" style="width:90px"></label>
+          <button id="btnEssayer">🎮 Essayer</button>
+        </div>
+      </div>
+      <div class="bloc" id="blocCreer" style="display:none">
+        <div class="rangee"><button class="principal" id="btnCreer">✚ Créer dans le jeu</button><span class="petit" id="etatCreer"></span></div>
+      </div>
+      <details class="bloc"><summary>↶ Ce que les modèles ont créé</summary><div id="historique"></div></details>
+    </div>
+  </div>
+</div>
+
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>🎮 Essai</b><span class="discret petit" id="etatEssai" style="flex:1"></span><button id="btnFermerEssai">Fermer</button></div>
+  <iframe id="jeu" title="Essai dans le jeu"></iframe>
+  <div class="discret petit">Le vrai jeu, avec la fiche proposée — <b>pas encore créée</b>. Rien n'est écrit.</div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, I = null, sorte = 'competence', propose = null, editeurOuvert = false;
+function opt(sel, v, t) { sel.appendChild(h('option', { value: v, texte: t })); }
+function idDe(v) { var m = /^\s*(\d+)/.exec(v || ''); return m ? Number(m[1]) : 0; }
+
+// ── les champs ──
+function champs() {
+  if (sorte === 'competence') return {
+    nom: $('cNom').value, sorte: $('cSorte').value, puissance: $('cPuissance').value, cout: $('cCout').value, portee: $('cPortee').value, element: $('cElement').value,
+    type: $('cType').value, icone: $('cIcone').value, animation: $('cAnimation').value, recharge: $('cRecharge').value, description: $('cDescription').value,
+    formule: $('cFormule').value, classe: $('cClasse').value, niveau: $('cNiveau').value, balises: $('cBalises').value };
+  var c = { nom: $('eNom').value, rang: $('eRang').value, pv: $('ePV').value, force: $('eForce').value, exp: $('eExp').value, or: $('eOr').value, image: $('eImage').value,
+    teinte: $('eTeinte').value, instinct: $('eInstinct').value, monde: $('eMonde').value, peuple: $('ePeuple').value, combien: $('eCombien').value,
+    faiblesses: [$('eFaible').value], resistances: [$('eResiste').value], description: $('eDescription').value, balises: $('eBalises').value, respire: $('eRespire').checked,
+    actions: [].map.call(document.querySelectorAll('#eActions .action'), function (r) { return { competence: idDe(r.children[0].value), priorite: r.children[1].value }; }) };
+  if (sorte === 'boss') c.mecaniques = [].filter.call(document.querySelectorAll('#eMecas .meca'), function (r) { return r.children[0].checked; }).map(function (r) { return { balise: r.dataset.b, valeur: r.children[1].value }; });
+  return c;
+}
+function majSorte() {
+  var s = $('cSorte').value;
+  $('cCoutTitre').textContent = s === 'mouvement' ? 'Coût (PT)' : s === 'rune' ? 'Coût (% des PV)' : 'Coût (PM)';
+  if (s === 'soin' && Number($('cPortee').value) < 7) $('cPortee').value = '7';
+  if (s !== 'soin' && Number($('cPortee').value) >= 7) $('cPortee').value = '1';
+}
+function onglet(s) {
+  sorte = s; propose = null;
+  document.querySelectorAll('#onglets button').forEach(function (b) { b.className = b.dataset.s === s ? 'choisi' : ''; });
+  $('f-competence').style.display = s === 'competence' ? '' : 'none';
+  $('f-ennemi').style.display = s === 'competence' ? 'none' : '';
+  $('eRangCase').style.display = s === 'boss' ? 'none' : '';
+  $('eInstinctCase').style.display = s === 'boss' ? 'none' : '';
+  $('eCombienCase').style.display = s === 'boss' ? 'none' : '';
+  $('eMecasCase').style.display = s === 'boss' ? '' : 'none';
+  $('essaiHerosCase').style.display = s === 'competence' ? '' : 'none';
+  $('essaiTroupeCase').style.display = s === 'competence' ? '' : 'none';
+  S.vider($('apercu')).appendChild(h('div', { classe: 'vide', texte: 'Remplis le formulaire, puis « Voir ce qui sera créé ».' }));
+  $('blocEssai').style.display = $('blocCreer').style.display = 'none';
+}
+document.querySelectorAll('#onglets button').forEach(function (b) { b.onclick = function () { onglet(b.dataset.s); }; });
+// une modification du formulaire rend l'aperçu périmé
+document.addEventListener('input', function (ev) { if (ev.target.closest && ev.target.closest('section.bloc') && propose) { propose = null; $('blocCreer').style.display = 'none'; $('etat').textContent = 'Le formulaire a changé : revois ce qui sera créé.'; } });
+
+function ligneAction(id, prio) {
+  var r = h('div', { classe: 'action' }, h('input', { list: 'listeCompetences', valeur: id ? id + ' · ' + ((I.competences.find(function (c) { return c.id === id; }) || {}).nom || '') : '', placeholder: 'n° ou nom' }), h('input', { type: 'number', min: 1, max: 9, valeur: prio || 5 }));
+  $('eActions').appendChild(r);
+}
+function remplir() {
+  I.elements.forEach(function (e) { opt($('cElement'), e.id, e.nom); opt($('eFaible'), e.id, e.nom); opt($('eResiste'), e.id, e.nom); });
+  [['-1', 'Celui de l\'arme (Normale)'], ['0', 'Aucun']].reverse().forEach(function (x) { $('cElement').insertBefore(h('option', { value: x[0], texte: x[1] }), $('cElement').firstChild); });
+  $('cElement').value = '-1';
+  I.typesCompetence.forEach(function (t) { opt($('cType'), t.id, t.id + ' · ' + t.nom); });
+  opt($('cAnimation'), 0, 'Aucune'); opt($('cAnimation'), -1, 'Celle de l\'arme');
+  I.animations.forEach(function (a) { opt($('cAnimation'), a.id, a.id + ' · ' + a.nom); });
+  I.classes.forEach(function (c) { opt($('cClasse'), c.id, c.id + ' · ' + c.nom); });
+  I.heros.forEach(function (a) { opt($('essaiHeros'), a.id, a.nom); });
+  I.instincts.forEach(function (x) { opt($('eInstinct'), x, x); });
+  I.images.forEach(function (x) { $('listeImages').appendChild(h('option', { value: x })); });
+  I.mondes.forEach(function (x) { $('listeMondes').appendChild(h('option', { value: x })); });
+  I.peuples.forEach(function (x) { $('listePeuples').appendChild(h('option', { value: x })); });
+  I.competences.forEach(function (c) { $('listeCompetences').appendChild(h('option', { value: c.id + ' · ' + c.nom })); });
+  for (var i = 0; i < 4; i++) ligneAction(i === 0 ? 1 : 0, 5);
+  I.balisesBoss.forEach(function (b) {
+    $('eMecas').appendChild(h('div', { classe: 'meca', 'data-b': b.balise }, h('input', { type: 'checkbox' }), h('input', { placeholder: 'valeur (vide : sans)' }), h('span', {}, h('code', { texte: '<' + b.balise + '>' }), ' ', b.desc)));
+  });
+  $('eImage').oninput = function () { var v = $('eImage').value; var img = $('eApercu'); if (I.images.indexOf(v) >= 0) { img.src = '/jeu/img/' + I.dossierImages + '/' + encodeURIComponent(v) + '.png'; img.style.display = ''; } else img.style.display = 'none'; };
+  $('cSorte').onchange = majSorte; majSorte();
+}
+
+// ── voir ce qui sera créé ──
+var NOMS = { Skills: 'Compétences', Enemies: 'Ennemis', Troops: 'Troupes', Classes: 'Classes' };
+var PARAMS = ['PV', 'PM', 'ATQ', 'DÉF', 'MAG', 'DÉF M.', 'AGI', 'CHA'];
+$('btnApercu').onclick = function () {
+  $('etat').textContent = '';
+  S.api('/api/modeles/proposer', { sorte: sorte, champs: champs() }).then(function (r) {
+    propose = r;
+    var el = S.vider($('apercu'));
+    r.fiches.forEach(function (f) {
+      var e = f.entree, d = h('div', { classe: 'fiche' }, h('b', { texte: NOMS[f.fichier] + ' n° ' + f.id + (f.fichier === 'Classes' ? ' (elle l\'apprend)' : ' « ' + e.name + ' »') }), f.ajout ? h('span', { classe: 'etiq', texte: 'au bout du fichier' }) : h('span', { classe: 'etiq ok', texte: 'place libre' }));
+      if (f.fichier === 'Skills') d.appendChild(h('div', { classe: 'stats' }, 'Formule : ', h('code', { texte: e.damage.formula }), ' · ' + (e.mpCost ? e.mpCost + ' PM' : e.tpCost ? e.tpCost + ' PT' : '')));
+      if (f.fichier === 'Enemies') d.appendChild(h('div', { classe: 'stats', texte: e.params.map(function (v, i) { return PARAMS[i] + ' ' + v; }).join(' · ') + ' · Exp ' + e.exp + ' · Or ' + e.gold }));
+      if (f.fichier === 'Troops') d.appendChild(h('div', { classe: 'stats', texte: e.members.length + ' × ennemi n° ' + e.members[0].enemyId }));
+      if (f.fichier === 'Classes') { var l = e.learnings[e.learnings.length - 1]; d.appendChild(h('div', { classe: 'stats', texte: 'Niveau ' + l.level + ' : compétence n° ' + l.skillId })); }
+      if (e.note) d.appendChild(h('pre', { classe: 'note', texte: e.note }));
+      el.appendChild(d);
+    });
+    el.appendChild(h('p', { classe: 'petit discret', texte: 'Les chiffres d\'un ennemi sont ceux de la médiane des ennemis de son rang (EquilibreDesCombats les multiplie encore en combat). Tu pourras tout retoucher dans RPG Maker ou dans 🗃 La base en tableaux.' }));
+    $('blocEssai').style.display = $('blocCreer').style.display = '';
+    $('etatCreer').textContent = '';
+  }).catch(function (e) { $('etat').textContent = e.message; S.toast(e.message, true); });
+};
+
+// ── l'essai ──
+function attendreQue(f, ms) {
+  return new Promise(function (ok, ko) {
+    var t0 = Date.now();
+    (function v() { var r = false; try { r = f(); } catch (e) {} if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })();
+  });
+}
+var Essai = window.Essai = { W: null };
+function lancerEssai() {
+  if (!propose) return;
+  var f = $('jeu'), W, niveau = Math.max(1, Math.min(99, Number($('essaiNiveau').value) || 30));
+  var tr = propose.fiches.find(function (x) { return x.fichier === 'Troops'; }), sk = propose.fiches.find(function (x) { return x.fichier === 'Skills'; });
+  var troupe = tr ? tr.id : Math.max(1, Number($('essaiTroupe').value) || 1), heros = Number($('essaiHeros').value) || 1;
+  $('modaleJeu').className = 'modale ouverte'; $('etatEssai').textContent = 'Le jeu démarre…';
+  f.src = '/api/modeles/essai/index.html?essai=' + Date.now();
+  attendreQue(function () { W = f.contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000).then(function () {
+    Essai.W = W;
+    W.DataManager.setupNewGame();
+    W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+    [1, 2, 3, 4].forEach(function (id) { if (W.$gameParty._actors.indexOf(id) < 0) W.$gameParty.addActor(id); });
+    W.$gamePlayer.reserveTransfer(W.$dataSystem.startMapId, W.$dataSystem.startX, W.$dataSystem.startY, 2, 0);
+    W.SceneManager.goto(W.Scene_Map);
+    return attendreQue(function () { var s = W.SceneManager._scene; return s && s.constructor === W.Scene_Map && s.isActive() && !W.SceneManager.isSceneChanging(); }, 30000);
+  }).then(function () {
+    if (!W.$dataTroops[troupe] || !W.$dataTroops[troupe].members.length) throw new Error('La troupe ' + troupe + ' est vide.');
+    W.$gameParty.members().forEach(function (a) { a._level = niveau; a._exp[a._classId] = a.expForLevel(niveau); a.initSkills(); a.refresh(); a.recoverAll(); });
+    if (sk) { var a = W.$gameActors.actor(heros); if (W.$gameParty._actors.indexOf(heros) < 0) W.$gameParty.addActor(heros); a.learnSkill(sk.id); }
+    W.BattleManager.setup(troupe, true, true);
+    W.SceneManager.push(W.Scene_Battle);
+    $('etatEssai').textContent = sk ? '« ' + sk.nom + ' » est dans les capacités de ' + W.$gameActors.actor(heros).name() + ' (troupe ' + troupe + ', niveau ' + niveau + '). Clique dans le jeu.'
+      : 'Combat contre « ' + W.$dataTroops[troupe].name + ' », l\'équipe au niveau ' + niveau + '. Clique dans le jeu.';
+    f.focus();
+  }).catch(function (e) { $('etatEssai').textContent = e.message; });
+}
+$('btnEssayer').onclick = lancerEssai;
+$('btnFermerEssai').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; Essai.W = null; };
+
+// ── créer ──
+$('btnCreer').onclick = function () {
+  if (!propose) return;
+  if (editeurOuvert) { S.toast('RPG Maker est ouvert : ferme-le d\'abord (en enregistrant, il effacerait la nouvelle fiche).', true); return; }
+  $('btnCreer').disabled = true;
+  S.api('/api/modeles/creer', { sorte: sorte, champs: champs(), attendu: propose.fiches.map(function (f) { return { fichier: f.fichier, id: f.id }; }) }).then(function (r) {
+    var t = r.fiches.map(function (f) { return NOMS[f.fichier] + ' n° ' + f.id; }).join(', ');
+    $('etatCreer').textContent = '✓ Créé (lot ' + r.lot + ') : ' + t + '. Dans RPG Maker : Base de données (F9) → ' + NOMS[r.fiches[0].fichier] + ' → n° ' + r.fiches[0].id + '.';
+    S.toast('Créé : ' + t); propose = null; $('blocEssai').style.display = 'none'; historique();
+  }).catch(function (e) { $('etatCreer').textContent = e.message; S.toast(e.message, true); }).then(function () { $('btnCreer').disabled = false; });
+};
+function historique() {
+  S.api('/api/panneau/historique').then(function (hh) {
+    var el = S.vider($('historique')), lots = (hh.lots || []).filter(function (l) { return l.changements.length && l.changements[0].type === 'modele'; }).slice(-10).reverse();
+    if (!lots.length) { el.appendChild(h('div', { classe: 'vide', texte: 'Rien encore.' })); return; }
+    lots.forEach(function (l) {
+      el.appendChild(h('div', { classe: 'rangee', style: 'padding:4px 0;border-bottom:1px solid var(--bord)' },
+        h('b', { texte: 'Lot ' + l.id }), h('span', { classe: 'petit', texte: (l.motif || '') + ' · ' + l.changements.map(function (c) { return NOMS[c.fichier] + ' ' + c.id; }).join(', ') }),
+        l.annule ? h('span', { classe: 'etiq', texte: 'annulé' }) : h('button', { style: 'margin-left:auto', texte: '↶ Annuler', onclick: function () {
+          if (!confirm('Annuler le lot ' + l.id + ' ? Les places redeviennent vides (la classe perd l\'apprentissage).')) return;
+          S.api('/api/panneau/annuler', { lot: l.id }).then(function () { S.toast('Lot ' + l.id + ' annulé.'); historique(); }).catch(function (e) { S.toast(e.message, true); });
+        } })));
+    });
+  }).catch(function () {});
+}
+
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Les modèles', details: 'Modèle : ' + sorte + '\n' + JSON.stringify(champs(), null, 1).slice(0, 1500) }, 'Une compétence, un ennemi ou un boss que les modèles ne savent pas faire : dis ce que tu veux.'); };
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
+S.api('/api/modeles/infos').then(function (i) { I = i; remplir(); historique(); }).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

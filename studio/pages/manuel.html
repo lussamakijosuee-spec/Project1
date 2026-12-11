@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le manuel — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .onglets { display: flex; gap: 4px; margin: 10px 0 14px; flex-wrap: wrap; }
+  .onglets button.choisi { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .deux { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .deux { grid-template-columns: 1fr; } }
+  .liste { max-height: 72vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: 8px; }
+  .item { padding: 6px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; display: flex; gap: 6px; align-items: baseline; }
+  .item:hover { background: var(--panneau); }
+  .item.choisi { background: var(--panneau); border-left: 3px solid var(--accent); }
+  .item .nom { font-family: Consolas, monospace; font-size: 13px; }
+  .item .n { margin-left: auto; font-size: 11px; color: var(--discret); white-space: nowrap; }
+  .item.mort .nom { color: #d9a400; }
+  .fiche h2 { margin: 0 0 4px; font-family: Consolas, monospace; }
+  .fiche h3 { margin: 14px 0 4px; font-size: 14px; }
+  .aide { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+  .ex { font-size: 13px; padding: 2px 0; }
+  .ex code { font-size: 12px; }
+  .article { border-bottom: 1px solid var(--bord); padding: 10px 0; }
+  .article h3 { margin: 0 0 4px; font-size: 15px; }
+  .article .chap { font-size: 11px; color: var(--discret); }
+  .article p { margin: 4px 0; line-height: 1.5; font-size: 13.5px; }
+  .sommaire a { display: block; padding: 3px 10px; font-size: 13px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--bord); }
+  .sommaire a:hover { background: var(--panneau); }
+  .sommaire .chapitre { font-weight: 600; padding: 6px 10px 2px; font-size: 12px; color: var(--accent); }
+  mark { background: #ffe58a; color: #000; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📚 Le manuel</h1>
+  <span class="discret petit" id="infos"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Tout ce qu'il faut savoir pour faire marcher le jeu, lu dans le projet à chaque visite : il se met à jour seul quand un plugin, une note ou CLAUDE.md change.</p>
+  <div class="rangee"><input id="recherche" placeholder="Chercher partout (une balise, un plugin, un mot…)" style="max-width:420px"></div>
+  <div class="onglets" id="onglets">
+    <button data-o="balises" class="choisi">🏷 Les balises</button>
+    <button data-o="commandes">⌨ Les commandes de plugin</button>
+    <button data-o="guide">📖 Le guide (CLAUDE.md)</button>
+  </div>
+
+  <section id="o-balises">
+    <p class="petit discret" style="margin-top:0">Une <b>balise</b> s'écrit dans la case « Note » d'une fiche (héros, compétence, ennemi, état…) : <code>&lt;Rang: B&gt;</code>, <code>&lt;Boss&gt;</code>, ou un bloc <code>&lt;Nom&gt; … &lt;/Nom&gt;</code>. Elle ne fait quelque chose que si un plugin <b>allumé</b> la lit. <span style="color:#d9a400">En jaune</span> : aucun plugin allumé ne la lit (un mémo, ou un plugin éteint).</p>
+    <div class="rangee" style="margin-bottom:8px">
+      <select id="filtreType"><option value="">Toutes les fiches</option></select>
+      <select id="filtreEtat"><option value="">Toutes</option><option value="lue">Lues par un plugin</option><option value="morte">Lues par aucun plugin allumé</option><option value="dispo">Disponibles (offertes par un plugin, jamais utilisées)</option></select>
+      <span class="petit discret" id="compteBalises"></span>
+    </div>
+    <div class="deux"><div class="liste" id="listeBalises"></div><div class="fiche bloc" id="ficheBalise"><div class="vide">Choisis une balise.</div></div></div>
+  </section>
+
+  <section id="o-commandes" style="display:none">
+    <p class="petit discret" style="margin-top:0">Une <b>commande de plugin</b> est la commande d'événement « Commande de plugin » (page 3 des commandes) : un mot, puis ses réglages (<code>VIE arreter</code>, <code>weather : …</code>). Voici celles que tes événements utilisent, et le plugin qui les lit.</p>
+    <div class="deux"><div class="liste" id="listeCommandes"></div><div class="fiche bloc" id="ficheCommande"><div class="vide">Choisis une commande.</div></div></div>
+  </section>
+
+  <section id="o-guide" style="display:none">
+    <div class="deux"><div class="liste sommaire" id="sommaire"></div><div id="articles"></div></div>
+  </section>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, M = null, onglet = 'balises', choixBalise = null, choixCommande = null;
+
+function surligne(html, q) {
+  if (!q) return html;
+  var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return html.replace(/(<[^>]+>)|([^<]+)/g, function (_, tag, txt) { return tag || txt.replace(re, '<mark>$1</mark>'); });
+}
+function q() { return $('recherche').value.trim(); }
+function contient(o, t) { return !t || JSON.stringify(o).toLowerCase().indexOf(t.toLowerCase()) >= 0; }
+
+// ── les balises ──
+function listeBalises() {
+  var t = q(), type = $('filtreType').value, etat = $('filtreEtat').value, el = S.vider($('listeBalises')), n = 0;
+  var src = etat === 'dispo' ? M.disponibles.map(function (d) { return Object.assign({ dispo: true, total: 0, compte: {}, plugins: [d.plugin], eteints: [] }, d); }) : M.balises;
+  src.forEach(function (b) {
+    if (type && !b.compte[type]) return;
+    if (etat === 'lue' && !b.plugins.length) return;
+    if (etat === 'morte' && b.plugins.length) return;
+    if (!contient(b, t)) return;
+    n++;
+    if (n > 400) return;
+    var mort = !b.dispo && !b.plugins.length;
+    el.appendChild(h('div', { classe: 'item' + (mort ? ' mort' : '') + (choixBalise === b.cle ? ' choisi' : ''), onclick: function () { choixBalise = b.cle; ficheBalise(b); listeBalises(); } },
+      h('span', { classe: 'nom', texte: '<' + b.nom + (b.bloc ? '> … </' + b.nom + '>' : (b.nbValeurs ? ': …>' : '>')) }),
+      h('span', { classe: 'n', texte: b.dispo ? b.plugin : b.total + ' · ' + Object.keys(b.compte).join(', ') })));
+  });
+  $('compteBalises').textContent = n + ' balise(s)' + (n > 400 ? ' (400 montrées : précise la recherche)' : '');
+}
+function ficheBalise(b) {
+  var el = S.vider($('ficheBalise'));
+  el.appendChild(h('h2', { texte: '<' + b.nom + (b.bloc ? '> … </' + b.nom + '>' : (b.nbValeurs ? ': …>' : '>')) }));
+  if (b.desc) el.appendChild(h('p', { texte: b.desc }));
+  if (b.dispo) {
+    el.appendChild(h('p', { classe: 'petit', html: 'Offerte par <b>' + S.echapper(b.plugin) + '</b> (allumé), utilisée dans <b>aucune</b> note pour l\'instant. Exemple de son aide : <code>' + S.echapper(b.exemple) + '</code>' }));
+    if (b.aide) el.appendChild(h('div', { classe: 'aide', texte: b.aide }));
+  } else {
+    el.appendChild(h('p', { classe: 'petit', texte: 'Écrite ' + b.total + ' fois : ' + Object.keys(b.compte).map(function (k) { return b.compte[k] + ' ' + k.toLowerCase() + (b.compte[k] > 1 ? 's' : ''); }).join(', ') + '.' }));
+    if (b.plugins.length) el.appendChild(h('p', { classe: 'petit', html: '✓ Lue par : ' + b.plugins.map(function (p) { return '<b>' + S.echapper(p) + '</b>'; }).join(', ') + (b.eteints.length ? ' · aussi par des plugins éteints : ' + S.echapper(b.eteints.join(', ')) : '') }));
+    else el.appendChild(h('p', { classe: 'petit', style: 'color:#d9a400', html: '⚠ <b>Lue par aucun plugin allumé</b> : elle ne fait rien dans le jeu tel qu\'il est (un mémo, une trace d\'une ancienne version' + (b.eteints.length ? ', ou un plugin éteint : ' + S.echapper(b.eteints.join(', ')) : '') + ').' }));
+    if (b.valeurs.length) {
+      el.appendChild(h('h3', { texte: 'Les valeurs écrites' + (b.nbValeurs > b.valeurs.length ? ' (les ' + b.valeurs.length + ' plus fréquentes sur ' + b.nbValeurs + ')' : '') }));
+      el.appendChild(h('div', null, b.valeurs.map(function (v) { return h('div', { classe: 'ex' }, h('code', { texte: v.valeur }), ' × ' + v.fois); })));
+    }
+    el.appendChild(h('h3', { texte: 'Des exemples réels' }));
+    b.exemples.forEach(function (x) { el.appendChild(h('div', { classe: 'ex' }, x.type + ' ' + x.id + ' « ' + x.nom + ' » : ', h('code', { texte: '<' + b.nom + (x.valeur ? (b.bloc ? '> ' + x.valeur + ' </' + b.nom + '>' : ': ' + x.valeur + '>') : '>') }))); });
+  }
+  if (b.aide && b.aide.length && !b.dispo) {
+    el.appendChild(h('h3', { texte: 'Ce que l\'aide du plugin en dit' }));
+    b.aide.forEach(function (a) { el.appendChild(h('div', { classe: 'petit discret', texte: a.plugin })); el.appendChild(h('div', { classe: 'aide', texte: a.texte })); });
+  }
+  if (b.claude && b.claude.length) {
+    el.appendChild(h('h3', { texte: 'Ce que CLAUDE.md en dit' }));
+    b.claude.forEach(function (c) { el.appendChild(h('p', { classe: 'petit', html: '<i>' + S.echapper(c.article) + '</i> — ' + S.md(c.texte) })); });
+  }
+  el.appendChild(h('button', { texte: '📝 Demander à Claude', style: 'margin-top:10px', onclick: function () { S.demander({ fiche: 'Le manuel', details: 'La balise <' + b.nom + '>' + (b.exemples ? '\n' + b.exemples.map(function (x) { return x.type + ' ' + x.id + ' « ' + x.nom + ' » : ' + x.valeur; }).join('\n') : '') }, 'La balise <' + b.nom + '>'); } }));
+}
+
+// ── les commandes ──
+function listeCommandes() {
+  var t = q(), el = S.vider($('listeCommandes'));
+  M.commandes.forEach(function (c) {
+    if (!contient(c, t)) return;
+    el.appendChild(h('div', { classe: 'item' + (c.plugins.length ? '' : ' mort') + (choixCommande === c.mot ? ' choisi' : ''), onclick: function () { choixCommande = c.mot; ficheCommande(c); listeCommandes(); } },
+      h('span', { classe: 'nom', texte: c.mot }), h('span', { classe: 'n', texte: c.total + ' · ' + (c.plugins.join(', ') || 'aucun plugin allumé') })));
+  });
+}
+function ficheCommande(c) {
+  var el = S.vider($('ficheCommande'));
+  el.appendChild(h('h2', { texte: c.mot }));
+  el.appendChild(h('p', { classe: 'petit', texte: 'Utilisée ' + c.total + ' fois dans les événements.' }));
+  if (c.plugins.length) el.appendChild(h('p', { classe: 'petit', html: '✓ Lue par : <b>' + S.echapper(c.plugins.join(', ')) + '</b>' }));
+  else el.appendChild(h('p', { classe: 'petit', style: 'color:#d9a400', html: '⚠ <b>Lue par aucun plugin allumé</b> : ces commandes ne font rien' + (c.eteints.length ? ' (le plugin qui les lit est éteint : ' + S.echapper(c.eteints.join(', ')) + ')' : '') + '.' }));
+  if (c.aide.length) { el.appendChild(h('h3', { texte: 'Ce que l\'aide du plugin en dit' })); c.aide.forEach(function (a) { el.appendChild(h('div', { classe: 'aide', texte: a.texte })); }); }
+  el.appendChild(h('h3', { texte: 'Où elle est utilisée' }));
+  c.exemples.forEach(function (x) { el.appendChild(h('div', { classe: 'ex' }, x.lieu + ' : ', h('code', { texte: x.texte }))); });
+}
+
+// ── le guide ──
+function guide() {
+  var t = q(), som = S.vider($('sommaire')), art = S.vider($('articles')), chap = null, n = 0;
+  M.guide.forEach(function (a) {
+    if (!contient(a.titre + ' ' + a.texte, t)) return;
+    n++;
+    if (a.chapitre !== chap) { chap = a.chapitre; som.appendChild(h('div', { classe: 'chapitre', texte: chap })); }
+    som.appendChild(h('a', { href: '#a' + a.n, texte: a.titre }));
+    var corps = a.texte.split(/\n(?=[-*] |\| |\d+\. )/).map(function (p) { return '<p>' + surligne(S.md(p).replace(/\n/g, ' '), t) + '</p>'; }).join('');
+    art.appendChild(h('div', { classe: 'article', id: 'a' + a.n }, h('div', { classe: 'chap', texte: a.chapitre }), h('h3', { html: surligne(S.echapper(a.titre), t) }), h('div', { html: corps })));
+  });
+  if (!n) art.appendChild(h('div', { classe: 'vide', texte: 'Rien ne correspond.' }));
+}
+
+function dessiner() { if (onglet === 'balises') listeBalises(); else if (onglet === 'commandes') listeCommandes(); else guide(); }
+document.querySelectorAll('#onglets button').forEach(function (b) {
+  b.onclick = function () {
+    onglet = b.dataset.o;
+    document.querySelectorAll('#onglets button').forEach(function (x) { x.className = x === b ? 'choisi' : ''; });
+    ['balises', 'commandes', 'guide'].forEach(function (o) { $('o-' + o).style.display = o === onglet ? '' : 'none'; });
+    dessiner();
+  };
+});
+var minuterie = null;
+$('recherche').oninput = function () { clearTimeout(minuterie); minuterie = setTimeout(dessiner, 150); };
+$('filtreType').onchange = listeBalises; $('filtreEtat').onchange = listeBalises;
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Le manuel' }, 'Une question sur le jeu, une balise, un système.'); };
+function charger() {
+  S.api('/api/manuel').then(function (m) {
+    M = m;
+    var types = {}; m.balises.forEach(function (b) { Object.keys(b.compte).forEach(function (k) { types[k] = 1; }); });
+    var sel = $('filtreType'); while (sel.options.length > 1) sel.remove(1);
+    Object.keys(types).sort().forEach(function (k) { sel.appendChild(h('option', { value: k, texte: k })); });
+    $('infos').textContent = m.balises.length + ' balises · ' + m.commandes.length + ' commandes · ' + m.guide.length + ' articles · ' + m.plugins.allumes + ' plugins allumés';
+    dessiner();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+window.addEventListener('focus', charger);
+charger();
+</script>
+</body>
+</html>

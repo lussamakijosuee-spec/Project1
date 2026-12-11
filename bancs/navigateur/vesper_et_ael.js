@@ -51,7 +51,8 @@ function ok(nom, cond, detail) {
         //   pendant SON action. C'est ce qui distingue le sang qu'elle boit
         //   (Voie du Sang) d'un soin venu d'ailleurs.
         function jouer(act, cible) { BattleManager._subject = a; BattleManager._action = act; act.apply(cible); BattleManager._subject = null; BattleManager._action = null; }
-        function frappe(id, cible) { var act = new Game_Action(a); act.setSkill(id); a.useItem(act.item()); jouer(act, cible); return act; }
+        // v1.2 (P1, 2026-12-10) : la vie qu'elle paie pour une technique de son don entre dans le Pacte — compté à part
+        function frappe(id, cible) { var act = new Game_Action(a); act.setSkill(id); var p0 = PacteDeSang.pct(); a.useItem(act.item()); out.verse = PacteDeSang.pct() - p0; jouer(act, cible); return act; }
         function degats(id, cible) { var act = new Game_Action(a); act.setSkill(id); return act.makeDamageValue(cible, false); }
 
         out.types = a.addedSkillTypes().indexOf(22) >= 0 && [1265, 1266, 1267].every(function (i) { return a.hasSkill(i) || a.isLearnedSkill(i) || a.skills().some(function (s) { return s.id === i; }); });
@@ -62,7 +63,8 @@ function ok(nom, cond, detail) {
         // ① inscrire, puis ② absorber
         frappe(1138, e);
         out.dette = e.isStateAffected(PacteDeSang.dette);
-        out.pacteApresMarque = PacteDeSang.pct();                    // l'inscription n'absorbe pas
+        out.verseMarque = out.verse;
+        out.pacteApresMarque = PacteDeSang.pct();                    // l'inscription n'absorbe pas (seul le sang versé, P1)
         var sansMasque = degats(1, e);
         frappe(1, e);
         out.detteApres = e.isStateAffected(PacteDeSang.dette);
@@ -70,7 +72,7 @@ function ok(nom, cond, detail) {
         out.masque = PacteDeSang.masque();
         // contre-épreuve : en Lame, le même coup n'absorbe rien
         PacteDeSang.poser(0); frappe(1138, e);
-        PacteDeSang.changerStyle('lame'); frappe(1, e);
+        PacteDeSang.changerStyle('lame'); PacteDeSang.poser(0); frappe(1, e);
         out.lameAbsorbe = { dette: e.isStateAffected(PacteDeSang.dette), pacte: PacteDeSang.pct() };
         e.removeState(PacteDeSang.dette);
 
@@ -116,10 +118,11 @@ function ok(nom, cond, detail) {
 
         // ⑤ Rendre le Sang : le soin d'abord, le coup (et son recul) ensuite
         a.setHp(Math.floor(a.mhp * 0.2)); PacteDeSang.poser(1.2);
+        var rs = new Game_Action(a); rs.setSkill(1143); a.useItem(rs.item());   // son prix payé d'abord : le sang versé entre au Pacte (P1)
         var pr = PacteDeSang.pacte(), hp3 = a.hp;
         var soinVu = 0, vg = Game_Battler.prototype.gainHp;
         Game_Battler.prototype.gainHp = function (x) { if (this === a && x > 0 && this._soinAutorise) { soinVu += x; } return vg.call(this, x); };
-        frappe(1143, e);
+        jouer(rs, e);
         Game_Battler.prototype.gainHp = vg;
         out.rendre = { soin: soinVu, attendu: Math.floor(pr * 0.5 + a.atk * 1.5), pacte: PacteDeSang.pacte(), vivante: a.isAlive(), hp0: hp3, hp: a.hp };
 
@@ -154,8 +157,8 @@ function ok(nom, cond, detail) {
     });
     ok('Vesper ouvre « style » et connaît ses trois Styles', v.types);
     ok('Première Entaille inscrit la Dette', v.dette);
-    ok('…sans l\'absorber dans le même geste', v.pacteApresMarque === 0);
-    ok('le coup suivant absorbe (Garde) : Pacte = 65 %', !v.detteApres && Math.abs(v.pacteApresAbsorb - 0.65) < 0.01,
+    ok('…sans l\'absorber dans le même geste (seul le sang versé, P1)', v.verseMarque > 0 && Math.abs(v.pacteApresMarque - v.verseMarque) < 1e-9, Math.round(v.pacteApresMarque * 1000) / 10 + ' %');
+    ok('le coup suivant absorbe (Garde) : Pacte = 65 %', !v.detteApres && Math.abs(v.pacteApresAbsorb - 0.65 - v.verseMarque) < 0.01,
         Math.round(v.pacteApresAbsorb * 100) + ' %');
     ok('le Masque Rouge s\'allume (≥ 30 %)', v.masque);
     ok('en Lame, le coup n\'absorbe rien : la Dette reste, Pacte 0 (contre-épreuve)', v.lameAbsorbe.dette && v.lameAbsorbe.pacte === 0,

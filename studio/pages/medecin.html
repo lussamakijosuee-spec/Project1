@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le médecin du jeu — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .constat { border-left: 4px solid var(--bord); padding: 8px 12px; margin: 6px 0; background: var(--fond); border-radius: 0 8px 8px 0; }
+  .constat.bloquant { border-left-color: var(--alerte); }
+  .constat.silencieux { border-left-color: #d9a400; }
+  .constat.voulu { opacity: .6; }
+  .constat .lieu { font-weight: 600; }
+  .constat .quoi { margin: 2px 0; }
+  .constat .ou { font-size: 12px; color: var(--accent); }
+  .constat details { font-size: 12px; color: var(--discret); margin-top: 4px; }
+  .constat details p { margin: 4px 0; }
+  .constat .boutons { float: right; display: flex; gap: 4px; }
+  .constat .boutons button { padding: 2px 8px; font-size: 12px; }
+  .categorie > summary { font-size: 15px; }
+  .banc { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed var(--bord); }
+  .banc .nom { min-width: 260px; font-family: Consolas, monospace; font-size: 13px; }
+  .nouveau { color: var(--alerte); font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🩺 Le médecin du jeu</h1>
+  <span class="discret petit" id="quand"></span>
+  <span class="pastille" id="pastille">—</span>
+  <button id="btnExaminer" class="principal">🩺 Examiner le jeu</button>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Il lit toutes les données du jeu (cartes, événements, base de données, plugins) et cherche ce qui plante ou ce qui ne fait rien en silence. Chaque problème dit <b>pourquoi</b>, <b>où le corriger dans RPG Maker</b> et <b>comment</b>. Ce qui est fait exprès, range-le avec « C'est voulu ». Lance-le avant de publier, et après un gros changement.</p>
+  <div class="chiffres" id="chiffres"></div>
+  <div class="rangee" style="margin-bottom:10px">
+    <input id="recherche" placeholder="Chercher (carte, compétence, fichier…)" style="max-width:340px">
+    <select id="filtreCat" style="max-width:260px"><option value="">Toutes les sortes</option></select>
+  </div>
+  <div id="constats"><div class="vide">Clique sur « 🩺 Examiner le jeu ».</div></div>
+
+  <h2 style="margin-top:26px">🧪 Les bancs rapides</h2>
+  <div class="bloc">
+    <p class="petit discret" style="margin-top:0">Les bancs sont des programmes qui vérifient que les systèmes du jeu font ce qu'ils doivent (les règles des héros, des boss, l'équilibrage…). Les bancs rapides prennent quelques secondes. Certains échouaient déjà le jour où le médecin est arrivé (connus) : ce qui compte, c'est un échec <b class="nouveau">nouveau</b>, qui veut dire qu'un changement a cassé quelque chose.</p>
+    <button id="btnBancs">▶ Lancer les bancs rapides</button>
+    <div id="suiviBancs"></div>
+    <div id="bilanBancs"></div>
+  </div>
+
+  <h2 style="margin-top:26px">🐞 La chasse aux bugs dans le vrai jeu</h2>
+  <div class="bloc">
+    <p class="petit discret" style="margin-top:0">Celle-ci <b>joue</b> le jeu, sans l'afficher : chaque carte chargée, chaque page d'événement jouée jusqu'au bout, chaque troupe combattue, et note chaque erreur du moteur. C'est long (cartes et pages : 10 à 20 minutes ; avec les combats : environ une heure), et ça fait chauffer le PC (bridé : 2 cœurs, priorité basse).</p>
+    <div class="rangee">
+      <label class="coche" style="flex-direction:row;color:var(--texte)"><input type="checkbox" value="cartes" checked class="partie"> les cartes</label>
+      <label class="coche" style="flex-direction:row;color:var(--texte)"><input type="checkbox" value="pages" checked class="partie"> les pages d'événements</label>
+      <label class="coche" style="flex-direction:row;color:var(--texte)"><input type="checkbox" value="combats" class="partie"> les combats (long)</label>
+      <button id="btnChasse">▶ Lancer la chasse</button>
+    </div>
+    <div id="suiviChasse"></div>
+  </div>
+</div>
+
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var h = S.h, $ = S.$;
+var R = null, filtre = 'bloquant';
+var GRAV = { bloquant: '✗ Bloquant', silencieux: '⚠ Silencieux' };
+var CHIFFRES = [
+  ['bloquant', 'Bloquants', 'le jeu peut s\'arrêter'],
+  ['silencieux', 'Silencieux', 'rien ne plante, rien ne se passe'],
+  ['ateliers', 'Dans les ateliers ✎', 'cartes de test, démos, recettes'],
+  ['voulus', 'Voulus', 'rangés par toi'],
+  ['tous', 'Tout', '']
+];
+S.pastilleEditeur($('pastille'));
+
+function examiner() {
+  $('btnExaminer').disabled = true;
+  S.vider($('constats')).appendChild(h('div', { classe: 'vide', texte: 'Examen en cours…' }));
+  S.api('/api/medecin').then(function (r) {
+    R = r;
+    $('quand').textContent = 'examiné à ' + new Date(r.date).toLocaleTimeString('fr-FR') + ' (' + (r.duree / 1000).toFixed(1) + ' s)';
+    var cats = {}; r.constats.forEach(function (c) { cats[c.categorie] = 1; });
+    var sel = $('filtreCat'), avant = sel.value; S.vider(sel).appendChild(h('option', { value: '', texte: 'Toutes les sortes' }));
+    Object.keys(cats).sort().forEach(function (c) { sel.appendChild(h('option', { value: c, texte: c, selected: c === avant })); });
+    if (filtre === 'bloquant' && !r.compte.bloquant) filtre = r.compte.silencieux ? 'silencieux' : 'tous';
+    dessiner();
+    if (r.bancs) dessinerBancs(r.bancs);
+    if (r.probleme) S.toast(r.probleme, true);
+  }).catch(function (e) { S.toast(e.message, true); }).then(function () { $('btnExaminer').disabled = false; });
+}
+function dans(c) {
+  if (filtre === 'voulus') return !!c.voulu;
+  if (c.voulu && filtre !== 'tous') return false;
+  if (filtre === 'ateliers') return c.demo;
+  if (filtre === 'tous') return true;
+  return !c.demo && c.gravite === filtre;
+}
+function dessiner() {
+  var zone = S.vider($('chiffres'));
+  CHIFFRES.forEach(function (x) {
+    var n = x[0] === 'tous' ? R.constats.length : R.compte[x[0]];
+    zone.appendChild(h('div', { classe: 'chiffre' + (filtre === x[0] ? ' choisi' : ''), onclick: function () { filtre = x[0]; dessiner(); } },
+      h('b', { texte: n, style: x[0] === 'bloquant' && n ? 'color:var(--alerte)' : x[0] === 'silencieux' && n ? 'color:#d9a400' : '' }), x[1], h('div', { classe: 'petit discret', texte: x[2] })));
+  });
+  var q = $('recherche').value.trim().toLowerCase(), cat = $('filtreCat').value;
+  var l = R.constats.filter(function (c) { return dans(c) && (!cat || c.categorie === cat) && (!q || (c.lieu + ' ' + c.quoi).toLowerCase().indexOf(q) >= 0); });
+  var par = {}; l.forEach(function (c) { (par[c.categorie] = par[c.categorie] || []).push(c); });
+  var el = S.vider($('constats'));
+  if (!l.length) { el.appendChild(h('div', { classe: 'vide', texte: filtre === 'bloquant' ? '✓ Rien de bloquant.' : 'Rien ici.' })); return; }
+  Object.keys(par).sort(function (a, b) { return par[b].length - par[a].length; }).forEach(function (cat) {
+    var items = par[cat];
+    var d = h('details', { classe: 'bloc categorie', open: items.length <= 12 || Object.keys(par).length === 1 }, h('summary', { texte: cat + ' (' + items.length + ')' }));
+    if (items[0].pourquoi) d.appendChild(h('div', { classe: 'petit discret', texte: items[0].pourquoi }));
+    items.slice(0, 300).forEach(function (c) { d.appendChild(carte(c)); });
+    if (items.length > 300) d.appendChild(h('div', { classe: 'petit discret', texte: '… et ' + (items.length - 300) + ' autres : cherche pour les voir.' }));
+    el.appendChild(d);
+  });
+}
+function carte(c) {
+  return h('div', { classe: 'constat ' + c.gravite + (c.voulu ? ' voulu' : '') },
+    h('div', { classe: 'boutons' },
+      h('button', { texte: c.voulu ? '↶ Plus voulu' : '✓ C\'est voulu', title: c.voulu ? 'Rangé comme voulu le ' + c.voulu : 'Le ranger à part : tu le sais, c\'est exprès', onclick: function () {
+        S.api('/api/medecin/voulu', { id: c.id, voulu: !c.voulu, texte: c.lieu + ' — ' + c.quoi }).then(function () {
+          if (c.voulu) { c.voulu = null; R.compte.voulus--; R.compte[c.demo ? 'ateliers' : c.gravite]++; }
+          else { c.voulu = new Date().toISOString().slice(0, 10); R.compte.voulus++; R.compte[c.demo ? 'ateliers' : c.gravite]--; }
+          dessiner();
+        }).catch(function (e) { S.toast(e.message, true); });
+      } }),
+      h('button', { texte: '📝', title: 'Demander à Claude de le corriger', onclick: function () { S.demander({ fiche: 'Le médecin', mesure: c.lieu + ' — ' + c.quoi }, c.lieu + ' — ' + c.quoi); } })),
+    h('div', { classe: 'lieu' }, h('span', { classe: 'etiq' + (c.gravite === 'bloquant' ? ' alerte' : ''), texte: GRAV[c.gravite] }), c.demo ? h('span', { classe: 'etiq', texte: 'atelier' }) : null, c.lieu),
+    h('div', { classe: 'quoi', texte: c.quoi }),
+    c.ou ? h('div', { classe: 'ou', texte: '📍 ' + c.ou }) : null,
+    c.corriger ? h('details', null, h('summary', { texte: 'Comment corriger' }), h('p', { texte: c.pourquoi }), h('p', null, h('b', { texte: 'À faire : ' }), c.corriger)) : null);
+}
+$('recherche').addEventListener('input', function () { if (R) dessiner(); });
+$('filtreCat').addEventListener('change', function () { if (R) dessiner(); });
+$('btnExaminer').onclick = examiner;
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Le médecin' }, 'Une demande sur un problème du jeu.'); };
+
+// ── les bancs rapides ──
+function dessinerBancs(b) {
+  var el = S.vider($('bilanBancs'));
+  var nouveaux = b.bancs.filter(function (x) { return x.nouveaux && x.nouveaux.length; });
+  el.appendChild(h('p', null, h('b', { texte: nouveaux.length ? '✗ ' + nouveaux.length + ' banc(s) avec un échec nouveau' : '✓ Aucun échec nouveau' , style: 'color:' + (nouveaux.length ? 'var(--alerte)' : 'var(--ok)') }),
+    h('span', { classe: 'discret petit', texte: ' — ' + new Date(b.date).toLocaleString('fr-FR') + ' · ' + b.bancs.filter(function (x) { return x.reussi; }).length + ' / ' + b.bancs.length + ' passent entièrement' })));
+  b.bancs.forEach(function (x) {
+    el.appendChild(h('div', { classe: 'banc' },
+      h('span', { texte: x.reussi ? '✓' : (x.nouveaux.length ? '✗' : '·'), style: 'color:' + (x.reussi ? 'var(--ok)' : x.nouveaux.length ? 'var(--alerte)' : 'var(--discret)') }),
+      h('span', { classe: 'nom', texte: x.banc }),
+      h('span', { classe: 'petit discret', texte: x.reussi ? (x.passes !== null ? x.passes + ' contrôles' : 'passe') : x.echecs + ' échec(s)' + (x.connus ? ', dont ' + x.connus + ' connu(s)' : '') }),
+      x.nouveaux.length ? h('div', { classe: 'nouveau', style: 'flex-basis:100%;padding-left:22px' }, x.nouveaux.map(function (l) { return h('div', { texte: 'nouveau : ' + l }); })) : null));
+  });
+}
+$('btnBancs').onclick = function () {
+  S.api('/api/medecin/bancs', {}).then(function (t) {
+    S.suivreTache(t.id, $('suiviBancs'), function (t2) { if (t2.resultat) dessinerBancs(t2.resultat); });
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnChasse').onclick = function () {
+  var parties = [].filter.call(document.querySelectorAll('.partie'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+  S.api('/api/medecin/chasse', { parties: parties }).then(function (t) { S.suivreTache(t.id, $('suiviChasse')); }).catch(function (e) { S.toast(e.message, true); });
+};
+examiner();
+</script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La base en tableaux — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .page { max-width: none; }
+  .onglets { display: flex; gap: 4px; margin: 10px 0 12px; flex-wrap: wrap; }
+  .onglets button.choisi { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .enveloppe { overflow: auto; max-height: 68vh; border: 1px solid var(--bord); border-radius: 8px; background: var(--panneau); }
+  table.base { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+  table.base th { position: sticky; top: 0; background: var(--panneau); z-index: 2; border-bottom: 2px solid var(--bord); padding: 5px 8px; text-align: left; white-space: nowrap; cursor: pointer; user-select: none; }
+  table.base th.tri::after { content: ' ▲'; color: var(--accent); }
+  table.base th.tri.desc::after { content: ' ▼'; }
+  table.base td { border-bottom: 1px solid var(--bord); padding: 3px 8px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  table.base td.large { max-width: 380px; }
+  table.base td.mono { font-family: Consolas, monospace; font-size: 11.5px; }
+  table.base td.lecture { color: var(--discret); }
+  table.base td.modifie { background: #fff3b0; color: #000; }
+  table.base td.conflit { background: #ffd0c8; color: #000; }
+  table.base tr.choisie td { background: var(--accent-doux); }
+  table.base tr.choisie td.modifie { background: #f0e08a; }
+  table.base td.edition { padding: 0; }
+  table.base td.edition input, table.base td.edition select, table.base td.edition textarea { border-radius: 0; min-width: 120px; font: inherit; }
+  table.base td:first-child, table.base th:first-child { position: sticky; left: 0; background: inherit; z-index: 1; }
+  table.base th:first-child { z-index: 3; }
+  .colonnes { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+  .colonnes label { display: flex; gap: 4px; align-items: center; }
+  .barre-actions { position: sticky; bottom: 0; background: var(--fond); padding: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--bord); margin-top: 8px; }
+  .resume li { font-size: 12.5px; }
+  .calc { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .grand { font-size: 26px; font-weight: 700; }
+  .rouge { color: var(--alerte); }
+  iframe#jeu { width: 1px; height: 1px; border: 0; position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🗃 La base en tableaux</h1>
+  <span class="pastille" id="pastille"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret" style="margin-top:0">La base de données du jeu en tableaux : trie (clic sur un titre), filtre, compare, et modifie (double-clic sur une case). Plusieurs fiches à la fois : coche-les, puis « Modifier la sélection ». Rien n'est écrit avant « 💾 Enregistrer » ; chaque enregistrement peut être annulé. Le 🧮 calculateur dit les vrais dégâts d'une compétence, calculés par le moteur du jeu.</p>
+  <div class="onglets" id="onglets"></div>
+
+  <section id="vueTableau">
+    <div class="rangee" style="margin-bottom:6px">
+      <input id="filtre" placeholder="Filtrer (un nom, un numéro, un mot de la note…)" style="max-width:340px">
+      <label class="petit" style="flex-direction:row;gap:4px;display:flex;align-items:center"><input type="checkbox" id="seulModifs"> seulement ce que j'ai modifié</label>
+      <button id="btnColonnes">☰ Colonnes</button>
+      <span class="petit discret" id="compte"></span>
+    </div>
+    <div class="bloc" id="choixColonnes" style="display:none"><div class="colonnes" id="listeColonnes"></div></div>
+    <div class="bloc" id="lot" style="display:none">
+      <b>Modifier la sélection</b> <span class="petit discret" id="lotCompte"></span>
+      <div class="rangee" style="margin-top:6px">
+        <select id="lotChamp" style="max-width:220px"></select>
+        <select id="lotOp" style="max-width:150px"></select>
+        <span id="lotValeurPlace" style="min-width:160px"></span>
+        <button class="principal" id="lotAppliquer">Appliquer au brouillon</button>
+        <button id="lotFermer">Fermer</button>
+      </div>
+      <p class="petit discret" style="margin:6px 0 0">« × » multiplie (arrondi à l'entier si toutes les valeurs l'étaient), « + » ajoute. Rien n'est écrit : ça va dans le brouillon, en jaune.</p>
+    </div>
+    <div class="enveloppe" id="enveloppe"><table class="base" id="table"></table></div>
+    <div class="barre-actions">
+      <button id="btnLot">✎ Modifier la sélection</button>
+      <button id="btnToutCocher">☑ Tout cocher (ce qui est filtré)</button>
+      <span style="margin-left:auto" class="petit" id="etatBrouillon"></span>
+      <button id="btnDefaire">↺ Tout défaire</button>
+      <button class="principal" id="btnEnregistrer">💾 Enregistrer</button>
+    </div>
+    <details class="bloc" id="blocHistorique" style="margin-top:12px"><summary>↶ Les derniers enregistrements de la base</summary><div id="historique"></div></details>
+  </section>
+
+  <section id="vueCalcul" style="display:none">
+    <div class="bloc">
+      <div class="calc">
+        <div><b>Qui frappe</b>
+          <div class="rangee"><select id="cLanceurSorte" style="max-width:110px"><option value="heros">Héros</option><option value="ennemi">Ennemi</option></select><select id="cLanceur"></select></div>
+          <label class="petit discret">Niveau (héros) <input id="cNiveau" type="number" min="1" max="99" value="20"></label>
+        </div>
+        <div><b>Avec quoi</b>
+          <div class="rangee"><select id="cActionSorte" style="max-width:120px"><option value="skill">Compétence</option><option value="item">Objet</option></select><input id="cActionFiltre" placeholder="chercher" style="max-width:120px"></div>
+          <select id="cAction"></select>
+        </div>
+        <div><b>Sur qui</b>
+          <div class="rangee"><select id="cCibleSorte" style="max-width:110px"><option value="ennemi">Ennemi</option><option value="heros">Héros</option></select><input id="cCibleFiltre" placeholder="chercher" style="max-width:120px"></div>
+          <select id="cCible"></select>
+          <label class="petit discret">Niveau (héros) <input id="cNiveauCible" type="number" min="1" max="99" value="20"></label>
+        </div>
+      </div>
+      <div class="rangee" style="margin-top:10px">
+        <label class="petit" style="flex-direction:row;gap:4px;display:flex;align-items:center"><input type="checkbox" id="cBrouillon" checked> avec mon brouillon (pas encore enregistré)</label>
+        <button class="principal" id="cCalculer">🧮 Calculer</button>
+        <span class="petit discret" id="cEtat">Le moteur du jeu se charge quand tu calcules la première fois (quelques secondes).</span>
+      </div>
+    </div>
+    <div id="cResultat"></div>
+    <iframe id="jeu"></iframe>
+  </section>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h;
+var FICHIERS = [], courant = null, T = null, tri = { cle: 'id', sens: 1 }, choisies = {}, LIMITE = 600;
+var brouillon = (function () { try { return JSON.parse(localStorage.getItem('base-brouillon') || '{}'); } catch (e) { return {}; } })();
+var editeurOuvert = false;
+function garder() { try { localStorage.setItem('base-brouillon', JSON.stringify(brouillon)); } catch (e) {} }
+function colonnesVisibles() {
+  var defaut = T.colonnes.filter(function (c) { return c.type !== 'note' && c.cle !== 'description' && c.cle !== 'profile'; }).slice(0, 14).map(function (c) { return c.cle; });
+  try { var v = JSON.parse(localStorage.getItem('base-colonnes-' + courant) || 'null'); if (v) return v; } catch (e) {}
+  return defaut;
+}
+function egal(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+function modifDe(id, cle) { var f = brouillon[courant]; return f && f[id] && f[id][cle]; }
+function valeur(l, c) { var m = modifDe(l.id, c.cle); return m ? m.apres : l.v[c.cle]; }
+function texteDe(c, v) {
+  if (v === undefined || v === null) return '';
+  if (c.type === 'liste') { var o = c.options.find(function (x) { return x.v === v; }); return o ? o.t : String(v); }
+  if (c.type === 'oui') return v ? '✓' : '·';
+  return String(v).replace(/\s+/g, ' ');
+}
+function nbModifs() { var n = 0; Object.keys(brouillon).forEach(function (f) { Object.keys(brouillon[f]).forEach(function (id) { n += Object.keys(brouillon[f][id]).length; }); }); return n; }
+function majEtat() {
+  var n = nbModifs(), ici = 0, f = brouillon[courant] || {};
+  Object.keys(f).forEach(function (id) { ici += Object.keys(f[id]).length; });
+  $('etatBrouillon').textContent = n ? n + ' changement(s) dans le brouillon' + (n !== ici ? ' (' + ici + ' ici)' : '') : 'Brouillon vide.';
+  $('btnEnregistrer').disabled = !n || editeurOuvert;
+  $('btnEnregistrer').title = editeurOuvert ? 'RPG Maker est ouvert : ferme-le pour enregistrer.' : '';
+  document.querySelectorAll('#onglets button').forEach(function (b) {
+    var k = b.dataset.f, m = brouillon[k] ? Object.keys(brouillon[k]).length : 0;
+    b.textContent = b.dataset.t + (m ? ' •' + m : '');
+  });
+}
+
+// ── les onglets ──
+function onglets() {
+  var o = S.vider($('onglets'));
+  FICHIERS.forEach(function (f) { o.appendChild(h('button', { 'data-f': f.fichier, 'data-t': f.nom + ' (' + f.n + ')', texte: f.nom, onclick: function () { ouvrir(f.fichier); } })); });
+  o.appendChild(h('button', { 'data-f': '#calcul', 'data-t': '🧮 Calculateur', texte: '🧮 Calculateur', onclick: function () { ouvrir('#calcul'); } }));
+  majEtat();
+}
+function ouvrir(f) {
+  courant = f; choisies = {};
+  document.querySelectorAll('#onglets button').forEach(function (b) { b.className = b.dataset.f === f ? 'choisi' : ''; });
+  $('vueTableau').style.display = f === '#calcul' ? 'none' : '';
+  $('vueCalcul').style.display = f === '#calcul' ? '' : 'none';
+  try { localStorage.setItem('base-onglet', f); } catch (e) {}
+  if (f === '#calcul') return calculateur();
+  S.api('/api/base/' + f).then(function (t) { T = t; nettoyer(); colonnesChoix(); dessiner(); historique(); }).catch(function (e) { S.toast(e.message, true); });
+}
+// une modification déjà enregistrée sort du brouillon ; une fiche changée ailleurs devient un conflit
+function nettoyer() {
+  var f = brouillon[courant]; if (!f) return;
+  var par = {}; T.lignes.forEach(function (l) { par[l.id] = l; });
+  Object.keys(f).forEach(function (id) {
+    Object.keys(f[id]).forEach(function (k) {
+      var l = par[id], m = f[id][k];
+      if (!l) { delete f[id][k]; return; }
+      if (egal(l.v[k], m.apres)) delete f[id][k];
+      else m.conflit = !egal(l.v[k], m.avant);
+    });
+    if (!Object.keys(f[id]).length) delete f[id];
+  });
+  if (!Object.keys(f).length) delete brouillon[courant];
+  garder();
+}
+function colonnesChoix() {
+  var vis = colonnesVisibles(), l = S.vider($('listeColonnes'));
+  T.colonnes.forEach(function (c) {
+    if (c.cle === 'id') return;
+    l.appendChild(h('label', {}, h('input', { type: 'checkbox', coche: vis.indexOf(c.cle) >= 0, onchange: function (ev) {
+      var v = colonnesVisibles().filter(function (k) { return k !== c.cle; });
+      if (ev.target.checked) v = T.colonnes.map(function (x) { return x.cle; }).filter(function (k) { return k === c.cle || v.indexOf(k) >= 0; });
+      try { localStorage.setItem('base-colonnes-' + courant, JSON.stringify(v)); } catch (e) {}
+      dessiner();
+    } }), c.titre + (c.lecture ? ' (lecture)' : '')));
+  });
+}
+function lignesFiltrees() {
+  var q = $('filtre').value.trim().toLowerCase(), seul = $('seulModifs').checked, f = brouillon[courant] || {};
+  var cTri = T.colonnes.find(function (c) { return c.cle === tri.cle; });
+  var r = T.lignes.filter(function (l) {
+    if (seul && !f[l.id]) return false;
+    if (!q) return true;
+    if (String(l.id) === q) return true;
+    return T.colonnes.some(function (c) { var v = valeur(l, c); return v !== undefined && v !== null && texteDe(c, v).toLowerCase().indexOf(q) >= 0; });
+  });
+  if (cTri) r.sort(function (a, b) {
+    var x = valeur(a, cTri), y = valeur(b, cTri);
+    if (cTri.type === 'liste') { x = texteDe(cTri, x); y = texteDe(cTri, y); }
+    if (typeof x === 'number' && typeof y === 'number') return (x - y) * tri.sens;
+    return String(x === undefined ? '' : x).localeCompare(String(y === undefined ? '' : y), 'fr', { numeric: true }) * tri.sens;
+  });
+  return r;
+}
+function dessiner() {
+  var vis = colonnesVisibles(), cols = T.colonnes.filter(function (c) { return c.cle === 'id' || vis.indexOf(c.cle) >= 0; });
+  var lignes = lignesFiltrees(), t = S.vider($('table'));
+  var tete = h('tr', {}, h('th', { texte: '☐', title: 'Cocher', onclick: function () { toutCocher(); } }));
+  cols.forEach(function (c) {
+    tete.appendChild(h('th', { classe: tri.cle === c.cle ? 'tri' + (tri.sens < 0 ? ' desc' : '') : '', texte: c.titre, title: c.cle, onclick: function () {
+      tri = tri.cle === c.cle ? { cle: c.cle, sens: -tri.sens } : { cle: c.cle, sens: 1 }; dessiner();
+    } }));
+  });
+  t.appendChild(h('thead', {}, tete));
+  var corps = h('tbody'), f = brouillon[courant] || {};
+  lignes.slice(0, LIMITE).forEach(function (l) {
+    var tr = h('tr', { classe: choisies[l.id] ? 'choisie' : '', 'data-id': l.id });
+    tr.appendChild(h('td', {}, h('input', { type: 'checkbox', coche: !!choisies[l.id], onchange: function (ev) { if (ev.target.checked) choisies[l.id] = true; else delete choisies[l.id]; tr.className = ev.target.checked ? 'choisie' : ''; majLot(); } })));
+    cols.forEach(function (c) {
+      var m = f[l.id] && f[l.id][c.cle], v = m ? m.apres : l.v[c.cle];
+      var cl = [c.large ? 'large' : '', c.type === 'formule' || c.type === 'note' ? 'mono' : '', c.lecture ? 'lecture' : '', m ? (m.conflit ? 'conflit' : 'modifie') : ''].join(' ');
+      var td = h('td', { classe: cl, 'data-cle': c.cle, texte: texteDe(c, v), title: m ? 'Avant : ' + texteDe(c, m.avant) + (m.conflit ? '\n⚠ La fiche a changé ailleurs depuis : l\'enregistrement sera refusé. Défais ce changement.' : '') : (c.type === 'note' || c.type === 'formule' || c.large ? String(v === undefined ? '' : v) : '') });
+      if (!c.lecture && c.cle !== 'id') td.ondblclick = function () { editer(td, l, c); };
+      tr.appendChild(td);
+    });
+    corps.appendChild(tr);
+  });
+  t.appendChild(corps);
+  $('compte').textContent = lignes.length + ' / ' + T.lignes.length + ' fiches' + (lignes.length > LIMITE ? ' (les ' + LIMITE + ' premières affichées : filtre pour voir les autres)' : '');
+  majEtat(); majLot();
+}
+function changer(l, c, v) {
+  var f = brouillon[courant] = brouillon[courant] || {};
+  var orig = l.v[c.cle];
+  if (egal(v, orig)) { if (f[l.id]) { delete f[l.id][c.cle]; if (!Object.keys(f[l.id]).length) delete f[l.id]; } }
+  else (f[l.id] = f[l.id] || {})[c.cle] = { avant: orig, apres: v };
+  if (!Object.keys(f).length) delete brouillon[courant];
+  garder();
+}
+function champSaisie(c, v) {
+  if (c.type === 'liste') { var s = h('select'); c.options.forEach(function (o) { s.appendChild(h('option', { value: o.v, texte: o.v + ' · ' + o.t })); }); s.value = v; return s; }
+  if (c.type === 'oui') { var s2 = h('select'); s2.appendChild(h('option', { value: 'true', texte: '✓ oui' })); s2.appendChild(h('option', { value: 'false', texte: '· non' })); s2.value = String(!!v); return s2; }
+  if (c.type === 'note' || c.large) return h('textarea', { rows: c.type === 'note' ? 6 : 2, valeur: v === undefined ? '' : v, style: 'min-width:340px' });
+  return h('input', { type: c.type === 'nombre' ? 'number' : 'text', valeur: v === undefined ? '' : v, step: 'any' });
+}
+function lireSaisie(c, el) {
+  if (c.type === 'nombre') { var n = Number(el.value); if (el.value === '' || !isFinite(n)) throw new Error('Un nombre est attendu.'); return n; }
+  if (c.type === 'liste') return Number(el.value);
+  if (c.type === 'oui') return el.value === 'true';
+  if (c.type === 'formule') { try { new Function('a', 'b', 'v', 'item', el.value); } catch (e) { throw new Error('La formule ne se compile pas : ' + e.message); } }
+  return el.value;
+}
+function editer(td, l, c) {
+  if (td.classList.contains('edition')) return;
+  var el = champSaisie(c, valeur(l, c)), fini = false;
+  td.textContent = ''; td.classList.add('edition'); td.appendChild(el); el.focus(); if (el.select) try { el.select(); } catch (e) {}
+  function valider() {
+    if (fini) return; fini = true;
+    try { changer(l, c, lireSaisie(c, el)); } catch (e) { S.toast(e.message, true); }
+    dessiner();
+  }
+  el.onblur = valider;
+  el.onkeydown = function (ev) {
+    if (ev.key === 'Escape') { fini = true; dessiner(); }
+    else if (ev.key === 'Enter' && !(el.tagName === 'TEXTAREA' && !ev.ctrlKey)) { ev.preventDefault(); valider(); }
+  };
+  if (el.tagName === 'SELECT') el.onchange = valider;
+}
+function toutCocher() {
+  var l = lignesFiltrees(), tous = l.every(function (x) { return choisies[x.id]; });
+  l.forEach(function (x) { if (tous) delete choisies[x.id]; else choisies[x.id] = true; });
+  dessiner();
+}
+
+// ── modifier plusieurs fiches ──
+function colsModifiables() { return T.colonnes.filter(function (c) { return !c.lecture && c.cle !== 'id'; }); }
+function majLot() {
+  var n = Object.keys(choisies).length;
+  $('lotCompte').textContent = n + ' fiche(s) cochée(s)';
+  $('btnLot').textContent = '✎ Modifier la sélection' + (n ? ' (' + n + ')' : '');
+}
+function lotChamp() {
+  var c = colsModifiables().find(function (x) { return x.cle === $('lotChamp').value; }), op = S.vider($('lotOp'));
+  [['=', '= remplacer par']].concat(c.type === 'nombre' ? [['x', '× multiplier par'], ['+', '+ ajouter']] : []).forEach(function (o) { op.appendChild(h('option', { value: o[0], texte: o[1] })); });
+  var place = S.vider($('lotValeurPlace')), el = c.type === 'nombre' ? h('input', { type: 'number', step: 'any', valeur: '' }) : champSaisie(c, c.type === 'liste' ? c.options[0].v : c.type === 'oui' ? true : '');
+  el.id = 'lotValeur'; place.appendChild(el);
+  op.onchange = function () { if (op.value === 'x' && el.value === '') el.value = '1.1'; };
+}
+$('btnLot').onclick = function () {
+  if (!Object.keys(choisies).length) { S.toast('Coche d\'abord des fiches (la case au début de chaque ligne).', true); return; }
+  var s = S.vider($('lotChamp'));
+  colsModifiables().forEach(function (c) { s.appendChild(h('option', { value: c.cle, texte: c.titre })); });
+  s.onchange = lotChamp; lotChamp();
+  $('lot').style.display = '';
+};
+$('lotFermer').onclick = function () { $('lot').style.display = 'none'; };
+$('lotAppliquer').onclick = function () {
+  var c = colsModifiables().find(function (x) { return x.cle === $('lotChamp').value; }), op = $('lotOp').value, el = $('lotValeur');
+  var x; try { x = c.type === 'nombre' ? (function () { var n = Number(el.value); if (el.value === '' || !isFinite(n)) throw new Error('Un nombre est attendu.'); return n; })() : lireSaisie(c, el); } catch (e) { S.toast(e.message, true); return; }
+  var cibles = T.lignes.filter(function (l) { return choisies[l.id]; });
+  var entiers = cibles.every(function (l) { return Number.isInteger(valeur(l, c)); });
+  cibles.forEach(function (l) {
+    var v = valeur(l, c), n;
+    if (op === 'x') n = Number(v) * x; else if (op === '+') n = Number(v) + x; else n = x;
+    if (op !== '=' && entiers) n = Math.round(n);
+    if (typeof n === 'number') n = Math.round(n * 1e6) / 1e6;
+    changer(l, c, n);
+  });
+  S.toast(cibles.length + ' fiche(s) changée(s) dans le brouillon.');
+  dessiner();
+};
+$('btnToutCocher').onclick = toutCocher;
+
+// ── enregistrer, défaire, annuler ──
+function changementsDe(f) {
+  var o = []; Object.keys(brouillon[f] || {}).forEach(function (id) { Object.keys(brouillon[f][id]).forEach(function (k) { var m = brouillon[f][id][k]; o.push({ id: Number(id), champ: k, avant: m.avant, apres: m.apres }); }); });
+  return o;
+}
+$('btnEnregistrer').onclick = function () {
+  var fichiers = Object.keys(brouillon).filter(function (f) { return changementsDe(f).length; });
+  if (!fichiers.length) return;
+  var resume = fichiers.map(function (f) { return (FICHIERS.find(function (x) { return x.fichier === f; }) || { nom: f }).nom + ' : ' + changementsDe(f).length; }).join(', ');
+  var motif = prompt('Enregistrer ' + nbModifs() + ' changement(s) (' + resume + ').\nUn mot pour t\'en souvenir (dans l\'historique) :', '');
+  if (motif === null) return;
+  (function suivant(i, total) {
+    if (i >= fichiers.length) { S.toast('Enregistré : ' + total + ' changement(s). Une copie d\'avant est dans Sauvegardes du Studio\\base.'); ouvrir(courant); return; }
+    var f = fichiers[i];
+    S.api('/api/base/ecrire', { fichier: f, changements: changementsDe(f), motif: motif || undefined }).then(function (r) {
+      delete brouillon[f]; garder(); Calcul.recharger(); suivant(i + 1, total + r.journal.length);
+    }).catch(function (e) { S.toast(e.message, true); if (i) ouvrir(courant); });
+  })(0, 0);
+};
+$('btnDefaire').onclick = function () {
+  if (!nbModifs() || !confirm('Défaire tout le brouillon (' + nbModifs() + ' changement(s)) ?')) return;
+  brouillon = {}; garder(); dessiner();
+};
+function historique() {
+  S.api('/api/panneau/historique').then(function (hh) {
+    var el = S.vider($('historique')), lots = (hh.lots || []).filter(function (l) { return l.changements.length && l.changements[0].type === 'base'; }).slice(-10).reverse();
+    if (!lots.length) { el.appendChild(h('div', { classe: 'vide', texte: 'Rien encore.' })); return; }
+    lots.forEach(function (l) {
+      var ul = h('ul', { classe: 'resume' });
+      l.changements.slice(0, 8).forEach(function (c) { ul.appendChild(h('li', { texte: c.titre + ' ' + c.id + ' « ' + c.nom + ' » › ' + c.texteChamp + ' : ' + JSON.stringify(c.avant).slice(0, 60) + ' → ' + JSON.stringify(c.apres).slice(0, 60) })); });
+      if (l.changements.length > 8) ul.appendChild(h('li', { classe: 'discret', texte: '… et ' + (l.changements.length - 8) + ' autre(s)' }));
+      el.appendChild(h('div', { classe: 'bloc' }, h('div', { classe: 'rangee' }, h('b', { texte: 'Lot ' + l.id }), h('span', { classe: 'petit discret', texte: l.date + (l.motif ? ' · ' + l.motif : '') }),
+        l.annule ? h('span', { classe: 'etiq', texte: 'annulé (lot ' + l.annule + ')' }) : h('button', { style: 'margin-left:auto', texte: '↶ Annuler', onclick: function () {
+          if (!confirm('Annuler le lot ' + l.id + ' ? (les valeurs d\'avant reviennent)')) return;
+          S.api('/api/panneau/annuler', { lot: l.id }).then(function () { Calcul.recharger(); S.toast('Lot ' + l.id + ' annulé.'); ouvrir(courant); }).catch(function (e) { S.toast(e.message, true); });
+        } })), ul));
+    });
+  }).catch(function () {});
+}
+
+// ── le calculateur : le vrai moteur du jeu, dans une page cachée ──
+var Calcul = window.Calcul = (function () {
+  var pret = null, D = { heros: [], ennemis: [], skill: [], item: [] };
+  function charger() {
+    if (pret) return pret;
+    pret = new Promise(function (ok, ko) {
+      var f = $('jeu'), debut = Date.now();
+      f.src = '/jeu/index.html?calculateur=' + Date.now();
+      (function attendre() {
+        var W = f.contentWindow;
+        try {
+          // pas isDatabaseLoaded() : l'appeler d'ici relance le traitement des notes de certains plugins
+          if (W && W.$dataSkills && W.$dataActors && W.SceneManager && W.SceneManager._scene && !(W.SceneManager._scene instanceof W.Scene_Boot)) {
+            W.SceneManager.stop();
+            try { W.AudioManager.stopAll(); W.AudioManager.masterVolume = 0; } catch (e) {}
+            W.DataManager.setupNewGame();
+            return ok(W);
+          }
+        } catch (e) {}
+        if (Date.now() - debut > 90000) return ko(new Error('Le jeu ne s\'est pas chargé (90 s). Ouvre « 🎮 Jouer ici » pour voir s\'il démarre.'));
+        setTimeout(attendre, 200);
+      })();
+    });
+    pret.catch(function () { pret = null; });
+    return pret;
+  }
+  function recharger() { pret = null; }
+  function combattant(W, sorte, id, niveau) {
+    if (sorte === 'heros') {
+      var a = new W.Game_Actor(id);
+      W.$gameActors._data[id] = a;
+      var n = Math.max(1, Math.min(a.maxLevel(), niveau || a._level));
+      a._level = n; a._exp[a._classId] = a.expForLevel(n); a.initSkills(); a.refresh(); a.recoverAll();
+      return a;
+    }
+    var e = new W.Game_Enemy(id, 0, 0); e.recoverAll && e.recoverAll(); return e;
+  }
+  // pose le brouillon sur les fiches du jeu le temps du calcul : rend une fonction qui remet tout
+  function poserBrouillon(W, avec) {
+    var remettre = [];
+    if (!avec) return function () {};
+    Object.keys(brouillon).forEach(function (f) {
+      var base = W['$data' + f]; if (!base) return;
+      Object.keys(brouillon[f]).forEach(function (id) {
+        var o = base[Number(id)]; if (!o) return;
+        Object.keys(brouillon[f][id]).forEach(function (k) {
+          var ch = k.split('.'), x = o; for (var i = 0; i < ch.length - 1; i++) x = x[ch[i]];
+          var dernier = ch[ch.length - 1], av = x[dernier];
+          x[dernier] = brouillon[f][id][k].apres; remettre.push(function () { x[dernier] = av; });
+        });
+      });
+    });
+    return function () { remettre.reverse().forEach(function (r) { r(); }); };
+  }
+  function calculer(o) {
+    return charger().then(function (W) {
+      var remettre = poserBrouillon(W, o.brouillon !== false), alea = W.Math.random, R = {};
+      try {
+        function un(niveau, niveauCible) {
+          var sujet = combattant(W, o.lanceurSorte, o.lanceur, niveau), cible = combattant(W, o.cibleSorte, o.cible, niveauCible);
+          W.$gameParty._inBattle = true;
+          W.$gameTroop._enemies = [sujet, cible].filter(function (b) { return b.isEnemy(); });
+          if (sujet.isActor()) W.$gameParty._actors = [sujet.actorId()].concat(cible.isActor() && cible !== sujet ? [cible.actorId()] : []);
+          var act = new W.Game_Action(sujet);
+          if (o.sorte === 'item') act.setItem(o.action); else act.setSkill(o.action);
+          W.BattleManager._subject = sujet; W.BattleManager._action = act; W.BattleManager._targets = [cible];
+          var item = act.item(), r = { sujet: sujet.name(), cible: cible.name(), pv: cible.mhp, pm: cible.mmp, niveau: sujet.isActor() ? sujet.level : null };
+          function avec(x, crit) { W.Math.random = function () { return x; }; return act.makeDamageValue(cible, crit); }
+          r.min = avec(0, false); r.moy = avec(0.5, false); r.max = avec(0.99999, false); r.crit = avec(0.5, true);
+          W.Math.random = alea;
+          r.touche = act.itemHit(cible); r.esquive = act.itemEva(cible); r.critique = item.damage.critical ? act.itemCri(cible) : 0;
+          r.element = act.calcElementRate(cible); r.repeats = act.numRepeats ? act.numRepeats() : 1;
+          r.formule = item.damage.formula; r.typeDegats = item.damage.type; r.cout = { pm: sujet.skillMpCost && o.sorte !== 'item' ? sujet.skillMpCost(item) : 0, pt: sujet.skillTpCost && o.sorte !== 'item' ? sujet.skillTpCost(item) : 0 };
+          var parCoup = Math.abs(r.moy) * Math.max(1, r.repeats);
+          r.coups = r.typeDegats === 1 || r.typeDegats === 5 ? (parCoup > 0 ? Math.ceil(r.pv / parCoup) : Infinity) : null;
+          return r;
+        }
+        R.un = un(o.niveau, o.niveauCible);
+        if (o.lanceurSorte === 'heros') {
+          var max = W.$dataActors[o.lanceur].maxLevel || 99;
+          R.niveaux = [1, 10, 20, 30, 40, 50, 60, 70, 80, 89, 99].filter(function (n) { return n <= max; }).map(function (n) { return un(n, o.cibleSorte === 'heros' ? n : o.niveauCible); });
+        }
+      } catch (e) { W.Math.random = alea; remettre(); throw new Error('Le moteur a refusé : ' + e.message); }
+      W.Math.random = alea; remettre();
+      W.$gameParty._inBattle = false;
+      return R;
+    });
+  }
+  return { charger: charger, calculer: calculer, recharger: recharger, D: D };
+})();
+var dejaCalcul = false;
+function remplir(sel, liste, filtre) {
+  var q = (filtre || '').toLowerCase(), v = sel.value; S.vider(sel);
+  liste.filter(function (x) { return !q || (x.id + ' ' + x.nom).toLowerCase().indexOf(q) >= 0; }).forEach(function (x) { sel.appendChild(h('option', { value: x.id, texte: x.id + ' · ' + x.nom })); });
+  if (v && [].some.call(sel.options, function (o) { return o.value === v; })) sel.value = v;
+}
+function listeDe(f) { return S.api('/api/base/' + f).then(function (t) { return t.lignes.filter(function (l) { return l.v.name; }).map(function (l) { return { id: l.id, nom: l.v.name }; }); }); }
+function calculateur() {
+  if (dejaCalcul) return; dejaCalcul = true;
+  Promise.all([listeDe('Actors'), listeDe('Enemies'), listeDe('Skills'), listeDe('Items')]).then(function (r) {
+    var D = Calcul.D; D.heros = r[0]; D.ennemis = r[1]; D.skill = r[2]; D.item = r[3];
+    function lanceur() { remplir($('cLanceur'), $('cLanceurSorte').value === 'heros' ? D.heros : D.ennemis); }
+    function action() { remplir($('cAction'), D[$('cActionSorte').value], $('cActionFiltre').value); }
+    function cible() { remplir($('cCible'), $('cCibleSorte').value === 'heros' ? D.heros : D.ennemis, $('cCibleFiltre').value); }
+    $('cLanceurSorte').onchange = lanceur; $('cActionSorte').onchange = action; $('cActionFiltre').oninput = action; $('cCibleSorte').onchange = cible; $('cCibleFiltre').oninput = cible;
+    lanceur(); action(); cible();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function nb(x) { return typeof x === 'number' ? (isFinite(x) ? Math.round(x).toLocaleString('fr-FR') : '∞') : '—'; }
+function pc(x) { return Math.round(x * 100) + ' %'; }
+$('cCalculer').onclick = function () {
+  var o = { lanceurSorte: $('cLanceurSorte').value, lanceur: Number($('cLanceur').value), niveau: Number($('cNiveau').value), sorte: $('cActionSorte').value, action: Number($('cAction').value),
+    cibleSorte: $('cCibleSorte').value, cible: Number($('cCible').value), niveauCible: Number($('cNiveauCible').value), brouillon: $('cBrouillon').checked };
+  $('cEtat').textContent = 'Calcul…';
+  Calcul.calculer(o).then(function (R) {
+    $('cEtat').textContent = '';
+    var u = R.un, el = S.vider($('cResultat')), soin = u.typeDegats >= 3 && u.typeDegats <= 4;
+    var DEG = ['aucun', 'dégâts PV', 'dégâts PM', 'soin PV', 'soin PM', 'absorbe PV', 'absorbe PM'];
+    el.appendChild(h('div', { classe: 'bloc' },
+      h('div', { classe: 'rangee' }, h('b', { texte: u.sujet + (u.niveau ? ' (niv. ' + u.niveau + ')' : '') + ' → ' + u.cible }), h('span', { classe: 'etiq', texte: DEG[u.typeDegats] || '?' }), h('code', { texte: u.formule || '(pas de formule)' })),
+      h('div', { classe: 'calc', style: 'margin-top:8px' },
+        h('div', {}, h('div', { classe: 'petit discret', texte: soin ? 'Soin moyen' : 'Dégâts moyens' }), h('div', { classe: 'grand', texte: nb(Math.abs(u.moy)) }), h('div', { classe: 'petit', texte: 'de ' + nb(Math.abs(u.min)) + ' à ' + nb(Math.abs(u.max)) + (u.repeats > 1 ? ' · × ' + u.repeats + ' coups' : '') })),
+        h('div', {}, h('div', { classe: 'petit discret', texte: 'Critique' }), h('div', { classe: 'grand', texte: u.critique ? nb(Math.abs(u.crit)) : '—' }), h('div', { classe: 'petit', texte: u.critique ? pc(u.critique) + ' de chances' : 'cette technique ne fait pas de critique' })),
+        h('div', {}, h('div', { classe: 'petit discret', texte: 'Touche' }), h('div', { classe: 'grand', texte: pc(u.touche * (1 - u.esquive)) }), h('div', { classe: 'petit', texte: 'réussite ' + pc(u.touche) + ' · esquive ' + pc(u.esquive) })),
+        h('div', {}, h('div', { classe: 'petit discret', texte: 'Élément' }), h('div', { classe: 'grand' + (u.element > 1 ? ' rouge' : ''), texte: '× ' + (Math.round(u.element * 100) / 100) }), h('div', { classe: 'petit', texte: u.element > 1 ? 'faiblesse' : u.element < 1 ? 'résistance' : 'neutre' })),
+        u.coups !== null ? h('div', {}, h('div', { classe: 'petit discret', texte: 'Pour le mettre à terre' }), h('div', { classe: 'grand', texte: nb(u.coups) + ' fois' }), h('div', { classe: 'petit', texte: nb(u.pv) + ' PV · sans critique ni esquive' })) : null,
+        h('div', {}, h('div', { classe: 'petit discret', texte: 'Coût' }), h('div', { classe: 'grand', texte: (u.cout.pm ? u.cout.pm + ' PM ' : '') + (u.cout.pt ? u.cout.pt + ' PT' : '') || '—' })))));
+    if (R.niveaux) {
+      var tb = h('table', { classe: 'tableau' }, h('tr', {}, h('th', { texte: 'Niveau' }), h('th', { texte: soin ? 'Soin moyen' : 'Dégâts moyens' }), h('th', { texte: 'Min – max' }), h('th', { texte: 'Pour le mettre à terre' })));
+      R.niveaux.forEach(function (x) { tb.appendChild(h('tr', {}, h('td', { texte: x.niveau }), h('td', { texte: nb(Math.abs(x.moy)) }), h('td', { texte: nb(Math.abs(x.min)) + ' – ' + nb(Math.abs(x.max)) }), h('td', { texte: x.coups === null ? '—' : nb(x.coups) + ' fois' }))); });
+      el.appendChild(h('div', { classe: 'bloc' }, h('b', { texte: 'À chaque niveau de ' + u.sujet }), tb));
+    }
+    el.appendChild(h('p', { classe: 'petit discret', texte: 'Calculé par le moteur du jeu (la formule, les éléments, les plugins qui changent les dégâts : affinités, rangs, triangle des arts…), hors combat réel : ce qui ne joue qu\'en combat (postures, auras, états du moment, verbes) n\'y est pas. Une note changée dans le brouillon n\'est pas relue (RPG Maker les lit au chargement) : enregistre, puis recalcule.' }));
+  }).catch(function (e) { $('cEtat').textContent = ''; S.toast(e.message, true); });
+};
+
+// ── démarrage ──
+$('filtre').oninput = function () { clearTimeout(dessiner._t); dessiner._t = setTimeout(dessiner, 150); };
+$('seulModifs').onchange = dessiner;
+$('btnColonnes').onclick = function () { var b = $('choixColonnes'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+$('btnDemander').onclick = function () {
+  var ids = Object.keys(choisies);
+  S.demander({ fiche: 'La base en tableaux', details: courant && courant !== '#calcul' ? 'Fichier : data/' + courant + '.json' + (ids.length ? '\nFiches cochées : ' + ids.join(', ') : '') : 'Calculateur' }, 'Une demande sur la base de données (une compétence, un équilibrage, un calcul…).');
+};
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; if (T) majEtat(); });
+window.addEventListener('beforeunload', function () { garder(); });
+S.api('/api/base').then(function (f) {
+  FICHIERS = f; onglets();
+  var o = 'Skills'; try { o = localStorage.getItem('base-onglet') || 'Skills'; } catch (e) {}
+  ouvrir(o === '#calcul' || FICHIERS.some(function (x) { return x.fichier === o; }) ? o : 'Skills');
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

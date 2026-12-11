@@ -22,7 +22,9 @@ if (typeof PluginManager !== 'undefined') {
     console.warn('version_web.js est un outil de terminal, pas un plugin. Il ne fait rien en jeu.');
 } else {
 var fs = require('fs'), path = require('path'), cp = require('child_process');
-var RACINE = path.join(__dirname, '..');
+var RACINE = process.env.VERSION_RACINE ? path.resolve(process.env.VERSION_RACINE) : path.join(__dirname, '..');
+// VERSION_PC=1 (tools/version_pc.js) : ni la limite de GitHub Pages, ni les .m4a de Safari
+var POUR_PC = !!process.env.VERSION_PC;
 var SORTIE = path.resolve(RACINE, process.argv[2] || 'dist/web');
 var MAX_SITE = 1024 * 1048576, MAX_FICHIER = 100 * 1048576;     // GitHub Pages : 1 Go ; git : 100 Mo par fichier
 
@@ -201,7 +203,7 @@ refs.forEach(function (r) {
     });
 });
 var ffmpeg = null;
-try { cp.execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); ffmpeg = 'ffmpeg'; } catch (e) { ffmpeg = null; }
+try { if (!POUR_PC) { cp.execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); ffmpeg = 'ffmpeg'; } } catch (e) { ffmpeg = null; }
 var convertis = [], sansM4a = [];
 AUDIO.forEach(function (d) {
     var dossier = path.join(SORTIE, 'audio', d);
@@ -209,6 +211,7 @@ AUDIO.forEach(function (d) {
     fs.readdirSync(dossier).filter(function (n) { return /\.ogg$/i.test(n); }).forEach(function (n) {
         var m4a = path.join(dossier, sansExt(n) + '.m4a');
         if (fs.existsSync(m4a)) { return; }
+        if (POUR_PC) { return; }
         if (!ffmpeg) { sansM4a.push('audio/' + d + '/' + n); return; }
         try {
             cp.execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', path.join(dossier, n), '-vn', '-c:a', 'aac', '-b:a', '128k', m4a], { stdio: 'ignore' });
@@ -251,8 +254,8 @@ if (convertis.length) { console.log('  .m4a créés pour Safari / iPhone : ' + c
 var erreurs = 0;
 if (sansM4a.length) { console.log('  ⚠ sans .m4a (ffmpeg absent ?) : ' + sansM4a.length + ' — ' + sansM4a.slice(0, 5).join(' · ')); }
 if (manquants.length) { erreurs++; console.log('  ✗ introuvables : ' + manquants.length + '\n    ' + manquants.slice(0, 20).join('\n    ')); }
-if (gros.length) { erreurs++; console.log('  ✗ plus de 100 Mo (git les refuse) : ' + gros.join(' · ')); }
-if (taille > MAX_SITE) { erreurs++; console.log('  ✗ plus de 1 Go : GitHub Pages refusera le site'); }
+if (gros.length && !POUR_PC) { erreurs++; console.log('  ✗ plus de 100 Mo (git les refuse) : ' + gros.join(' · ')); }
+if (taille > MAX_SITE && !POUR_PC) { erreurs++; console.log('  ✗ plus de 1 Go : GitHub Pages refusera le site'); }
 console.log(erreurs ? '❌ version web incomplète' : '✅ version web prête');
 process.exit(erreurs ? 1 : 0);
 }

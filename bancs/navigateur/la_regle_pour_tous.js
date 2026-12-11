@@ -136,10 +136,15 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
           p && p.maitrise === 0 && p.effet === 0, p ? p.maitrise + ' maîtrise, ' + p.effet + ' effet sur ' + p.n : 'aucune Parole trouvée');
     });
 
-    console.log('\n3) Contre-épreuve : l\'Attaque la garde');
+    console.log('\n3) Contre-épreuve : l\'Attaque garde la Voie par défaut (Vesper n\'en a plus)');
     [1, 2, 3, 4].forEach(function (aid) {
         var h = r.heros[aid], a = h.surAttaque;
-        if (aid === 2) {
+        if (aid === 1) {
+            // JOKO, 2026-12-09 : <VoieDefaut: sang> retiré de sa fiche — voulu (« Oui »). Sans Voie par défaut, son Attaque
+            // n'en prend aucune ; ses techniques à <Voie: sang> écrite gardent la leur (5, plus bas)
+            v(h.nom + ' — sans Voie par défaut (voulu), l\'Attaque ne prend aucune Voie', a.maitrise === 0 && a.effet === 0,
+              a.maitrise + ' maîtrise, ' + a.effet + ' effet sur ' + a.n);
+        } else if (aid === 2) {
             var part = a.effet / a.n;
             v(h.nom + ' — l\'Attaque sort l\'Éclat Noir environ une fois sur quatre', a.maitrise === a.n && part > 0.15 && part < 0.35,
               a.effet + ' sur ' + a.n + ' (' + Math.round(part * 100) + ' %)');

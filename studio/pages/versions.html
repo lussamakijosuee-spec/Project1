@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les versions — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .groupe-titre { font-size: 12px; font-weight: 600; color: var(--accent); margin: 10px 0 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .fichier { display: flex; gap: 6px; align-items: baseline; padding: 4px 6px; border-bottom: 1px solid var(--bord); cursor: pointer; }
+  .fichier:hover, .fichier.choisi { background: var(--panneau); }
+  .fichier .lib { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+  .fichier .chemin { display: block; font-family: Consolas, monospace; font-size: 11px; color: var(--discret); overflow: hidden; text-overflow: ellipsis; }
+  .fichier button { padding: 1px 7px; font-size: 12px; }
+  .sorte { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--bord); white-space: nowrap; }
+  .sorte.ajouté, .sorte.nouveau { color: #2e9d4f; border-color: #2e9d4f; }
+  .sorte.retiré { color: var(--alerte); border-color: var(--alerte); }
+  .sorte.conflit { background: var(--alerte); color: #fff; }
+  .version { padding: 7px 8px; border-bottom: 1px solid var(--bord); cursor: pointer; }
+  .version:hover, .version.choisi { background: var(--panneau); }
+  .version .msg { font-size: 13.5px; }
+  .version .meta { font-size: 11.5px; color: var(--discret); }
+  .pas-envoyee { color: #d9a400; font-size: 11px; }
+  .liste { max-height: 60vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: 8px; }
+  .fiche { border-left: 3px solid var(--bord); padding: 4px 10px; margin: 6px 0; }
+  .fiche.ajoutée { border-left-color: #2e9d4f; } .fiche.vidée { border-left-color: var(--alerte); }
+  .fiche .champ { font-size: 13px; padding: 1px 0; }
+  .fiche .champ code { font-size: 12px; }
+  .avant { color: var(--alerte); text-decoration: line-through; } .apres { color: #2e9d4f; }
+  pre.diff { font-family: Consolas, monospace; font-size: 12px; max-height: 70vh; overflow: auto; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; margin: 0; }
+  pre.diff .p { color: #2e9d4f; } pre.diff .m { color: var(--alerte); } pre.diff .h { color: var(--accent); }
+  .github { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea#message { width: 100%; box-sizing: border-box; }
+  .note-lignes div { font-family: Consolas, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🕓 Les versions</h1>
+  <span class="discret petit" id="branche"></span>
+  <span class="pastille" id="pastille">—</span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Chaque <b>version</b> est une photo de tout le projet, gardée pour toujours (dans git, et sur GitHub quand tu l'envoies). Enregistre une version avant et après un gros changement : tu pourras toujours revenir en arrière. <b>Rien ne se perd</b> : revenir en arrière fait une version de plus, et un fichier qu'on annule part d'abord en copie dans <code>Documents\RPG Maker\Sauvegardes du Studio\versions</code>.</p>
+
+  <div class="bloc github" id="github"></div>
+
+  <div class="deux" style="margin-top:12px">
+    <div>
+      <div class="bloc">
+        <h2 style="margin:0 0 4px">✎ Pas encore enregistré</h2>
+        <div class="petit discret" id="resume"></div>
+        <div id="changements"></div>
+        <div style="margin-top:10px">
+          <textarea id="message" rows="2" placeholder="Ce que tu as fait (par exemple : « Nouveau boss : la Gelée-Reine »)"></textarea>
+          <div class="rangee" style="margin-top:6px"><button id="btnEnregistrer" class="principal">💾 Enregistrer une version</button>
+            <span class="petit discret">Enregistre d'abord ton projet dans RPG Maker (Ctrl+S).</span></div>
+        </div>
+      </div>
+      <div class="bloc" style="margin-top:12px">
+        <h2 style="margin:0 0 4px">🕓 L'historique</h2>
+        <div class="liste" id="historique"></div>
+        <div class="rangee" style="margin-top:6px"><button id="btnPlus" style="display:none">Plus ancien…</button></div>
+      </div>
+    </div>
+    <div class="bloc" id="detail"><div class="vide">Choisis un changement ou une version pour voir ce qu'il change.</div></div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h;
+var E = null, versions = [], saut = 0, choix = null, editeurOuvert = false;
+var GROUPES = { jeu: '🎮 Le jeu', outils: '🛠 Les outils', docs: '📄 Les documents', autre: 'Autre' };
+
+function date(ms) { return new Date(ms).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }); }
+function occupe(b, f) {
+    var boutons = document.querySelectorAll('button'); boutons.forEach(function (x) { x.disabled = true; });
+    document.body.style.cursor = 'progress';
+    return f().finally(function () { boutons.forEach(function (x) { x.disabled = false; }); document.body.style.cursor = ''; });
+}
+function erreur(e) { S.toast(e.message, true); }
+
+function charger() {
+    return S.api('/api/versions').then(function (e) {
+        E = e;
+        if (!e.depot) { S.vider($('changements')).appendChild(h('div', { classe: 'vide', texte: 'Ce projet n\'est pas un dépôt git : il n\'a pas de versions.' })); return; }
+        $('branche').textContent = 'branche ' + e.branche + (e.tete ? ' · ' + e.tete : '');
+        dessinerGithub(); dessinerChangements();
+    });
+}
+function dessinerGithub(info) {
+    var g = E.github, el = S.vider($('github'));
+    var dit = !g.amont ? 'Cette branche n\'est pas encore sur GitHub.'
+        : (!g.enAvance && !g.enRetard ? '☁ À jour avec GitHub' : '')
+          + (g.enAvance ? '⬆ ' + g.enAvance + ' version(s) à envoyer sur GitHub' : '')
+          + (g.enAvance && g.enRetard ? ' · ' : '') + (g.enRetard ? '⬇ ' + g.enRetard + ' version(s) à récupérer de GitHub' : '');
+    el.appendChild(h('span', { texte: dit }));
+    if (E.erreurGithub || info) el.appendChild(h('span', { classe: 'petit ' + (E.erreurGithub ? 'etiq alerte' : 'discret'), texte: E.erreurGithub || info }));
+    if (E.enCours) el.appendChild(h('span', { classe: 'etiq alerte', texte: 'Une ' + E.enCours + ' git est en cours (faite ailleurs) : termine-la avant tout.' }));
+    el.appendChild(h('span', { style: 'margin-left:auto' }));
+    el.appendChild(h('button', { texte: '⟳ Vérifier GitHub', title: 'Demande à GitHub s\'il a des versions que ce PC n\'a pas', onclick: function () {
+        occupe(this, function () { return S.api('/api/versions/verifier', {}).then(function (e) { E = e; dessinerGithub(e.verifie ? 'vérifié à l\'instant' : ''); }).catch(erreur); });
+    } }));
+    el.appendChild(h('button', { texte: '⬇ Récupérer', title: 'Prend les versions de GitHub (celles que Claude a poussées, par exemple)', onclick: function () {
+        occupe(this, function () { return S.api('/api/versions/recuperer', {}).then(function (r) { S.toast(r.recupere ? r.recupere + ' version(s) récupérée(s)' + (r.fusion ? ', mêlées aux tiennes.' : '.') : 'Rien de neuf sur GitHub.'); return tout(); }).catch(erreur); });
+    } }));
+    el.appendChild(h('button', { classe: 'principal', texte: '⬆ Envoyer sur GitHub', onclick: function () {
+        occupe(this, function () { return S.api('/api/versions/envoyer', {}).then(function () { S.toast('Envoyé sur GitHub.'); return tout(); }).catch(erreur); });
+    } }));
+}
+function dessinerChangements() {
+    var el = S.vider($('changements')), c = E.changements;
+    $('resume').textContent = c.length ? c.length + ' fichier(s) changé(s) depuis la dernière version.' : 'Rien n\'a changé depuis la dernière version.';
+    var parG = {};
+    c.forEach(function (f) { (parG[f.groupe] = parG[f.groupe] || []).push(f); });
+    Object.keys(GROUPES).forEach(function (g) {
+        if (!parG[g]) return;
+        el.appendChild(h('div', { classe: 'groupe-titre', texte: GROUPES[g] + ' · ' + parG[g].length }));
+        parG[g].slice(0, 300).forEach(function (f) {
+            el.appendChild(ligneFichier(f, function () { montrerDiff(f.chemin, 'HEAD', 'travail', null); }, [
+                h('button', { texte: '↺', title: 'Annuler ce changement : le fichier redevient comme dans la dernière version (sa copie est gardée)', onclick: function (ev) {
+                    ev.stopPropagation();
+                    if (!confirm('Annuler le changement de « ' + f.libelle + ' » ?\nIl redevient comme dans la dernière version. Une copie de maintenant est gardée dans les Sauvegardes du Studio.')) return;
+                    occupe(this, function () { return S.api('/api/versions/annuler', { chemin: f.chemin }).then(function (r) { E = r.etat; S.toast('Annulé. Copie : ' + (r.copie || '—')); dessinerChangements(); }).catch(erreur); });
+                } })
+            ]));
+        });
+        if (parG[g].length > 300) el.appendChild(h('div', { classe: 'petit discret', texte: '… et ' + (parG[g].length - 300) + ' de plus.' }));
+    });
+}
+function ligneFichier(f, clic, boutons) {
+    var sorte = f.sorte === 'en conflit' ? 'conflit' : f.sorte;
+    var l = h('div', { classe: 'fichier', onclick: function () { document.querySelectorAll('.fichier.choisi').forEach(function (x) { x.classList.remove('choisi'); }); l.classList.add('choisi'); clic(); } },
+        h('span', { classe: 'sorte ' + sorte, texte: f.sorte }),
+        h('span', { classe: 'lib', title: f.chemin }, f.libelle, f.libelle !== f.chemin ? h('span', { classe: 'chemin', texte: (f.ancien ? f.ancien + ' → ' : '') + f.chemin }) : null),
+        boutons);
+    l.dataset.chemin = f.chemin;
+    return l;
+}
+
+function chargerHistorique(plus) {
+    if (!plus) { saut = 0; versions = []; }
+    return S.api('/api/versions/historique?n=40&saut=' + saut).then(function (r) {
+        versions = versions.concat(r.versions); saut += r.versions.length;
+        $('btnPlus').style.display = r.plus ? '' : 'none';
+        var el = S.vider($('historique'));
+        if (!versions.length) el.appendChild(h('div', { classe: 'vide', texte: 'Aucune version encore.' }));
+        versions.forEach(function (v) {
+            var gs = Object.keys(v.groupes).map(function (g) { return v.groupes[g] + ' ' + (GROUPES[g] || g).replace(/^\S+ /, '').toLowerCase(); }).join(' · ');
+            var l = h('div', { classe: 'version' + (choix === v.sha ? ' choisi' : ''), onclick: function () { choix = v.sha; document.querySelectorAll('.version.choisi').forEach(function (x) { x.classList.remove('choisi'); }); l.classList.add('choisi'); montrerVersion(v.sha); } },
+                h('div', { classe: 'msg', texte: v.message }),
+                h('div', { classe: 'meta' }, date(v.date) + ' · ' + v.auteur + ' · ' + v.court + (gs ? ' · ' + gs : ''), v.envoyee ? null : h('span', { classe: 'pas-envoyee', texte: ' · ⬆ pas encore sur GitHub' })));
+            l.dataset.sha = v.sha;
+            el.appendChild(l);
+        });
+    });
+}
+
+function montrerVersion(sha) {
+    var el = S.vider($('detail'));
+    el.appendChild(h('div', { classe: 'discret', texte: 'Lecture…' }));
+    S.api('/api/versions/version?sha=' + sha).then(function (v) {
+        S.vider(el);
+        el.appendChild(h('h2', { style: 'margin:0', texte: v.message.split('\n')[0] }));
+        if (v.message.indexOf('\n') > 0) el.appendChild(h('div', { classe: 'petit discret', style: 'white-space:pre-wrap', texte: v.message.split('\n').slice(1).join('\n').trim() }));
+        el.appendChild(h('div', { classe: 'petit discret', texte: date(v.date) + ' · ' + v.auteur + ' · version ' + v.court + ' · ' + v.fichiers.length + ' fichier(s)' }));
+        el.appendChild(h('div', { classe: 'rangee', style: 'margin:8px 0' },
+            h('button', { texte: '↶ Défaire cette version', title: 'Une nouvelle version qui fait l\'inverse de celle-ci ; les versions d\'après restent', onclick: function () {
+                if (!confirm('Défaire « ' + v.message.split('\n')[0] + ' » ?\nUne nouvelle version fera l\'inverse de ce qu\'elle a changé. Les versions d\'après restent.')) return;
+                occupe(this, function () { return S.api('/api/versions/defaire', { sha: v.sha }).then(function (r) { S.toast(r.rien ? 'Rien à défaire : c\'est déjà comme avant.' : 'Défaite : « ' + r.version.message + ' ».'); return tout(); }).catch(erreur); });
+            } }),
+            h('button', { texte: '⏪ Revenir à cette version', title: 'Tout le projet redevient comme à ce moment-là, en une version de plus', onclick: function () {
+                if (!confirm('Ramener TOUT le projet à la version ' + v.court + ' (' + date(v.date) + ') ?\nC\'est une version de plus : les versions d\'après restent dans l\'historique, tu pourras y revenir.')) return;
+                occupe(this, function () { return S.api('/api/versions/revenir', { sha: v.sha }).then(function (r) { S.toast(r.rien ? 'Le projet est déjà comme ça.' : 'Revenu à ' + r.revenu + (r.partis ? ' (' + r.partis + ' fichier(s) venus après, gardés en copie)' : '') + '.'); return tout(); }).catch(erreur); });
+            } })));
+        var liste = h('div', { classe: 'liste', style: 'max-height:30vh' });
+        v.fichiers.forEach(function (f) {
+            liste.appendChild(ligneFichier(f, function () { montrerDiff(f.chemin, v.parent, v.sha, v); }, [
+                f.sorte !== 'retiré' ? h('button', { texte: '⤺', title: 'Remettre ce fichier tel qu\'il était dans cette version (sans enregistrer : tu le verras dans « Pas encore enregistré »)', onclick: function (ev) {
+                    ev.stopPropagation();
+                    if (!confirm('Remettre « ' + f.libelle + ' » tel qu\'il était dans la version ' + v.court + ' ?\nSa forme d\'aujourd\'hui est gardée en copie.')) return;
+                    occupe(this, function () { return S.api('/api/versions/remettre', { chemin: f.chemin, sha: v.sha }).then(function (r) { E = r.etat; dessinerChangements(); S.toast('Remis. À enregistrer quand tu es content.'); }).catch(erreur); });
+                } }) : null
+            ]));
+        });
+        el.appendChild(liste);
+        el.appendChild(h('div', { id: 'diffVersion', style: 'margin-top:10px' }));
+    }).catch(erreur);
+}
+
+function montrerDiff(chemin, de, a, v) {
+    var cible = v ? $('diffVersion') : S.vider($('detail'));
+    if (!cible) return;
+    S.vider(cible).appendChild(h('div', { classe: 'discret', texte: 'Lecture…' }));
+    S.api('/api/versions/difference?chemin=' + encodeURIComponent(chemin) + '&de=' + de + '&a=' + a).then(function (d) {
+        S.vider(cible);
+        cible.appendChild(h('h3', { style: 'margin:0 0 2px', texte: d.libelle }));
+        cible.appendChild(h('div', { classe: 'petit discret', texte: d.chemin + ' · ' + (a === 'travail' ? 'depuis la dernière version' : 'dans cette version') }));
+        if (!d.existeAvant) cible.appendChild(h('div', { classe: 'petit', texte: '✚ Un fichier nouveau.' }));
+        if (!d.existeApres) cible.appendChild(h('div', { classe: 'petit', texte: '✖ Le fichier est retiré.' }));
+        if (d.binaire) { cible.appendChild(h('p', { classe: 'petit', texte: 'Une image, un son ou un autre fichier : ' + (d.tailleAvant !== null ? Math.round(d.tailleAvant / 1024) + ' Ko' : '—') + ' → ' + (d.tailleApres !== null ? Math.round(d.tailleApres / 1024) + ' Ko' : '—') + '.' })); return; }
+        if (d.data) {
+            if (!d.data.fiches.length) cible.appendChild(h('div', { classe: 'vide', texte: d.data.tout ? 'Le fichier entier est ' + d.data.tout + '.' : 'Aucune fiche ne change (la mise en forme seulement).' }));
+            cible.appendChild(h('div', { classe: 'petit discret', texte: d.data.fiches.length + ' fiche(s)' + (d.data.tronque ? ' (les premières)' : '') }));
+            d.data.fiches.forEach(function (f) {
+                var b = h('div', { classe: 'fiche ' + f.sorte }, h('b', { texte: f.etiquette }), f.nom ? ' « ' + f.nom + ' »' : '', h('span', { classe: 'petit discret', texte: ' · ' + f.sorte }));
+                f.champs.forEach(function (c) {
+                    if (c.lignes) {
+                        b.appendChild(h('div', { classe: 'champ note-lignes' }, h('span', { texte: c.champ + ' :' }),
+                            c.lignes.moins.map(function (l) { return h('div', { classe: 'avant', texte: '− ' + l }); }),
+                            c.lignes.plus.map(function (l) { return h('div', { classe: 'apres', texte: '+ ' + l }); })));
+                    } else b.appendChild(h('div', { classe: 'champ' }, c.champ + ' : ', h('code', { classe: 'avant', texte: c.avant }), ' → ', h('code', { classe: 'apres', texte: c.apres })));
+                });
+                cible.appendChild(b);
+            });
+            return;
+        }
+        var pre = h('pre', { classe: 'diff' });
+        (d.texte || '').split('\n').forEach(function (l) {
+            pre.appendChild(h('div', { classe: /^\+(?!\+\+)/.test(l) ? 'p' : /^-(?!--)/.test(l) ? 'm' : /^@@/.test(l) ? 'h' : '', texte: l || ' ' }));
+        });
+        cible.appendChild(pre);
+        if (d.tronque) cible.appendChild(h('div', { classe: 'petit discret', texte: '… la suite est coupée (trop longue).' }));
+    }).catch(erreur);
+}
+
+function tout() { return Promise.all([charger(), chargerHistorique()]); }
+$('btnPlus').onclick = function () { chargerHistorique(true).catch(erreur); };
+$('btnEnregistrer').onclick = function () {
+    if (!E || !E.changements.length) { S.toast('Rien à enregistrer : rien n\'a changé.', true); return; }
+    if (editeurOuvert && !confirm('RPG Maker est ouvert : ce qui n\'y est pas enregistré (Ctrl+S) ne sera pas dans la version. Continuer ?')) return;
+    var m = $('message').value.trim();
+    occupe(this, function () { return S.api('/api/versions/enregistrer', { message: m }).then(function (r) { $('message').value = ''; S.toast('Version ' + r.version.court + ' enregistrée.'); return tout(); }).catch(erreur); });
+};
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Les versions', mesure: E && E.changements ? E.changements.length + ' changement(s) pas enregistrés' : '' }, 'Une demande sur les versions du projet.'); };
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
+window.addEventListener('focus', function () { charger().catch(function () {}); });
+tout().catch(erreur);
+</script>
+</body>
+</html>

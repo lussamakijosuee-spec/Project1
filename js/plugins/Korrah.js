@@ -2,7 +2,7 @@
 // Korrah.js
 //=============================================================================
 /*:
- * @plugindesc v1.4 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé ; sa tête (la jauge de concentration, elle tient, le coup d'avance, le bras de fer avec Vesper). Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
+ * @plugindesc v1.6 ■ Korrah, tout au même endroit : seiryu, son cinquième combattant (ordres, postures, lien ; il grandit avec elle, il pèse ses choix et anticipe, ce qu’il encaisse se voit), sa place derrière elle, le froid confié (Rends-le, Le Froid Rendu, Change), ses capacités, sa ligne et sa liste, le Monde Gelé ; sa tête (la jauge de concentration, elle tient, le coup d'avance, le bras de fer avec Vesper). Réunit SeiryuLeFamilier, AvatarDeKorrah, LeFroidConfie et LeMondeGele (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ SeiryuLeFamilier ════
@@ -99,6 +99,49 @@
  * @default 6, 21
  * @desc Numéros des types de compétence, séparés par des virgules.
  * 6 = hiver · 21 = avatar (ses ordres : sans lui, personne pour obéir).
+ *
+ * @param === IL GRANDIT (v1.5) ===
+ * @default
+ *
+ * @param partKorrah
+ * @text Sa part de Korrah (%)
+ * @type number
+ * @min 0
+ * @max 200
+ * @default 75
+ * @desc Chaque statistique de seiryu vaut au moins ce % de celle de Korrah (sa base et son équipement). 0 = sa classe seule, comme avant.
+ *
+ * @param === IL PENSE (v1.6) ===
+ * @default
+ *
+ * @param ilPense
+ * @text Il pèse ses choix
+ * @type boolean
+ * @default true
+ * @desc Chaque technique sur chaque cible, avec les vrais chiffres, et ce qui arrive ce tour (élan, ⚡ Charge, cible d'un Marqué). Non : la liste de la v1.5.
+ *
+ * @param focusOrdre
+ * @text « Vise ça » : la cible gardée (×)
+ * @default 1.5
+ * @desc Après « Vise ça », cette cible compte ce multiple dans ses choix, jusqu'à ce qu'elle tombe ou que le combat finisse.
+ *
+ * @param ordreVise
+ * @text L'ordre « Vise ça »
+ * @type skill
+ * @default 1255
+ * @desc Son meilleur coup à une cible, sur celle de Korrah (plus toujours Poings Enchaînés).
+ *
+ * @param ordreSoigne
+ * @text L'ordre « Soigne-le »
+ * @type skill
+ * @default 1264
+ * @desc Le soin qui sert sur cet allié (ni trop, ni trop peu) ; le souffle long si trois sont blessés.
+ *
+ * @param encaisseDansLaLigne
+ * @text Ce qu'il encaisse, dans la ligne de Korrah
+ * @type boolean
+ * @default true
+ * @desc « 🛡 1 240 » : les dégâts qu'il a pris pour l'équipe ce combat (tous les coups qui l'ont touché).
  *
  * @param ════ AvatarDeKorrah ════
  * @text ════ AvatarDeKorrah ════
@@ -653,6 +696,45 @@
  * et 85 — les paliers qu'AvatarSpirituel avait fixés. Comme son niveau suit
  * celui de Korrah, il grandit avec elle.
  *
+ * v1.5 (2026-12-10 ; JOKO, à « il est inutile honnêtement ? » et aux pistes
+ * S1-S3 : « Oui a tout même la classe », puis « Les deux ») :
+ *   · SA CLASSE — le 2026-11-27 (« IUUH »), JOKO lui a donné cinq Paroles
+ *     (Guérir, Souffle du Nord, Vague Grand, Flux de Mana, Bénédiction
+ *     Stellaire) à la place de ses techniques d'Avatar : depuis, chaque ordre
+ *     de Korrah répondait « Ne sait pas encore » et son IA ne trouvait rien
+ *     (MV jouait pour lui). Les deux : ses Paroles au niveau 1, ses techniques
+ *     d'Avatar rendues (1, 25, 50, 85). Une partie déjà commencée les apprend
+ *     en entrant au combat. Son IA se sert des Paroles : Guérir après Ce Que
+ *     Le Dragon Rend, Vague Grand et Souffle du Nord en tête de ses coups
+ *     (la zone d'abord contre trois ennemis ou plus), la Bénédiction Stellaire
+ *     si personne ne la porte, le Flux de Mana à qui a moins de la moitié de
+ *     ses PM — sauf en « Assaut ».
+ *   · IL GRANDIT AVEC ELLE — chaque statistique vaut au moins `partKorrah`
+ *     (75 %) de celle de Korrah (base + équipement) : un plancher, sa classe
+ *     n'est pas touchée. Au niveau 1, 571 PV → 5 520.
+ *   · SA GARDE SE VOIT — « 🛡 1 240 » dans la ligne de Korrah : les dégâts
+ *     qu'il a pris ce combat (`encaisseDansLaLigne`).
+ *
+ * v1.6 — IL PENSE (JOKO, 2026-12-10 : « Même les ordres donnés. Il faut
+ * mettre beaucoup plus stratégique et intelligence » ; « I1, I2, I3 ») :
+ *   · IL PÈSE — dès « Dressé », chaque technique qu'il peut payer sur chaque
+ *     cible, en vrais chiffres : le soin qui sert (pas le surplus ; l'urgent
+ *     ×3, Korrah ×1,4 : elle tombe, il tombe), les dégâts de la formule
+ *     (élément, défense), achever, l'ennemi qui fait le plus mal (sa mémoire),
+ *     garder de quoi payer un soin d'urgence. « Assaut » : ses coups seuls ;
+ *     « Devant moi » : jamais un coup.
+ *   · IL ANTICIPE — l'élan d'un ennemi, la ⚡ Charge d'un boss, la cible qu'un
+ *     Marqué montre : il soigne avant le coup qui ferait tomber, met la garde
+ *     de groupe, se met devant ; il vise une faiblesse qui briserait un
+ *     bouclier, ou casse un élan.
+ *   · LES ORDRES — « Vise ça » : son meilleur coup à une cible sur celle de
+ *     Korrah, et il la garde (×1,5) jusqu'à ce qu'elle tombe ; « Soigne-le » :
+ *     le moins cher qui rend ce qui manque, sinon le plus fort, le souffle long
+ *     si trois sont blessés. Étau, Unisson, Rends-le : exacts.
+ *   `Seiryu.noter(posture)`, `Seiryu.menaces()`, `Seiryu.penser()`,
+ *   `Seiryu.meilleurSur(e)`, `Seiryu.soinPour(h)`, `Seiryu.focus()`,
+ *   `Seiryu._sansPenser = true` rend la liste de la v1.5.
+ *
  * Mesuré : ses coups les plus forts font ~110 dégâts là où les héros en font
  * 2 000 à 3 200. Il ne tuera rien. Ce n'est pas un défaut — c'est ce que JOKO
  * a demandé. Sa valeur est ailleurs : il soigne, il couvre, et il encaisse à
@@ -1026,12 +1108,41 @@
             s._level = n;
             s.initSkills();
         }
+        // v1.5 : une partie déjà commencée, au même niveau, apprend ce que sa
+        // classe lui donne depuis (JOKO, 2026-12-10 : ses techniques d'Avatar
+        // rendues à côté de ses Paroles) — on ajoute, on n'oublie rien.
+        (s.currentClass().learnings || []).forEach(function (l) {
+            if (l.level <= n && $dataSkills[l.skillId] && !s.isLearnedSkill(l.skillId)) { s.learnSkill(l.skillId); }
+        });
         s.recoverAll();
 
         $gameParty._seiryuEntre = true;
         $gameParty.addActor(FAMILIER);
         return true;
     }
+
+    // v1.5 — IL GRANDIT AVEC ELLE (JOKO, 2026-12-10 : « Oui a tout même la
+    // classe », sur « S1, il grandit avec Korrah »). Mesuré avant : au niveau 1,
+    // 571 PV et 18 d'ATQ contre 7 360 et 245 pour Korrah ; au niveau 89, sa
+    // classe le rattrape à peu près. Chaque statistique vaut donc au moins
+    // `partKorrah` % de celle de Korrah (sa base et son équipement, sans ses
+    // bonus de combat). Sa classe n'est pas touchée : c'est un plancher.
+    var PART_K = Math.max(0, Number(P['partKorrah'] === undefined || P['partKorrah'] === '' ? 75 : P['partKorrah']) || 0) / 100;
+    function partDeKorrah(s, id) {
+        if (!PART_K || !s || s.actorId() !== FAMILIER || !$gameActors) { return 0; }
+        var k = $gameActors.actor(PORTEUSE);
+        if (!k || k === s) { return 0; }
+        var sienne = s.paramBase(id) + _paramPlusS.call(s, id);
+        var celle = k.paramBase(id) + k.paramPlus(id);
+        return Math.max(0, Math.floor(celle * PART_K) - sienne);
+    }
+    var _paramPlusS = Game_Actor.prototype.paramPlus, enCalcul = false;
+    Game_Actor.prototype.paramPlus = function (paramId) {
+        var v = _paramPlusS.call(this, paramId);
+        if (this.actorId() !== FAMILIER || enCalcul) { return v; }
+        enCalcul = true;                          // jamais deux fois l'un dans l'autre
+        try { return v + partDeKorrah(this, paramId); } finally { enCalcul = false; }
+    };
 
     function faireSortir() {
         if (!$gameParty || !$gameParty._seiryuEntre) { return; }
@@ -1050,6 +1161,7 @@
             // chaque combat repart de zéro : pas d'absence, un bilan neuf
             $gameParty._seiryuAbsence = null;
             $gameParty._seiryuBilan = { morts: 0, toursSansLui: 0, soins: 0, encaisse: 0 };
+            $gameParty._seiryuFocus = null;           // v1.6 : la cible de « Vise ça » ne survit pas au combat
             if (!consciente(k) && TOMBE_AVEC) { eteindre(lui()); }
         }
         _setup.call(this, troopId, canEscape, canLose);
@@ -1112,9 +1224,19 @@
     }
 
     /** Les identifiants de son répertoire, rangés par usage. */
-    var SOIN_UN = [1259], SOIN_TOUS = [1260];
+    // v1.5 : les Paroles que JOKO lui a données (« IUUH », le 2026-11-27) y
+    // entrent à côté de ses techniques d'Avatar — Guérir, Vague Grand, Souffle
+    // du Nord, Bénédiction Stellaire, Flux de Mana. Le plus fort d'abord.
+    var SOIN_UN = [1259, 8], SOIN_TOUS = [1260];
     var COUVRIR = [1261], GARDE_GROUPE = [1262, 471, 1252];
-    var COUPS = [1253, 1254, 1251, 1250, 469, 470, 1249];
+    var COUPS_UN = [219, 1251, 1250, 469, 1249], COUPS_ZONE = [925, 1253, 1254, 470];
+    var COUPS = COUPS_UN.concat(COUPS_ZONE);
+    var BENIR = [298], ETAT_BENI = 143, FLUX = [297], ETAT_FLUX = 130;
+    /** Ses coups dans l'ordre où il les essaie : la zone d'abord s'ils sont trois ou plus. */
+    function coupsRanges() {
+        var n = $gameTroop ? $gameTroop.aliveMembers().length : 1;
+        return n >= 3 ? COUPS_ZONE.concat(COUPS_UN) : COUPS_UN.concat(COUPS_ZONE);
+    }
 
     // ⚠ L'index d'un allié se compte dans `members()`, pas dans
     //   `aliveMembers()` : MV vise `members()[index]`. La v1 comptait dans les
@@ -1174,9 +1296,209 @@
         return act;
     }
 
+    //=========================================================================
+    // v1.6 — IL PENSE (JOKO, 2026-12-10 : « Même les ordres donnés. Il faut
+    // mettre beaucoup plus stratégique et intelligence », puis « I1 Il pèse,
+    // I2 Il anticipe, I3 Ordres intelligents »).
+    //   I1 · chaque technique qu'il peut payer, sur chaque cible, avec les vrais
+    //        chiffres : le soin qui sert (jamais le surplus), les dégâts de la
+    //        formule (élément, défense), achever, l'ennemi qui fait le plus mal,
+    //        garder de quoi payer un soin d'urgence.
+    //   I2 · il lit ce qui arrive : l'élan (LesInstincts), la ⚡ Charge d'un boss,
+    //        la cible qu'un Marqué montre (LeMarqueSeLit) — il soigne, couvre ou
+    //        se met devant AVANT le coup ; il vise les faiblesses (les boucliers).
+    //   I3 · voir donnerOrdre : « Vise ça » et « Soigne-le » disent une intention.
+    // Les chiffres sont en « vies » : 0,25 = un quart des PV max de la cible.
+    //=========================================================================
+    var PENSE = String(P['ilPense'] === undefined || P['ilPense'] === '' ? 'true' : P['ilPense']) !== 'false';
+    var FOCUS = Math.max(1, Number(P['focusOrdre'] || 1.5));
+    var ETAT_ELAN = 261, ETAT_CHARGE = 207, ETAT_DEVANT = 228, ETAT_COUVRE = 229, ETAT_BRISE = 1005;
+
+    function rendu(act, t) {                          // ce qu'un soin rendrait, sans le surplus
+        var it = act.item();
+        if (!it || !it.damage || it.damage.type !== 3) { return 0; }
+        var v = 0;
+        try { v = act.evalDamageFormula(t); } catch (e) { return 0; }
+        if (!isFinite(v)) { return 0; }
+        v = Math.abs(v) * (t.rec || 1);
+        return Math.max(0, v);
+    }
+    function blesse(act, t) {                         // ce qu'un coup ferait vraiment (sans le hasard)
+        var it = act.item();
+        if (!it || !it.damage || (it.damage.type !== 1 && it.damage.type !== 5)) { return 0; }
+        var v = 0;
+        try { v = act.evalDamageFormula(t); } catch (e) { return 0; }
+        if (!isFinite(v)) { return 0; }
+        v *= act.calcElementRate(t);
+        if (act.isPhysical()) { v *= t.pdr; }
+        if (act.isMagical()) { v *= t.mdr; }
+        return Math.max(0, v);
+    }
+    function elementsDe(act) {
+        try { if (act.getItemElements) { return act.getItemElements(); } } catch (e) { }
+        var el = act.item().damage.elementId;
+        return el > 0 ? [el] : [];
+    }
+    /** Un coup qui touche sa faiblesse : il entame son bouclier (AstfglSCB). */
+    function faiblesse(act, t) {
+        return elementsDe(act).some(function (el) { return el > 0 && t.elementRate(el) > 1; });
+    }
+    /** Le danger d'un ennemi, entre 0 et 1 : ce qu'il a fait au groupe (sa mémoire), sinon sa force. */
+    function danger(e) {
+        var m = memoire(), d = m && m.danger ? (m.danger[e.enemyId()] || 0) : 0, mx = 0;
+        $gameTroop.aliveMembers().forEach(function (x) { mx = Math.max(mx, m && m.danger ? (m.danger[x.enemyId()] || 0) : 0); });
+        if (mx > 0) { return d / mx; }
+        var f = 1; $gameTroop.aliveMembers().forEach(function (x) { f = Math.max(f, x.atk, x.mat); });
+        return 0.5 * Math.max(e.atk, e.mat) / f;
+    }
+
+    /** I2 — ce qui va tomber sur le groupe ce tour : [{ cible (ou null), degats, lourd }]. */
+    function menaces() {
+        var liste = [], allies = $gameParty.aliveMembers().filter(function (m) { return m.actorId() !== FAMILIER; });
+        $gameTroop.aliveMembers().forEach(function (e) {
+            var lourd = e.isStateAffected(ETAT_ELAN) || e.isStateAffected(ETAT_CHARGE);
+            var lu = window.LeMarqueSeLit && LeMarqueSeLit.lu ? LeMarqueSeLit.lu(e) : null;
+            var vise = null, sk = null;
+            if (lu && lu.actions && lu.actions.length) {
+                var l = lu.actions[0];
+                if (!l.objet) { sk = $dataSkills[l.skill]; }
+                vise = l.qui && l.qui.isActor && l.qui.isActor() ? l.qui : null;
+            }
+            if (!lourd && !vise) { return; }
+            var act = new Game_Action(e);
+            if (sk) { act.setSkill(sk.id); } else { act.setAttack(); }
+            var cibles = vise ? [vise] : allies;
+            cibles.forEach(function (h) {
+                var d = blesse(act, h) * (lourd ? 2 : 1);
+                if (d > 0) { liste.push({ ennemi: e, cible: vise ? h : null, sur: h, degats: d, lourd: lourd }); }
+            });
+        });
+        return liste;
+    }
+    /** Ce qu'un allié risque ce tour : la pire menace connue sur lui (une cible inconnue compte à moitié). */
+    function risque(h, mn) {
+        var r = 0;
+        mn.forEach(function (x) { if (x.sur === h) { r = Math.max(r, x.cible ? x.degats : x.degats * 0.5); } });
+        return r;
+    }
+
+    function noter(a, p, mn) {
+        var choix = [], allies = $gameParty.aliveMembers().filter(function (m) { return m.actorId() !== FAMILIER; });
+        var ennemis = $gameTroop.aliveMembers();
+        var urgence = utilisables(a, SOIN_UN).length ? $dataSkills[utilisables(a, SOIN_UN)[0]] : null;
+        var focus = $gameParty._seiryuFocus;
+        function prix(sk) {                           // garder de quoi payer un soin d'urgence
+            var pm = a.skillMpCost(sk), pen = a.mmp ? pm / a.mmp * 0.15 : 0;
+            if (urgence && sk.damage.type !== 3 && a.mp - pm < a.skillMpCost(urgence)) { pen += 0.35; }
+            return pen;
+        }
+        function poids(h) { return h.actorId() === PORTEUSE ? 1.4 : 1; }   // elle tombe, il tombe
+        function noterSoin(sk, cibles, idx) {
+            var act = new Game_Action(a); act.setSkill(sk.id);
+            var s = 0;
+            cibles.forEach(function (h) {
+                if (!soignable(h)) { return; }
+                var r = risque(h, mn), manque = h.mhp - h.hp;
+                var pv = Math.max(0, h.hp - r) / h.mhp;                    // sa vie APRÈS le coup qu'on voit venir
+                var utile = Math.min(manque + r, rendu(act, h));
+                var w = pv <= SEUIL_URGENCE ? 4 : (pv <= SEUIL_SOIN ? 1.6 : (pv < 0.8 ? 0.5 : 0.1));
+                s += utile / h.mhp * w * poids(h);
+            });
+            choix.push({ skill: sk.id, cible: idx, score: s - prix(sk), soin: true });
+        }
+        function noterCoup(sk, cibles, idx) {
+            var act = new Game_Action(a); act.setSkill(sk.id);
+            var s = 0;
+            cibles.forEach(function (e) {
+                var d = Math.min(e.hp, blesse(act, e)), dg = danger(e);
+                var v = d / e.mhp * (0.6 + dg) * 2.5;                      // ses coups sont petits : ×2,5 pour peser
+                if (d >= e.hp && e.hp > 0) { v += 0.5 + dg; }              // achever
+                if (e._sh > 0 && faiblesse(act, e)) { v += e._sh <= 1 ? 0.5 : 0.15; }   // le bouclier : le briser
+                if (e.isStateAffected(ETAT_ELAN) && d >= e.mhp * 0.15) { v += 0.8; }   // l'élan brisé
+                if (focus !== undefined && focus !== null && $gameTroop.members()[focus] === e) { v *= FOCUS; }
+                s += v;
+            });
+            if (act.isForRandom()) { s *= 0.85; }
+            choix.push({ skill: sk.id, cible: idx, score: s - prix(sk), coup: true });
+        }
+        function noterEtatGroupe(sk, etat, base) {
+            var sans = allies.filter(function (m) { return !m.isStateAffected(etat); });
+            if (!sans.length) { return; }
+            choix.push({ skill: sk.id, cible: -1, score: base * sans.length / Math.max(1, allies.length) - prix(sk) });
+        }
+        var lourds = 0, vus = [];
+        mn.forEach(function (x) { if (x.lourd && vus.indexOf(x.ennemi) < 0) { vus.push(x.ennemi); lourds++; } });
+        var enPeril = allies.filter(function (h) { return h.hp / h.mhp <= 0.4 || risque(h, mn) >= h.hp * 0.6; });
+        // « Devant Vous » : MV ne fait prendre le coup qu'à la place de qui est au bord (sous le quart)
+        var auBord = allies.filter(function (h) { return h.isDying(); });
+
+        if (p !== 'agressif') {
+            utilisables(a, SOIN_UN).forEach(function (id) {
+                allies.forEach(function (h) { noterSoin($dataSkills[id], [h], indexAllie(h)); });
+            });
+            utilisables(a, SOIN_TOUS).forEach(function (id) { noterSoin($dataSkills[id], allies, -1); });
+            // la garde de groupe : plus elle vaut quand un gros coup arrive
+            utilisables(a, [1262]).forEach(function (id) {
+                noterEtatGroupe($dataSkills[id], ETAT_COUVRE, 0.3 + 0.35 * lourds + 0.1 * enPeril.length);
+            });
+            // son propre blindage (Posture de Fer) : un gros coup arrive, ou il faiblit
+            utilisables(a, [1252]).forEach(function (id) {
+                if (a.isStateAffected(208)) { return; }
+                var v = 0.1 + 0.2 * lourds + (a.hp / a.mhp < 0.5 ? 0.3 : 0);
+                choix.push({ skill: id, cible: -1, score: v - prix($dataSkills[id]) });
+            });
+            // se mettre devant qui est au bord ; pas s'il est lui-même au bord
+            utilisables(a, COUVRIR).forEach(function (id) {
+                if (a.isStateAffected(ETAT_DEVANT) || a.hp / a.mhp < 0.35 || !auBord.length) { return; }
+                choix.push({ skill: id, cible: -1, score: 0.3 + 0.4 * auBord.length + 0.2 * lourds - prix($dataSkills[id]) });
+            });
+            // la Bénédiction : MAG et DÉF M. — elle vaut chez ceux qui frappent par la magie
+            utilisables(a, BENIR).forEach(function (id) {
+                var mages = allies.filter(function (m) { return !m.isStateAffected(ETAT_BENI) && m.mat >= m.atk; }).length;
+                noterEtatGroupe($dataSkills[id], ETAT_BENI, 0.2 + 0.12 * mages);
+            });
+            utilisables(a, FLUX).forEach(function (id) {
+                allies.forEach(function (h) {
+                    if (!h.mmp || h.isStateAffected(ETAT_FLUX)) { return; }
+                    var manque = 1 - h.mp / h.mmp;
+                    if (manque < 0.5) { return; }
+                    choix.push({ skill: id, cible: indexAllie(h), score: manque * 0.45 * (h.mat >= h.atk ? 1.3 : 1) - prix($dataSkills[id]) });
+                });
+            });
+        }
+        if (p !== 'garde') {
+            utilisables(a, COUPS).forEach(function (id) {
+                var sk = $dataSkills[id], act = new Game_Action(a); act.setSkill(id);
+                if (act.isForOne()) { ennemis.forEach(function (e) { noterCoup(sk, [e], e.index()); }); }
+                else { noterCoup(sk, ennemis, -1); }
+            });
+        } else if (utilisables(a, [471]).length && !a.isStateAffected(ETAT_DEVANT)) {
+            choix.push({ skill: 471, cible: 0, score: 0.05 });                // il se tient, c'est tout
+        }
+        return choix.sort(function (x, y) { return y.score - x.score; });
+    }
+
+    function penser(a, p) {
+        if (!PENSE || window.Seiryu._sansPenser || !$gameParty.inBattle()) { return null; }
+        var focus = $gameParty._seiryuFocus;
+        if (focus !== undefined && focus !== null) {
+            var f = $gameTroop.members()[focus];
+            if (!f || !f.isAlive()) { $gameParty._seiryuFocus = null; }
+        }
+        var c = noter(a, p, menaces());
+        if (!c.length || c[0].score <= 0) { return null; }
+        a._seiryuPense = c[0];
+        return poser(a, c[0].skill, c[0].cible);
+    }
+    window.Seiryu.noter = function (p) { var a = lui(); return a ? noter(a, p || posture(), menaces()) : []; };
+    window.Seiryu.menaces = menaces;
+    window.Seiryu.penser = function () { var a = lui(); return a ? penser(a, posture()) : null; };
+
     function choisir(a) {
         if (palier() === 1) { return choisirSauvage(a); }
         var p = posture();
+        var pense = penser(a, p);
+        if (pense) { return pense; }
         var urgents = trierBlesses(blesses(SEUIL_URGENCE));
         var faibles = trierBlesses(blesses(p === 'garde' ? 0.95 : SEUIL_SOIN));
 
@@ -1204,6 +1526,22 @@
             var deja = $gameParty.aliveMembers().some(function (m) { return m.isStateAffected(229); });
             if (!deja) { return poser(a, gg[0]); }
         }
+        // v1.5 — ses Paroles de soutien, hors « Assaut » : la Bénédiction
+        // Stellaire (MAG et DÉF M. ×1,3 pour tous) si personne ne la porte, le
+        // Flux de Mana à qui n'a plus que la moitié de ses PM.
+        if (p !== 'agressif') {
+            var benir = utilisables(a, BENIR);
+            if (benir.length && !$gameParty.aliveMembers().some(function (m) { return m.isStateAffected(ETAT_BENI); })) {
+                return poser(a, benir[0]);
+            }
+            var flux = utilisables(a, FLUX);
+            if (flux.length) {
+                var sec = $gameParty.aliveMembers().filter(function (m) {
+                    return m.actorId() !== FAMILIER && m.mmp > 0 && m.mp / m.mmp < 0.5 && !m.isStateAffected(ETAT_FLUX);
+                }).sort(function (x, y) { return x.mp / x.mmp - y.mp / y.mmp; });
+                if (sec.length) { return poser(a, flux[0], indexAllie(sec[0])); }
+            }
+        }
         // En garde, il ne frappe pas. Jamais.
         if (p === 'garde') {
             if (soinUn.length && faibles.length) {
@@ -1213,7 +1551,7 @@
         }
         // Sinon il frappe, du plus fort qu'il puisse payer — ou, Lié, de celui
         // qu'il sait marcher contre CET ennemi.
-        var coups = utilisables(a, COUPS);
+        var coups = utilisables(a, coupsRanges());
         if (coups.length) {
             var cible = cibleEnnemie();
             return poser(a, meilleurCoup(coups, cible), cible);
@@ -1310,7 +1648,7 @@
         var n = it.note || '';
         if (/<\s*AvatarProtege\s*>/i.test(n)) { return { protege: true }; }
         var m = /<\s*AvatarOrdre\s*:\s*([^>]*)>/i.exec(n);
-        if (m) { return { skill: parseInt(String(m[1]).trim(), 10) }; }
+        if (m) { return { skill: parseInt(String(m[1]).trim(), 10), ordre: it.id }; }
         // Une technique de l'Avatar lancée par Korrah : c'est lui qui frappe.
         if (it.meta && it.meta.Avatar !== undefined && !/<\s*AvatarPosture/i.test(n)) { return { skill: it.id }; }
         return null;
@@ -1328,6 +1666,42 @@
         }
         return true;
     }
+
+    var ORDRE_VISE = parseInt(P['ordreVise'] || 1255, 10), ORDRE_SOIGNE = parseInt(P['ordreSoigne'] || 1264, 10);
+    function intentionDe(id) { return id === ORDRE_VISE ? 'vise' : (id === ORDRE_SOIGNE ? 'soigne' : null); }
+    /** « Vise ça » : le coup à une cible qui vaut le plus sur elle (dégâts réels, faiblesse, élan). */
+    function meilleurSur(s, e) {
+        if (!e || !e.isEnemy || !e.isEnemy()) { return null; }
+        var best = null, bs = -1;
+        utilisables(s, COUPS).forEach(function (id) {
+            var act = new Game_Action(s); act.setSkill(id);
+            if (!act.isForOne()) { return; }
+            var d = Math.min(e.hp, blesse(act, e)), v = d / e.mhp * 4;
+            if (d >= e.hp) { v += 1; }
+            if (e._sh > 0 && faiblesse(act, e)) { v += e._sh <= 1 ? 0.5 : 0.15; }
+            if (e.isStateAffected(ETAT_ELAN) && d >= e.mhp * 0.15) { v += 0.8; }
+            if (v > bs) { bs = v; best = id; }
+        });
+        return best;
+    }
+    /** « Soigne-le » : le moins cher qui rend ce qui manque, sinon le plus fort ; le souffle long pour trois blessés. */
+    function soinPour(s, h) {
+        if (!h || !h.isActor || !h.isActor()) { return null; }
+        var blesses3 = $gameParty.aliveMembers().filter(function (m) { return m.actorId() !== FAMILIER && m.hp / m.mhp <= SEUIL_SOIN && soignable(m); });
+        var tous = utilisables(s, SOIN_TOUS);
+        if (blesses3.length >= 3 && blesses3.indexOf(h) >= 0 && tous.length) { return tous[0]; }
+        var manque = h.mhp - h.hp + risque(h, menaces()), assez = null, fort = null, fv = -1;
+        utilisables(s, SOIN_UN).forEach(function (id) {
+            var act = new Game_Action(s); act.setSkill(id);
+            var r = rendu(act, h), pm = s.skillMpCost($dataSkills[id]);
+            if (r >= manque * 0.9 && (!assez || pm < s.skillMpCost($dataSkills[assez]))) { assez = id; }
+            if (r > fv) { fv = r; fort = id; }
+        });
+        return assez || fort;
+    }
+    window.Seiryu.meilleurSur = function (e) { var a = lui(); return a ? meilleurSur(a, e) : null; };
+    window.Seiryu.soinPour = function (h) { var a = lui(); return a ? soinPour(a, h) : null; };
+    window.Seiryu.focus = function () { var f = $gameParty._seiryuFocus; return f === undefined ? null : f; };
 
     function donnerOrdre(ordre, cible) {
         var s = lui();
@@ -1354,6 +1728,16 @@
 
         var skill = $dataSkills[ordre.skill];
         if (!skill) { return; }
+        // v1.6 (I3) — deux ordres disent une intention, pas un geste : « Vise ça »
+        // (son meilleur coup sur CETTE cible, et il la garde les tours suivants),
+        // « Soigne-le » (le soin qui sert : ni trop, ni trop peu ; le souffle long
+        // si trois sont blessés). Étau, Unisson, Rends-le : exacts (« contrôle total »).
+        var intention = PENSE && !window.Seiryu._sansPenser ? intentionDe(ordre.ordre) : null;
+        if (intention) {
+            var mieux = intention === 'vise' ? meilleurSur(s, cible) : soinPour(s, cible);
+            if (mieux) { skill = $dataSkills[mieux]; }
+            if (intention === 'vise' && cible && cible.isEnemy && cible.isEnemy()) { $gameParty._seiryuFocus = cible.index(); }
+        }
 
         // ③ LIÉ : il peut refuser un coup quand quelqu'un est en train de tomber.
         if (palier() === 3 && !estSoin(skill)) {
@@ -2164,7 +2548,7 @@
     // l'engourdi et le froid annoncés. Rien ne change au combat : on montre.
     //=========================================================================
     function oui(k) { return String(P[k] === undefined || P[k] === '' ? 'true' : P[k]) !== 'false'; }
-    var LIGNE_K = oui('ligneKorrah'), SIGNES_K = oui('signesKorrah');
+    var LIGNE_K = oui('ligneKorrah'), SIGNES_K = oui('signesKorrah'), ENCAISSE_LIGNE = oui('encaisseDansLaLigne');
     var ENGOURDI_VOIT = oui('engourdiSeVoit'), FROID_ANNONCE = oui('froidAnnonce');
     function virgule(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
     function mvt() { return window.LeMouvement || null; }
@@ -2217,6 +2601,9 @@
                 }
                 // JOKO, le 2026-12-06 : « pas utiliser trop d'indications sur l'écran » — le chiffre et ses crans
                 m.push({ t: '❄ ' + j, c: j >= CHARGE ? '#9ad0ff' : '#ffffff', barre: j });
+                // v1.5 (S3) : ce qu'il a pris pour l'équipe, ce combat
+                var bil = $gameParty._seiryuBilan;
+                if (ENCAISSE_LIGNE && bil && bil.encaisse > 0) { m.push({ t: '🛡 ' + bil.encaisse, c: '#c8d8ff' }); }
                 if (fr && j >= coutFroid(fr) && pretAPartir(k, fr)) { m.push({ t: fr.name + ' prêt', c: '#80e0ff' }); }
             }
         }

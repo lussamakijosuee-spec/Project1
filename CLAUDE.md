@@ -162,7 +162,7 @@ Une pièce qui n'a plus sa place dans un système est **renommée et redécrite*
 
 | | |
 |---|---|
-| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas. Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
+| **Classe 5 « familié »** | seiryu, le personnage-Stand de JOKO. Sa classe (statistiques, apprentissages) ne se touche pas sans lui (le 2026-12-10, il l'a permis une fois : « Il grandit », plus bas). Son comportement est dans `SeiryuLeFamilier.js` (depuis le 2026-12-06, dans `Korrah.js`) : depuis le 2026-10-14, tombé sous un coup il disparaît 2 tours, et **sans lui Korrah perd l'Hiver** (types 6 et 21) — `bancs/navigateur/seiryu_et_lhiver.js`. |
 | **Les ennemis** | JOKO a dit de les laisser hors des passes d'équilibrage joueur. |
 | **Les sprites, les images et les sons** | je n'ajoute **jamais** d'asset externe de moi-même. Le 2026-10-04, JOKO a installé lui-même ~5 600 ressources d'internet (préfixe `Z_Net_`, dans `img/` et `audio/`) : elles sont à lui, et leurs licences sont dans `ressources_internet/INSTALLES.md` et `INSTALLES_SONS.md` — les CC-BY demandent l'auteur dans les crédits. |
 | **Les formules « à caractère »** | pourcentage de PV max, aléatoire, dépendant d'une variable : c'est l'identité d'une compétence, pas son équilibre. |
@@ -217,7 +217,7 @@ cinquième combattant.
 
 | Héros | Sa branche | Ce qui la porte |
 |---|---|---|
-| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — et sa **Colère** (la Vanne de ludwing) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
+| Vesper | trois Styles, trois kits — **Lame** (arts d'armes selon l'arme tenue, État de Flow), **Sang** (le Pacte façon Arlecchino, Berserker), **Garde** (adaptation, Arme de Sang) — sa **Colère** (la Vanne de ludwing), et **son pouvoir** (le sang versé entre au Pacte, la riposte inscrit la Dette, « 🩸 Manier le sang » : Lame, Bouclier, Fouet, Rendre le Sang sur eux) | `Vesper.js` (réunit `LePacteDeSang`, `LesStylesDeVesper`) |
 | Korrah | hiver *(type 6)* + avatar *(type 21)* — **seulement tant que seiryu est là** ; deux corps : l'Hiver **confie son froid à seiryu**, et **Change** prend la place d'un allié ; **sa tête** (v1.4) : la jauge de concentration vit en combat, elle tient à 1 PV une fois, « 🧠 Prévoir » un coup d'avance, le **bras de fer** avec Vesper | `Korrah.js` (réunit `SeiryuLeFamilier`, `AvatarDeKorrah`, `LeFroidConfie`, `LeMondeGele`) |
 | ludwing | l'âme et l'ombre — Royaume Impérial ; le stratège : les âmes sont sa **monnaie** (Registre) | `PorteurDAmes.js`, `RoyaumeImperial.js`, `LeRegistre.js`, `LesJeuxDeLudwing.js` (le jeu d'ombres, le Pari) |
 | Aël | le **livre** : chaque petite Parole écrit une page ; livre plein, son ultime est **lue** (tout de suite, sans son prix) ; le **Miracle** n'arrive que par l'histoire (interrupteur 27) ; chaque page a son **mot**, l'ultime lue les porte, pour eux ou pour elle (v3.0) | `LaBibliothequeDAel.js`, `CielDAel.js` |
@@ -254,6 +254,126 @@ en une planche MV 576×288 (une autre taille est refusée, jamais redimensionné
 `img/faces` sous le nom choisi — jamais par-dessus un fichier (un autre nom est proposé), jamais
 tant que `RPGMV.exe` tourne (`STUDIO_EDITEUR` change le programme cherché, pour les bancs). Banc :
 `navigateur/la_planche_dexpressions.js`.
+
+**Le panneau des plugins** (Studio → 🧩 Plugins, `/plugins` ; `studio/panneau.js`, `studio/pages/plugins.html`, 2026-12-10 ; JOKO : *« un panneau pour
+[les] plugins qui se met à jour à chaque plugin ajouté et permet de gérer, organiser, modifier les plugins et paramètres des perso, boss ou jeu […] pour
+que je sois beaucoup plus autonome et si je peux pas, te demander »*, puis il a tout pris : la liste et l'édition, par héros / boss / jeu, les balises
+des boss, l'historique ; Mesurer, Vérifier, Essayer en jeu ; et pour me demander, *« les deux »*). **La liste** : `js/plugins.js` lu tel quel (relu et
+réécrit, octet pour octet), rangé par ses sections « ▬▬▬ » ; allumer / éteindre, glisser pour l'ordre, ▲ ▼, une section neuve ; un fichier de `js/plugins`
+qui n'est pas inscrit est dans « Nouveaux fichiers » (la page se relit quand on y revient : un plugin ajouté apparaît seul) et s'inscrit avec ses valeurs
+par défaut. **Les réglages** : lus dans les annotations de chaque plugin (`@param`, `@text`, `@desc`, `@type` — nombre min/max, oui/non et ses deux mots,
+liste, combo, une fiche de la base par son nom, interrupteur, variable, fichier, note, struct, tableau —, `@default`, `@parent` en groupes) ; ↺ revient au
+défaut ; un réglage que le plugin ne décrit plus est montré à part. Avec chaque plugin : son aide, **ce que CLAUDE.md en dit** (les paragraphes qui le
+nomment), **ses bancs** (par son nom de fichier et ses API ; un plugin qui porte le nom d'un héros, par son fichier seulement) avec « 🔎 Vérifier ». **Les
+fiches** (`studio/fiches.json`, que « Fiche : … » range) : chaque héros, chaque boss (Kevératus, Ardélia, ordo, le Percepteur, Dono, les boss du
+Chapitre 1, tous les boss), les parties du jeu — leurs réglages ensemble, CLAUDE.md, « Mesurer » déjà réglé ; « Le reste », par section. **Les balises des
+boss** (`data/Enemies.json`) : chaque balise d'une note, sa valeur, ce qu'elle fait (un texte pour ~26, sinon les plugins allumés qui la lisent),
+ajouter / retirer, la note entière. **Le brouillon** : rien n'est écrit avant « 💾 Enregistrer » (gardé dans le navigateur) ; « 🎮 Essayer en jeu » lance
+le vrai jeu avec le brouillon (`/essai`, la carte de départ ou une troupe à un niveau) ; « 📊 Mesurer » (le simulateur, bridé, une tâche à la fois, un
+mode troupe ou niveaux, avec ou sans le brouillon ; `studio/mesures/`, deux mesures côte à côte). **Écrire** : refusé tant que `RPGMV.exe` tourne, et si
+le fichier a changé depuis qu'on l'a ouvert (la valeur d'avant est envoyée) ; une copie avant chaque écriture (Sauvegardes du Studio\plugins,
+\ennemis) ; chaque enregistrement est un lot de `studio/historique.json`, que « ↶ Annuler » défait. **Me demander** (« 📝 Demander à Claude », sur un
+plugin, un réglage, une fiche, un ennemi) : la demande est ajoutée à **`docs/DEMANDES.md`**, avec ce qu'il regardait, et un message prêt à copier.
+**Au début de chaque session, je lis `docs/DEMANDES.md`** : une case `- [ ]` est à faire (les règles d'ici valent toujours : proposer d'abord ce qui
+le demande) ; faite, je la coche `- [x]` et j'écris en dessous ce qui a été fait. Banc : `navigateur/le_panneau_des_plugins.js` (83 contrôles, sur une
+copie du projet dans un dossier temporaire ; le vrai `plugins.js` et `Enemies.json` comparés octet pour octet à la fin).
+
+**Les outils pour continuer seul** (Studio, 2026-12-10 ; JOKO : *« Fait en au moins plusieurs qui couvre tout pour la création d'un jeu indépendant pour que je puisse continuer le jeu sans toi si j'ai plus l'abonnement »*, puis il a tout
+pris : le médecin du jeu, les erreurs du jeu, le manuel ; la base en tableaux, les modèles, les habitants ; les versions, publier). Un outil = un module `studio/<nom>.js` dans `OUTILS` de `serveur.js` (ses routes sous `/api/<nom>`), sa
+page `studio/pages/<nom>.html` (servie à `/<nom>`, avec `commun.js` : `S.api`, `S.suivreTache`, `S.demander`, `S.pastilleEditeur`), une carte sur l'accueil ; ses tâches longues passent par `panneau.lancerTache` (une à la fois, bridée).
+Les bancs des outils montent leur copie du projet avec `bancs/navigateur/_copie_du_projet.js` (le dossier `studio` toujours **réel**, jamais un lien : sinon le banc écrit dans le vrai). **🩺 Le médecin du jeu** (`/medecin`,
+`studio/medecin.js`) : il relance la chasse statique (`23_chasse_aux_bugs.js`, qui écrit maintenant ses constats en JSON avec `CHASSE_JSON`, et lit `CHASSE_RACINE`) et y ajoute : un plugin allumé sans fichier, qui ne se compile pas, inscrit
+deux fois, une compétence apprise dont le type n'est ouvert par rien (classe, acteur, arme, armure, état), un acteur sans classe. Chaque constat : sa sorte (Fichier manquant, Script cassé, Référence vers rien, Compétence invisible…), pourquoi
+le jeu ne le fait pas, **où le corriger dans RPG Maker** (« Base de données (F9) → Compétences → n° 98 », « Carte 29 « … » → événement 12 → page 1, ligne 4 ») et comment ; bloquant / silencieux / ateliers ✎ ; « ✓ C'est voulu » le range à part
+(`studio/medecin.json`) ; 📝 demander à Claude. **Les bancs rapides** (`studio/tous_les_bancs.js`, tous les `bancs/*.js` sauf `la_version_web`, lent) : un échec déjà connu (`studio/medecin_reference.json`, la photo du 2026-12-10 :
+12 bancs ont des échecs d'avant) n'est pas « nouveau » ; un échec qui n'y est pas l'est. **La chasse dans le vrai jeu** (`navigateur/la_chasse_aux_bugs.js`, cartes / pages / combats, contre le jeu servi par le Studio). Trouvé en le faisant :
+la formule de **« Relève-toi. » (98)** est `return ();` — elle ne se compile pas (à JOKO). Les ordres de seiryu (8, 219, 297, 298, type 1 jamais ouvert pour la classe 5) sont « voulu » : Korrah.js le joue. Un fichier `_…` de `bancs/` qui
+exporte (`module.exports`) est une aide, pas un banc : le panneau ne le propose pas. Banc : `navigateur/le_medecin.js` (31 contrôles : la vraie base, cinq défauts plantés trouvés puis réparés, la contre-épreuve d'un type ouvert par une arme,
+« C'est voulu », les bancs rapides — connu / nouveau —, la chasse, la page ; le vrai projet intact).
+**🧯 Les erreurs du jeu** (`/erreurs`, `studio/erreurs.js`, et **`LeMouchard.js` v1.3**). Le jeu note ses plantages : le message, où (carte, combat), l'événement qui tournait
+(« carte 29 « Ville » · év. 12 « Mado » · page 1 · ligne 4 · Script (355) », un événement commun, une page de troupe — l'interpréteur en cours est retenu à chaque commande), l'action du combat
+et la pile (« ↳ Fonction (js/plugins/X.js:12:5) ») — dans `mouchard.txt` sur PC, dans le navigateur partout ; **l'écran d'erreur ajoute le coupable** au message (« — LaSagesse.js, ligne 147 »,
+ou l'événement pour un script) : une capture suffit. Le coupable = le haut de la pile, le moteur sauté (un plugin l'a appelé), LeMouchard sauté (il enveloppe), et du code sans fichier (un
+script, une formule) n'accuse aucun plugin. **Les erreurs silencieuses** : Yanfly attrape les erreurs d'environ 70 endroits (`Yanfly.Util.displayError` : un script d'événement, une condition,
+une variable par script, le code d'une note — `<Custom Passive Condition>`, Lunatic —, des formules) ; le jeu continue, la chose ne fait rien, la console seule le dit — comme la note de
+Maladresse (24). Le mouchard les note (« SILENCIEUSE … · SCRIPT CALL ERROR », le code en « ⌨ »), une fois par session chacune. Le Studio lit `mouchard.txt` et la mémoire du navigateur (le jeu
+joué par « 🎮 Jouer ici » est à la même adresse), ou une erreur collée, et explique : le message en français (les deux formes de Chrome), le code autour de la ligne, et ce qui la cause, **cherché
+dans le projet** — la fonction ou le nom défini nulle part, seulement dans un plugin éteint ou pas inscrit, ou dans un plugin placé après celui qui l'appelle ; le fichier absent, présent, ou aux
+majuscules différentes (et les noms proches) ; la formule ou le script de RPG Maker (`eval at …`) ; le plugin qui ne se compile pas ; la boucle sans fin et le plugin inscrit deux fois ; les pièges
+déjà rencontrés (la bulle GALV sans événement, l'action vide, MOG_EventText, `clone`, une entrée de la base vide) ; pour une silencieuse, **où vit le code** (la note ou la formule d'une fiche, une
+commande d'une carte, d'un événement commun, d'une troupe) — et où cliquer dans RPG Maker. Les mêmes erreurs de plusieurs sessions sont comptées ; les gels du mouchard expliqués ; « Vider »
+garde une copie (Sauvegardes du Studio\mouchard). Le « 📝 Demander » de tous les outils envoie ce qu'il regardait (`details`, écrit en bloc de code dans `docs/DEMANDES.md`). Banc :
+`navigateur/les_erreurs_du_jeu.js` (41 contrôles : le vrai jeu — un script qui rate, noté une seule fois, le jeu continue ; un vrai plantage, l'écran —, `mouchard.txt` relu, l'analyse et ses
+contre-épreuves, la note de Maladresse retrouvée, vider, la page).
+**📚 Le manuel** (`/manuel`, `studio/manuel.js`) : relu à chaque visite (le cache suit `plugins.js`, `js/plugins`, `data/`, CLAUDE.md), ~0,4 s. **Les balises** : chaque balise des notes (héros, classes,
+compétences, objets, armes, armures, ennemis, états, tilesets, cartes ; « <Nom: valeur> », « <Nom> », les blocs « <Nom> … </Nom> ») — combien de fois, sur quelles fiches, les valeurs les plus écrites,
+des exemples réels, **quel plugin allumé la lit** (chaque plugin est lu une fois : ses « <Nom », `meta.Nom`, `meta['Nom']` et chaînes citées), sinon « ⚠ lue par aucun plugin allumé » (mesuré le
+2026-12-10 : environ 60 des 267 balises écrites — Danger, Famille, Camp, NomOrigine, Image d'arme, ButinBoss… : des mémos ou des restes), les lignes de l'aide du plugin (`@help`) qui la décrivent,
+les phrases de CLAUDE.md qui la citent, le texte du panneau des boss ; et les balises **disponibles** (décrites par un plugin allumé, écrites dans aucune note : ~300). **Les commandes de plugin**
+des événements (cartes, événements communs, troupes : ~150 mots) et le plugin qui les teste (`command === 'X'`, `case 'X':`) ; « FUSION » (20, FusionMana éteint) et celles d'EvenementsUtiles
+(voulu) n'ont aucun lecteur allumé. **Le guide** : CLAUDE.md article par article (un titre = une ligne qui commence par « **Titre** (… » ou « : »), le sommaire, la recherche surlignée. Banc :
+`navigateur/le_manuel.js` (23 contrôles : les vraies balises, une balise et une commande plantées, lues par personne puis par un plugin allumé, puis éteint, une balise disponible, un mot seulement
+cité qui n'est pas un lecteur, un article ajouté à CLAUDE.md, un faux titre, la page).
+**🗃 La base en tableaux** (`/base`, `studio/base.js`, 2026-12-10). Compétences, objets, armes, armures, ennemis, états, héros, classes en tableaux : trier (un clic sur un titre),
+filtrer, choisir ses colonnes ; les listes (type, élément, portée, restriction…) lues dans System.json ; le rang et l'instinct d'un ennemi lus dans sa note (en lecture). **Modifier** : double-clic sur
+une case (la formule vérifiée avant d'entrer au brouillon), ou cocher des fiches et « Modifier la sélection » (= remplacer, × multiplier — arrondi à l'entier si les valeurs l'étaient —, + ajouter) ;
+tout va dans un **brouillon** (jaune, gardé dans le navigateur ; une fiche changée ailleurs depuis devient rouge) ; « 💾 Enregistrer » écrit comme le panneau : refusé tant que `RPGMV.exe` tourne
+ou si une valeur d'avant ne correspond plus (rien n'est écrit si un seul changement est faux), une formule qui ne se compile pas refusée, une copie avant (Sauvegardes du Studio\base), le fichier
+réécrit dans la forme de RPG Maker (une fiche par ligne : seules les lignes changées bougent), un lot dans `studio/historique.json` que « ↶ Annuler » défait (ici ou dans le panneau : `panneau.annulateurs`,
+où chaque outil inscrit comment défaire ses changements). **Le calculateur** (🧮) : qui frappe (un héros à un niveau, ou un ennemi), avec quoi, sur qui — calculé par **le vrai moteur**, dans une page
+cachée du jeu (`Math.random` fixé : le minimum, la moyenne, le maximum, le critique ; la réussite, l'esquive, l'élément, les coups pour le mettre à terre, le coût), la même chose à chaque niveau, avec
+ou sans le brouillon (posé sur les fiches du jeu le temps du calcul, puis remis). Ce qui ne joue qu'en combat (postures, auras, états du moment) n'y est pas, et une note changée n'est relue qu'après
+l'enregistrement. ⚠ Le héros qui frappe doit être celui de l'équipe (`$gameActors`) : un plugin lit `$gameActors.actor(1)` — un second Vesper à côté frappait ×1,65. Banc :
+`navigateur/la_base_en_tableaux.js` (34 contrôles : lire, écrire deux fiches et rien d'autre, six refus, annuler à l'octet près, la page — la case, la sélection × 2, enregistrer, annuler, une formule
+cassée —, le calculateur contre le moteur à la main, le brouillon qui double, sans lui comme avant, les niveaux, une formule plantée).
+Trouvé en le faisant : dans le panneau, le banc d'un plugin à son nom (`la_sagesse.js` pour LaSagesse) passe d'abord (un banc qui le cite plus souvent le doublait).
+**🧱 Les modèles** (`/modeles`, `studio/modeles.js`, 2026-12-10). Un formulaire pour **une compétence** (son art — Mouvement : PT, ATQ ; Parole : PM, MAG ; Rune : `<HP Cost: n%>`, l'écrit ;
+Soin —, la puissance, la formule ratio du jeu `Math.floor(a.atk * K * 200 / (200 + b.def))` ou une à la main, la portée, l'élément, le type, l'icône, l'animation, `<Cooldown:>`, apprise par une
+classe à un niveau — jamais la 5, seiryu), **un ennemi** (rang D-S : ses chiffres sont la **médiane des fiches de son rang**, en % ; l'image, la teinte, l'instinct, le monde, le peuple, une faiblesse
+×1,6, une résistance ×0,6, ce qu'il fait, `<Desc:>`, `<Breathing>`, et sa troupe de 1 à 4) ou **un boss** (la médiane des boss, `<Rang: S>` + `<Boss>`, ses mécaniques cochées parmi les balises de boss
+que le panneau décrit, une troupe « BOSS · nom »). **« 🎮 Essayer »** joue la fiche proposée dans le vrai jeu (un combat contre lui, ou le héros qui a la compétence, l'équipe au niveau dit) : le jeu
+de l'essai est servi par `/api/modeles/essai/`, ses `data/` portent la fiche proposée, **rien n'est écrit**. **« ✚ Créer »** : une **place libre** (sans nom, sans note — sans description ni effet pour
+une compétence —, que rien ne cite : une troupe pour un ennemi, une classe ou un ennemi pour une compétence ; la première après la dernière fiche nommée, sinon la première, sinon au bout) — jamais une
+fiche existante ; refusé tant que `RPGMV.exe` tourne, ou si les places ont changé depuis l'aperçu ; une copie avant (Sauvegardes du Studio\modeles) ; un lot que « ↶ Annuler » défait (les places
+redeviennent vides, la classe perd l'apprentissage). Banc : `navigateur/les_modeles.js` (29 contrôles : les médianes, une place piégée — citée par une troupe, apprise par une classe — jamais prise,
+la rune, le mouvement, le boss et sa troupe, trois refus, l'essai servi sans rien écrire, créer, deux refus, une seconde création ailleurs, annuler à l'octet près, la page : un boss essayé dans le vrai
+jeu puis créé, une compétence essayée).
+**🕓 Les versions** (`/versions`, `studio/versions.js`, 2026-12-10). Les versions du projet (git) sans la ligne de commande : **ce qui a changé** depuis la dernière version, en clair
+(« Base de données : les Compétences », « Carte 29 « Ville » », « Plugin X », une image), rangé en jeu / outils / documents, et pour la base **fiche par fiche** (« Compétence n° 98 « Relève-toi. » :
+formule `…` → `…` », « Événement n° 12 « Mado » : pages », les lignes de note ôtées et ajoutées) ; **💾 Enregistrer une version** (`git add -A` + commit, tout l'arbre, comme JOKO le fait ; sans
+identité git sur le PC, l'adresse noreply — jamais un e-mail) ; **l'historique** (« ⬆ pas encore sur GitHub ») et ce que chaque version a changé ; **revenir en arrière sans rien perdre** : « ↺ » annule
+le changement d'un fichier (sa forme d'avant part en copie dans Sauvegardes du Studio\versions ; un fichier nouveau y part, il n'est pas jeté), « ⤺ » remet un fichier comme dans une version (un
+changement à enregistrer), « ↶ Défaire » une version (`git revert` : une version de plus, « Défaire la version … » ; un conflit est annulé et dit), « ⏪ Revenir » à une version (tout le projet, en une
+version de plus — l'historique ne s'efface jamais ; les fichiers venus après partent en copie) ; **GitHub** : « ⟳ Vérifier » (fetch), « ⬆ Envoyer » (push, jamais en force : si GitHub a avancé,
+« Récupérer d'abord »), « ⬇ Récupérer » (ce que Claude a poussé : fusion rapide, ou mêlée aux versions du PC ; un conflit est annulé, rien ne change, il dit quels fichiers). Refusé tant que RPG Maker est
+ouvert (sauf Enregistrer, qui prévient) ; défaire, revenir, récupérer refusés tant qu'il y a des changements pas enregistrés ; une opération git à la fois ; git lancé sans shell, un chemin hors du
+projet, `.git/` ou une « version » qui n'est pas un identifiant : refusés. Sur PC, git est cherché dans le PATH, puis Git for Windows, puis GitHub Desktop (`STUDIO_GIT` pour un autre). Banc :
+`navigateur/les_versions.js` (53 contrôles, sur un vrai dépôt d'essai, un « GitHub » nu et un second PC qui pousse ; le vrai dépôt intact).
+**🚀 Publier** (`/publier`, `studio/publier.js`, 2026-12-10). **Avant** : la version en ligne (`version.txt` de Pages) contre celle du projet (« ✅ à jour » / « ⚠ plus ancienne »),
+RPG Maker ouvert (« enregistre d'abord »), ce qui n'est pas enregistré en version, le médecin. **🌐 Mettre en ligne** : `tools/publier_en_ligne.js` (ce que fait `PUBLIER_EN_LIGNE.bat`) lancé comme une
+tâche du Studio, sa sortie suivie dans la page. **💻 La version PC** (`tools/version_pc.js`, nouveau) : le jeu dans `dist/pc/www` par `version_web.js` (seulement ce qu'il cite, ~750 Mo ; `VERSION_PC=1` :
+ni la limite de Pages ni les .m4a ; `VERSION_RACINE` : un autre projet), **le moteur de RPG Maker MV de JOKO** (son dossier `nwjs-win`, celui que le Déploiement copie — cherché par `tools/rpgmv.js` :
+`RPGMV_DIR`, Steam et ses autres bibliothèques, KADOKAWA ; sinon la page demande le dossier) avec `nw.exe` → `Game.exe` et le `package.json` du jeu (`main: www/index.html`, son titre, son icône) ;
+**CREDITS.txt** : RPG Maker MV, l'auteur (`@author`) de chaque plugin **allumé**, et chaque ressource d'internet du jeu (`Z_Net_…`) avec sa ligne de `ressources_internet/INSTALLES*.md` (les CC-BY
+demandent l'auteur) — si une n'y est pas nommée, les listes entières sont jointes ; LISEZ-MOI.txt ; un .zip (tar sur Windows). Sans le moteur : le jeu est prêt dans `www`, sans Game.exe, et ça le dit
+(code 2). Une publication à la fois ; rien n'est écrit dans le projet (tout va dans `dist/`, ignoré par git). Pas essayée ici sur le vrai projet entier (le moteur n'est que sur le PC de JOKO) : la
+version web, elle, est celle qui est en ligne. Banc : `navigateur/publier.js` (25 contrôles, un faux RPG Maker, un faux Pages, un faux envoi ; le vrai `dist/pc` intact).
+**🏘 Les habitants** (`/habitants`, `studio/habitants.js`, 2026-12-10). Ce que disent les gens du village, sans toucher au code des fiches : la liste (par carte, cherchée ; ceux que l'outil
+laisse, avec leur raison — retiré, voulu, autre personne, repris : à JOKO dans RPG Maker), puis chaque texte d'une fiche (bonjour, discuter, les saisons, les moments, les paliers d'amitié, les
+confidences…, ~60 par habitant, rien d'autre : ni la carte, ni le nom, ni les commandes). **Retoucher** : le texte est gardé à part, dans **`bancs/outils/habitants/retouches.json`** (« carte:év » →
+chemin → texte), et `poser_les_habitants.js` le pose **par-dessus** la fiche (après le lot, les OC, la situation, la refonte) ; « ↺ » rend le texte d'origine ; refusé si le texte a changé depuis
+qu'on l'a ouvert, une liste vide, un habitant que l'outil laisse ; une retouche qui ne mène plus à un texte (la fiche a changé) est dite (« ⚠ retouches du Studio »), jamais appliquée. « 👁 » montre
+les boîtes telles que le jeu les montrera (le moteur des habitants : `|`, `~`, la coupe des lignes, le nom en tête). **🎮 Essayer** : la fiche est posée dans un dossier à part, le vrai jeu (servi par
+`/api/habitants/essai/`, ses cartes et System.json venus de là) s'ouvre sur sa carte, à l'heure choisie, à côté de lui, et il parle — rien n'est écrit. **📌 Poser** : refusé tant que `RPGMV.exe`
+tourne ; seule la carte de l'habitant change (et System.json s'il le faut), une copie avant (Sauvegardes du Studio\habitants), un lot que « ↶ Annuler » défait (ici ou dans le panneau). **✚ Une
+personne neuve** : sur un événement que JOKO a posé dans RPG Maker (son image, une page vide), un nom, ses heures, son rôle, sa première rencontre, ses bonjours, de quoi discuter, ses au revoir —
+la fiche va dans **`bancs/outils/habitants/studio_fiches.json`** (lot `habitants/studio.js`, `muet` : elle remplit la page vide la première fois), puis se retouche comme les autres ; refusé : un
+événement qui parle déjà, déjà pris, voulu, sans nom, rien à dire. Elle garde **le nom de l'événement à sa création** (`evenement`) : c'est elle tant qu'il le porte (`qui_est_la`). Un numéro dont
+la fiche est laissée (retiré par JOKO, autre personne) est libre ; une personne neuve du Studio y passe avant la vieille fiche (trouvé en le faisant : le numéro libre suivant de la Ville est le 59,
+celui de Petit-Louis, retiré). `poser_les_habitants.js` : `--json <fichier>` (ce qu'il poserait, fiche par fiche, avec son statut et sa raison ; rien n'est écrit). Sans retouche ni fiche du
+Studio, il pose exactement ce qu'il posait (vérifié : les mêmes cartes, octet pour octet). Banc : `navigateur/les_habitants_du_studio.js` (31 contrôles, sur une copie : la liste, une fiche, l'aperçu,
+retoucher et trois refus, l'essai sans rien écrire, poser — RPG Maker ouvert refusé, seule la carte 29 —, annuler à l'octet près, ↺, une retouche périmée, une personne neuve et trois refus, la
+vieille fiche qui lui laisse la place, la page — garder un texte, l'aperçu, Mathurin qui parle dans le vrai jeu ; le vrai projet intact).
 
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
@@ -426,6 +546,35 @@ partie commencée les apprend au premier combat. Une jauge qui n'a pas commencé
 `endTurn` plusieurs fois par tour : le retour vers 5 est gardé par tour (`$gameTroop._concTour`). Banc : `navigateur/la_tete_de_korrah.js` (46 contrôles, avec
 les contre-épreuves).
 
+**seiryu grandit** (`Korrah.js` v1.5, 2026-12-10 ; JOKO : *« Ok juste pour l'avatar de korrah il est inutile honnêtement ? »*, puis, sur les pistes
+S1-S3 : *« Oui a tout même la classe »*, et, sur sa classe : *« Les deux »*). **Mesuré avant** (66 combats, niveaux 20-89) : ~1 % des dégâts de l'équipe,
+9 347 PV soignés, 29 % des coups ennemis encaissés ; au niveau 1, 571 PV et 18 d'ATQ contre 7 360 et 245 pour Korrah (les héros ont les mêmes
+statistiques à tous les niveaux, lui suivait sa classe). **Trouvé en le faisant** : le 2026-11-27 (« IUUH »), JOKO a remplacé ce que la classe 5 lui apprenait
+par cinq Paroles (Guérir 8, Souffle du Nord 925, Vague Grand 219, Flux de Mana 297, Bénédiction Stellaire 298) — depuis, **chaque ordre de Korrah répondait
+« Ne sait pas encore »** et son IA (`choisir`) ne trouvait rien : MV jouait pour lui en combat auto. **S2, sa classe, « les deux »** : ses cinq Paroles au niveau 1,
+en tête, et ses techniques d'Avatar d'avant IUUH rendues (469, 470, 471, 1259, 1261 au niveau 1 ; 1249, 1250, 1260 au 25 ; 1251, 1252, 1262 au 50 ; 1253, 1254 au
+85 — 13 entrées) ; une partie déjà commencée les apprend en entrant au combat (rien n'est oublié). Son IA s'en sert : l'urgent Ce Que Le Dragon Rend puis
+Guérir (5 PM), ses coups Vague Grand (un ennemi) et Souffle du Nord (la zone, d'abord contre trois ou plus) devant ses poings, hors « Assaut » la Bénédiction
+Stellaire (143) si personne ne la porte et le Flux de Mana (130) à qui a moins de la moitié de ses PM. **S1, il grandit avec elle** : chaque statistique vaut au
+moins `partKorrah` **75 %** de celle de Korrah (base + équipement, sans ses bonus de combat) — un plancher, sa classe n'est pas touchée : au niveau 1, 571 → 5 520 PV,
+18 → 183 d'ATQ ; au niveau 89, ses PV restent ceux de sa classe (7 067). **S3, sa garde se voit** : « 🛡 1 240 » dans la ligne de Korrah, ce qu'il a encaissé ce
+combat (`encaisseDansLaLigne`), rien à 0. **Mesure** (`lequipe_a_chaque_niveau`, mêmes 60 combats, niveaux 20-89) : ses soins **7 549 → 78 562 PV**
+(×10), sa part des dégâts 0,5 → 0,1 % (en « libre », il couvre, bénit et soigne avant de frapper ; « Assaut » le fait frapper), il encaisse 31 → 23 % des coups
+ennemis, tombé 3 → 2 fois ; 51 → 53 victoires sur 60, 3,47 → 3,35 tours ; boss 4/6 → 4/6. Banc : `navigateur/seiryu_grandit.js` (20 contrôles).
+
+**seiryu pense** (`Korrah.js` v1.6, 2026-12-10 ; JOKO : *« Même les odre donné. Il faut mettre beaucoup plus stratégique et intelligence »*, puis, sur
+les pistes : *« I1 Il pèse, I2 Il anticipe, I3 Ordres intelligents »* — pas pris : I4, l'intelligence liée aux paliers et un mot au-dessus de lui ; Sauvage reste
+comme avant). **I1, il pèse** (dès « Dressé ») : chaque technique qu'il peut payer, sur chaque cible, en vrais chiffres — le soin qui sert (jamais le surplus ;
+la vie d'après le coup qu'on voit venir : sous le quart ×4, sous 55 % ×1,6, à 95 % presque rien ; Korrah ×1,4, elle tombe il tombe), les dégâts de la formule
+(élément, défense), achever, l'ennemi qui fait le plus mal (sa mémoire), un bouclier qu'une faiblesse briserait, garder de quoi payer un soin d'urgence ; « Assaut » :
+ses coups seuls ; « Devant moi » : jamais un coup. **I2, il anticipe** : l'élan d'un ennemi (261), la ⚡ Charge d'un boss (207), la cible qu'un Marqué montre
+(LeMarqueSeLit) — il soigne avant le coup qui la mettrait au bord, la garde de groupe pèse plus, son blindage (Posture de Fer) aussi ; « Devant Vous » seulement
+quand quelqu'un est sous le quart (MV ne fait prendre le coup qu'à la place de qui est au bord). **I3, les ordres** : « Vise ça » (1255) prend son meilleur coup à
+une cible sur celle de Korrah (Vague Grand sur une faiblesse à l'eau ; plus toujours Poings Enchaînés) et la garde (×1,5, `focusOrdre`) jusqu'à ce qu'elle tombe ou
+que le combat finisse ; « Soigne-le » (1264) : le moins cher qui rend ce qui manque (Guérir pour 300 PV), sinon le plus fort, Le Souffle Long si trois sont blessés ;
+Étau, Unisson, Rends-le restent exacts (*« contrôle total »*). Réglages `ilPense` (non : la liste de la v1.5), `focusOrdre`, `ordreVise`, `ordreSoigne` ;
+`Seiryu.noter / menaces / penser / meilleurSur / soinPour / focus / _sansPenser`. **Mesure** (`lequipe_a_chaque_niveau`, les mêmes 60 combats que la v1.5, niveaux 20-89) : 53 victoires sur 60, 3,35 tours ; ses soins 78 562 → 80 597 PV ; sa part des dégâts 0,1 → 0,2 % (il frappe quand personne n'a besoin de lui : le Souffle Qui Couvre, puis Souffle du Nord contre trois et plus) ; il encaisse 21 % des coups, tombé 2 fois ; boss niveau 89 3/3 en 3 tours ; niveau 70 0/3 à la première série, 1/3 (20,7 tours) à la seconde — comme la v1.5 (1/3) : du bruit. Banc : `navigateur/seiryu_pense.js` (20 contrôles).
+
 **Un plugin par héros** (`Vesper.js` v1.0, `Korrah.js` v1.0, 2026-12-06 ; JOKO : *« il y a beaucoup de plugins uniquement pour eux deux […]
 c'est plus simple de tout mettre sur un seul plugin et de tout relier »*, puis, sur les pistes : *« F1 Un plugin par héros »* et *« F2 Les doublons en
 une règle »*). **F1, fait** : `Vesper.js` réunit LePacteDeSang et LesStylesDeVesper, à la place du Pacte dans la liste (ils s'y suivaient) ;
@@ -442,12 +591,12 @@ ligne de seiryu se tait. Les fenêtres restent (l'écran de victoire, les bancs 
 coup et s'additionnaient — le Style Sang (20 %), la Voie du Sang (MaitriseVoies, 45 %), le Berserker (25 %), le drain de la fiche (100 %) : un coup en Sang
 rendait 66 %, la Pluie de Flèches 168 %, sous le Berserker et le Masque 193 %. Pendant un coup sur un ennemi, chacune dit ce qu'elle rendrait
 (`PacteDeSang.vol`), et à la fin du coup **seule la plus forte de celles qui passent** rend (en Garde, la Voie et la fiche ne passent pas : le Berserker
-rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). L'Attaque en Sang 66 → 46 %, Première Entaille sous le Berserker 92 → 46 %,
+rend ses 25 %) ; le Pacte brûlé sous le Masque rend **à côté** (la Dette paie). Lame Liquide en Sang 66 → 46 % (l'Attaque aussi, jusqu'au retrait de sa Voie par défaut : plus bas), Première Entaille sous le Berserker 92 → 46 %,
 la Pluie 168 → 100 % ; la ligne dit « 🩸 Sang · rend 25 % » sous le Berserker (« rend 20 % +25 % » avant). Mesuré avant de choisir (simulateur, 16 combats
 par niveau, 28-89, Vesper en Sang) : dans le bruit. **La riposte la plus forte reste** (`LeMouvement`) : `<Riposte>` arme `Math.max` du Reflux déjà armé —
 Posture de Parade, un art de l'Onde, remettait à ×1 le Reflux ×2 qu'elle venait d'armer ; les gardes du Miroir gardent leurs deux ripostes (Reflux ×1
 et Renvoi : le Renvoi part au 1er coup, le Reflux au suivant). **Korrah** : Change et `<APlace>` sont déjà une règle (l'état 245, le même
-`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (18 contrôles, avec les
+`applySubstitute`), « Protège-le » en est une autre (seiryu prend le coup) : rien ne change. Banc : `navigateur/un_coup_un_vol.js` (20 contrôles, avec les
 contre-épreuves : la règle coupée rend 66 / 168 / 92 %, la ligne d'avant ; le Reflux remis à ×1). La ligne « boit le sang de la blessure » ne s'écrit
 que pour la part qui rend ; `la_regle_pour_tous` compte la part offerte par la Voie (Ouvrir, un drain de fiche, la couvre) et joue Vesper dans son action ;
 `les_verbes` accepte un Reflux ×2 sur Contre-Éclat (ses deux échecs d'avant restent : les balises 1145, 1117, 1179 ; Cloison). Une ligne qui ne tient plus en police 12 se resserre : l'adaptation de la Garde ne garde que le nom de la plus forte (« ⚙ Physique +1 ») ; un Pacte à 0 ne s'écrit pas. Bancs : `la_ligne_du_style` (32), `la_ligne_de_korrah` (47),
@@ -833,7 +982,7 @@ plancher du Mana Pur de `7_trois_sources` passe à 43. Mesure (6 parties de chaq
 l4 »*, puis *« Montre-moi d'abord »* pour la Garde et le Sang). Mesuré avant : en Lame, 19 de ses 22 mouvements prenaient la
 Voie du Sang (sa `<VoieDefaut: sang>`) — le Style « ni sang » drainait, et son flux ne montait presque jamais ; ses 18 arts
 n'avaient aucun verbe. **L1** — en Lame, un mouvement sans Voie à lui prend celle de l'arme tenue (`voiesDesArmes` : épée
-Miroir, dague Éclair, hache Forge, lance Vide, distance Flash, poings Onde ; sans famille, le fouet : le Sang), par un crochet de
+Miroir, dague Éclair, hache Forge, lance Vide, distance Flash, poings Onde ; sans famille, le fouet : le Sang — aucune depuis le 2026-12-09, plus bas), par un crochet de
 MaitriseVoies (`Voies.voieDuGeste`) ; une Voie écrite reste la sienne ; changer de Style change de Voie, donc le flux monte.
 **L2** — un verbe du corps par art, tiré de sa description, avec sa ligne : épée Ouvre / Entre / Premier (Iaï), dague Premier /
 Ouvre / Sur, hache Ouvre / Entre / Lâche (Couperet), lance Sur / Ouvre / Finit (Saut du Héron), distance Premier / Reprise /
@@ -844,6 +993,33 @@ chaque côté) : 2,00 → 1,95 tours, boss 31 → 30 sur 40, sa part des dégât
 plus (Iaï 6-7 → 10-13 %, Couperet 2 → 5-6 %, Communion des Quatre 47 → 33 %) ; l'équipe (3 parties contre 6) : 2,76 → 2,75 tours,
 boss 42 → 44 sur 60. Bancs : `navigateur/la_lame_de_vesper.js` ; `les_signatures` joue le contre-temps en Garde, `la_regle_pour_tous` la Voie
 par défaut en Sang (en Lame, c'est celle de l'arme).
+**Vesper n'a plus de Voie par défaut** (JOKO, commit « O?O?O? », 2026-12-09 : `<VoieDefaut: sang>` retiré de sa fiche ; à « c'est voulu ? » : *« Oui »*).
+Une Voie ne vient plus que d'une `<Voie:>` écrite (ses 27 techniques `<Voie: sang>` — Lame Liquide, Ouvrir… — la gardent) ou, en Lame, de l'arme tenue.
+En Sang et en Garde, ses mouvements sans Voie écrite (l'Attaque, Double et Triple Attaque, Tranche-Néant et ses variantes, les duos, le Bras de fer)
+n'ont plus de Voie : ni posture, ni flux, ni drain de la Voie du Sang — l'Attaque en Sang ne rend plus que les 20 % du Style (46 % avant) ; au fouet (aucune
+famille), aucune Voie. Les bancs suivent : `la_regle_pour_tous` (l'Attaque de Vesper ne prend aucune Voie, Ouvrir boit toujours), `la_lame_de_vesper` (29 :
+le fouet et l'Attaque en Sang / Garde sans Voie, Lame Liquide garde la sienne, le flux monte de la Lame à Lame Liquide), `un_coup_un_vol` (20 : « la plus
+forte seule » sur Lame Liquide, l'Attaque en Sang 20 %).
+
+**Son pouvoir** (`Vesper.js` v1.2, 2026-12-10 ; JOKO : *« J'aimerais que tu développer beaucoup plus son pouvoir »*, puis, sur les pistes : *« P1 Le sang
+versé, P2 La riposte inscrit, P3 Manier le sang, P4 Rendre le Sang sur eux »*). La Bible : *« ce sang se manie par les voies d'art »*, *« une attaque de sang n'a
+pas de formule »*, *« le sang se paie en sang »*, *« elle inscrit une Dette de sang sur l'ennemi, l'absorbe en Pacte, frappe sous le Masque Rouge »*. Aucune fiche
+ne change. **P1, le sang versé** : la vie qu'elle paie pour une technique de son don (branches sang et Berserk, types 10 et 5, ou une `<Voie: sang>`) entre dans son
+Pacte (`sangVerse` 100 %), « 🩸 Le sang versé · Pacte 7 % » — pas en Lame (pas de Pacte), pas une technique hors de son don. **P2, la riposte inscrit** : en Sang,
+chaque riposte (Reflux, Renvoi, contre-temps : `LeMouvement.riposte`) inscrit la Dette sur l'ennemi qu'elle frappe, « 🩸 Dette inscrite » au-dessus de lui
+(`riposteInscrit`) — pas en Garde ni en Lame. **P3, manier le sang** : sous le Masque (Sang ou Garde), « 🩸 Manier le sang » juste avant la Garde — ne prend pas son
+tour, une fois par tour, avant sa 1re action ; coûte **20 % de ses PV max pris au Pacte** (`coutManier`, le Masque peut tomber : l'aide le dit) ; trois formes :
+**🗡 Lame** (son prochain coup sur un ennemi +50 %, toute l'action, puis elle s'en va ; `manierLame`), **🛡 Bouclier** (le prochain coup d'un ennemi, tout entier ;
+`manierBouclier` 0 = tout, sinon n % de ses PV max ; un allié qui la touche ne l'use pas), **〰 Fouet** (chaque porteur de la Dette prend 200 % du prix, sans
+absorber la Dette ; grisé sans porteur ; `manierFouet`) ; l'ordre devient « 🩸 Sang manié », grisé ; la forme qui attend se lit dans sa ligne (« 🩸 60 % · MASQUE ·
+🗡 +50 % ») ; le son Absorb1 du jeu (`sonManier`). **P4, Rendre le Sang sur eux** (1143) : chaque ennemi qui porte la Dette prend la moitié du Pacte
+(`rendreSurEux` 50), sa Dette est reprise, et ce qui est pris s'ajoute au soin (`rendreSoinSurEux` 100) ; sans porteur, le soin d'avant (Pacte ÷ 2 + ATQ × 1,5).
+Choix faits en le faisant (à JOKO) : la Dette reprise par P4 ne se ré-absorbe pas sur la cible de Rendre le Sang dans le même coup (avant : Pacte à 0, puis +65 %) ;
+le Fouet n'absorbe pas la Dette ; le Bouclier prend tout le coup. Pas mesuré au simulateur (`lequipe_a_chaque_niveau` ne passe ni par les ordres ni par les ripostes).
+`PacteDeSang.manier / peutManier / montrerManier / formes / forme / aideForme / coutManier / porteurs / duDon / riposte / reglages`. Banc :
+`navigateur/le_pouvoir_de_vesper.js` (39 contrôles). Adaptés à P1 (ils faisaient payer la vraie technique : le sang versé entre maintenant au Pacte) :
+`vesper_et_ael` (l'inscription ne laisse au Pacte que le sang versé, l'absorption +65 % par-dessus, Rendre le Sang compte le Pacte une fois son prix payé), `un_coup_un_vol`
+(le Pacte brûlé se compte après le prix).
 
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang
@@ -1405,6 +1581,11 @@ dans la troupe 33 : le banc attend encore Dono — à JOKO de dire où vit le du
 - une page de troupe en portée **« Moment »** se relance dès qu'elle finit (depuis CombatFluide v1.2, une fois par étape du combat) : avec un texte, le combat ne
   commence jamais ;
 - « Soigner l'ennemi » (334) **retire aussi tous ses états** (Immortel compris) : les reposer après.
+- **Yanfly attrape les erreurs** d'un script d'événement, d'une condition « Script », du code d'une note (passifs, Lunatic) et de
+  certaines formules (`Yanfly.Util.displayError`, ~70 endroits) : rien ne plante, la chose ne fait rien, seule la console (F8) le dit.
+  Le mouchard (v1.3) les note comme « silencieuses » ;
+- deux `var` du même nom dans une même fonction n'en font qu'une : une enveloppe posée plus bas (`var _exec = …executeCommand`) prend
+  la place de celle d'au-dessus, qui s'appelle alors elle-même (LeMouchard v1.3, attrapé par son banc : « Maximum call stack ») ;
 - dans NW.js (le test de RPG Maker), **`require('inspector')` et une session du profileur de V8 ferment le jeu**, sans message ni
   erreur : le jeu « sort » (LeMouchard v1.1, 2026-12-07). Le navigateur ne le montre pas (il n'a pas `require`).
 

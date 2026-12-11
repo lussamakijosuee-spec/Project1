@@ -125,10 +125,11 @@ function ok(nom, cond, detail) {
 
     console.log('\n── « VISE ÇA » — il attaque, et c\'est lui qui frappe ' + '─'.repeat(20));
     var c1 = (await jouer({ skill: 1255, cible: 0 })).coups;
-    var seiryuFrappe = c1.filter(function (c) { return c.quiId === 6 && c.skill === 1249 && c.v > 0; });
+    // v1.6 (Korrah.js, « Vise ça » dit une intention) : son meilleur coup à une cible, plus seulement les poings
+    var seiryuFrappe = c1.filter(function (c) { return c.quiId === 6 && [1249, 1250, 1251, 469, 219].indexOf(c.skill) >= 0 && c.v > 0; });
     var korrahFrappe = c1.filter(function (c) { return c.quiId === 2 && c.v > 0; });
-    ok('seiryu lance « Poings Enchaînés » sur l\'ennemi visé', seiryuFrappe.length > 0,
-        seiryuFrappe.map(function (c) { return c.cible + ' −' + c.v; }).join(', '));
+    ok('seiryu frappe l\'ennemi visé de son meilleur coup à une cible', seiryuFrappe.length > 0,
+        seiryuFrappe.map(function (c) { return c.skill + ' → ' + c.cible + ' −' + c.v; }).join(', '));
     ok('Korrah ne frappe pas elle-même (contre-épreuve)', korrahFrappe.length === 0);
 
     console.log('\n── « ÉTAU DE L\'ARMURE » lancée par Korrah = un ordre ' + '─'.repeat(19));

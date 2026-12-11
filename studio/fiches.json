@@ -1,0 +1,39 @@
+{
+ "aide": "Les fiches du panneau des plugins (Studio → 🧩 Plugins). Une fiche = des plugins vus ensemble. Le panneau range un plugin ici quand tu choisis « Fiche : … » sur lui ; un plugin qui n'est dans aucune fiche est dans « Le reste », par sa section. genre : heros, boss ou jeu. mesure : ce que « Mesurer » propose pour cette fiche (troupe, niveau). ennemis : les fiches d'ennemis dont l'onglet Balises montre la note.",
+ "groupes": [
+  { "id": "vesper", "nom": "Vesper", "genre": "heros", "acteur": 1, "mots": ["Vesper", "PacteDeSang", "StylesVesper"],
+    "plugins": ["Vesper", "LeMouvement", "MaitriseVoies"], "mesure": { "mode": "jeu", "niveaux": "36,70,89", "vesper": "" } },
+  { "id": "korrah", "nom": "Korrah et seiryu", "genre": "heros", "acteur": 2, "mots": ["Korrah", "seiryu", "FroidConfie", "Seiryu"],
+    "plugins": ["Korrah"], "mesure": { "mode": "jeu", "niveaux": "20,36,52,70,89" } },
+  { "id": "ludwing", "nom": "ludwing", "genre": "heros", "acteur": 3, "mots": ["ludwing", "Registre"],
+    "plugins": ["LeRegistre", "LesJeuxDeLudwing", "PorteurDAmes", "RoyaumeImperial", "LeRoyaumeSeBrise", "LouCopySystem", "InvocationAmes"], "mesure": { "mode": "jeu", "niveaux": "36,70,89" } },
+  { "id": "ael", "nom": "Aël", "genre": "heros", "acteur": 4, "mots": ["Aël", "BibliothequeAel"],
+    "plugins": ["LaBibliothequeDAel", "CielDAel", "LaParole"], "mesure": { "mode": "jeu", "niveaux": "36,70,89" } },
+
+  { "id": "keveratus", "nom": "Kevératus Vultric", "genre": "boss", "ennemis": [21], "mots": ["Kevératus", "MahoragaBoss"],
+    "plugins": ["MahoragaBoss"], "mesure": { "mode": "troupe", "troupes": "21", "niveau": 89, "combats": 3 } },
+  { "id": "ardelia", "nom": "Ardélia, la Souveraine Écarlate", "genre": "boss", "ennemis": [830, 824], "mots": ["Ardélia", "LAvatarDeLaFille"],
+    "plugins": ["LAvatarDeLaFille", "LeChant", "LesPartitions"], "mesure": { "mode": "troupe", "troupes": "92", "niveau": 89, "combats": 2 } },
+  { "id": "ordo", "nom": "ordo et chao", "genre": "boss", "ennemis": [828, 827], "mots": ["ordo", "chao", "LaSagesse"],
+    "plugins": ["LaSagesse"], "mesure": { "mode": "troupe", "troupes": "559,558", "niveau": 70, "combats": 3 } },
+  { "id": "percepteur", "nom": "Le Percepteur", "genre": "boss", "ennemis": [798, 796, 797], "mots": ["Percepteur"],
+    "plugins": [], "mesure": { "mode": "troupe", "troupes": "529", "niveau": 70, "combats": 2 } },
+  { "id": "dono", "nom": "Dono", "genre": "boss", "ennemis": [427, 829, 77], "mots": ["Dono", "DonoBoss"],
+    "plugins": ["DonoBoss", "DonoKamui"], "mesure": { "mode": "troupe", "troupes": "517,830", "niveau": 89, "combats": 2 } },
+  { "id": "chapitre1", "nom": "Les boss du Chapitre 1", "genre": "boss", "ennemis": [864, 865, 866, 867, 868, 869, 870, 871, 872], "mots": ["Corvina", "Orgueil-sans-Nom", "Parler"],
+    "plugins": ["LesPeuples", "Parler"], "mesure": { "mode": "troupe", "troupes": "833-871", "combats": 2 } },
+  { "id": "tousboss", "nom": "Tous les boss", "genre": "boss", "mots": ["MecaniquesDeBoss", "ScenesDeBoss"],
+    "plugins": ["MecaniquesDeBoss", "MecaniquesDeBossSuite", "ScenesDeBoss", "AstfglSCB", "EquilibreDesCombats", "LesInstincts", "LeMarqueSeLit"], "mesure": { "mode": "jeu", "niveaux": "52,70,89" } },
+
+  { "id": "arts", "nom": "Les trois arts et les éléments", "genre": "jeu", "mots": ["LesTroisArts"],
+    "plugins": ["LesTroisArts", "LEcrit", "FusionElements", "LesInteractions"] },
+  { "id": "combat", "nom": "Le combat", "genre": "jeu", "mots": ["CombatFluide"],
+    "plugins": ["CombatFluide", "RapportDeCombat", "CombatTactique", "LesFavoris", "FamillesDeCapacites", "LeMouchard"] },
+  { "id": "menus", "nom": "Les menus", "genre": "jeu", "mots": ["LesMenus"],
+    "plugins": ["LesMenus", "OrbeDesCapacites", "LeTableauDesElements", "DebutMarques"] },
+  { "id": "village", "nom": "Le village et la plage", "genre": "jeu", "mots": ["Habitants", "VieDuVillage"],
+    "plugins": ["Habitants", "VieDuVillage", "AlleesEtVenues", "LaPlage"] },
+  { "id": "monde", "nom": "Le temps, la météo, les effets", "genre": "jeu", "mots": ["MeteoVivante"],
+    "plugins": ["MeteoVivante", "LesEffetsDeMOG", "UnSeulHud"] }
+ ]
+}

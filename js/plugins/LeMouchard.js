@@ -1,8 +1,8 @@
 //=============================================================================
-// LeMouchard.js — v1.2
+// LeMouchard.js — v1.3
 //=============================================================================
 /*:
- * @plugindesc v1.2 ■ Le mouchard des gels : le jeu note tout seul chaque moment où l'écran reste figé, ce qu'il faisait et qui a pris le temps. Maj+F7 les montre.
+ * @plugindesc v1.3 ■ Le mouchard des gels et des erreurs : le jeu note tout seul chaque moment où l'écran reste figé, et chaque plantage (la pile, l'événement, le plugin). Maj+F7 les montre.
  * @author JOKO (Claude)
  *
  * @param seuil
@@ -91,8 +91,24 @@
  *   durer celle d'un boss autant d'images que son image est haute (262, 4,4 s,
  *   moins le chiffre du coup). Une chute, un clignotement, une apparition
  *   (l'effet d'un combattant) bougent : ce n'est plus noté.
+ *  LES ERREURS (v1.3, 2026-12-10)
+ *   Quand le jeu plante, MV n'affiche que le nom et le message ; la pile part
+ *   dans la console (F8). Le mouchard note maintenant chaque plantage : le
+ *   message, où (la carte, le combat), l'événement qui tournait (« carte 29 «
+ *   Ville » · év. 12 « Mado » · page 1 · ligne 4 · Script (355) », un
+ *   événement commun, une page de troupe), l'action du combat, et la pile
+ *   (« ↳ Fonction (js/plugins/X.js:12:5) »). L'écran d'erreur ajoute le
+ *   plugin et sa ligne au message (« — LaSagesse.js, ligne 147 ») : une
+ *   capture suffit. Le Studio (🧯 Les erreurs du jeu) lit mouchard.txt et
+ *   explique chaque erreur.
+ *   ■ Les erreurs SILENCIEUSES : Yanfly attrape les erreurs d'un script
+ *     d'événement, d'une condition, du code d'une note (passifs, Lunatic), de
+ *     certaines formules — le jeu continue, la chose ne fait rien, et rien ne
+ *     le dit (la console seulement). Le mouchard les note aussi, une fois par
+ *     session chacune, avec le code qui a raté (« ⌨ »).
 
  *  Pour un banc : Mouchard.gels() (la liste), Mouchard.vider(), Mouchard.ipsMin,
+ *                 Mouchard.noterErreur(nom, message, pile), Mouchard.pileDe(e) ;
  *                 Mouchard._eteint = true coupe tout ; Mouchard.chronos() (le
  *                 temps de la dernière image, par morceau) ; Mouchard._profileur
  *                 ({ demarrer(), arreter(rappel(profil)) }) remplace celui de V8,
@@ -122,6 +138,12 @@ window.Mouchard = Mouchard;
         return liste;
     }
     function ligne(g) {
+        if (g.genre === 'erreur' || g.genre === 'silencieuse') {
+            var sil = g.genre === 'silencieuse';
+            return g.quand + ' · ' + (sil ? 'SILENCIEUSE ' : 'ERREUR ') + g.nom + ' : ' + g.message.replace(/ · /g, ' - ') + (sil && g.titre ? ' · ' + g.titre : '') + ' · ' + g.ou + (g.evenement ? ' · ' + g.evenement : '') + (g.action ? ' · ' + g.action : '')
+                + (sil && g.code ? '\n' + g.code.split('\n').slice(0, 8).map(function (l) { return '    ⌨ ' + l; }).join('\n') : '')
+                + (g.pile && g.pile.length ? '\n' + g.pile.map(function (l) { return '    ↳ ' + l; }).join('\n') : '');
+        }
         var nom = g.genre === 'image' ? 'IMAGE FIGÉE' : g.genre === 'lent' ? 'LE JEU RAME (' + g.ips + ' images/s)' : 'RIEN NE BOUGE';
         return g.quand + ' · ' + nom + ' ' + (g.ms / 1000).toFixed(1) + ' s · ' + g.ou
             + (g.action ? ' · ' + g.action : '') + (g.attend ? ' · attend : ' + g.attend : '') + (g.calcul ? ' · ' + g.calcul : '');
@@ -484,6 +506,132 @@ window.Mouchard = Mouchard;
     var _term = Scene_Battle.prototype.terminate;
     Scene_Battle.prototype.terminate = function () { fermer(performance.now()); return _term.apply(this, arguments); };
 
+    // ── les erreurs (v1.3) : le jeu plante, le mouchard note quoi, où, et la pile ─
+    // JOKO, 2026-12-10 : « pour que je puisse continuer le jeu sans toi ». Quand
+    // MV plante, il n'affiche que le nom et le message ; la pile (qui a appelé
+    // qui, quel fichier, quelle ligne) part dans la console de F8. Le mouchard la
+    // garde, avec l'événement qui tournait, et l'écran d'erreur dit le plugin.
+    var interpEnCours = null;
+    var _execErreur = Game_Interpreter.prototype.executeCommand;   // (pas « _exec » : déjà pris plus haut, par le chrono des commandes)
+    Game_Interpreter.prototype.executeCommand = function () {
+        var avant = interpEnCours;
+        interpEnCours = this;
+        var r = _execErreur.apply(this, arguments);
+        interpEnCours = avant;            // une exception laisse l'interpréteur fautif ici
+        return r;
+    };
+    var NOMS_COMMANDES = { 101: 'Afficher un message', 102: 'Choix', 111: 'Condition', 117: 'Événement commun', 122: 'Variable', 201: 'Transfert', 205: 'Déplacement', 231: 'Afficher une image', 301: 'Combat', 355: 'Script', 655: 'Script', 356: 'Commande de plugin' };
+    function evenementEnCours() {
+        var it = interpEnCours;
+        if (!it || !it._list) return '';
+        var cmd = it._list[it._index] || {}, t = '', i;
+        var lieu = 'ligne ' + (it._index + 1) + ' · ' + (NOMS_COMMANDES[cmd.code] || 'commande') + ' (' + cmd.code + ')';
+        if (typeof $dataCommonEvents !== 'undefined' && $dataCommonEvents) {
+            for (i = 1; i < $dataCommonEvents.length; i++) {
+                if ($dataCommonEvents[i] && $dataCommonEvents[i].list === it._list) return 'événement commun ' + i + ' « ' + $dataCommonEvents[i].name + ' » · ' + lieu;
+            }
+        }
+        var troupe = $gameTroop && $gameTroop._troopId && $dataTroops[$gameTroop._troopId];
+        if (troupe && $gameParty.inBattle()) {
+            for (i = 0; i < troupe.pages.length; i++) if (troupe.pages[i].list === it._list) return 'troupe ' + troupe.id + ' « ' + troupe.name + ' » · page ' + (i + 1) + ' · ' + lieu;
+        }
+        if (it._eventId > 0 && $gameMap && $gameMap.mapId() === it._mapId) {
+            var ev = $gameMap.event(it._eventId), data = ev && ev.event();
+            if (data) {
+                for (i = 0; i < data.pages.length; i++) if (data.pages[i].list === it._list) { t = ' · page ' + (i + 1); break; }
+                var info = $dataMapInfos && $dataMapInfos[it._mapId];
+                return 'carte ' + it._mapId + (info ? ' « ' + info.name + ' »' : '') + ' · év. ' + it._eventId + ' « ' + data.name + ' »' + t + ' · ' + lieu;
+            }
+        }
+        return lieu;
+    }
+    /** La pile, lisible : « Fonction (js/plugins/X.js:12:5) », les chemins du jeu raccourcis. */
+    function pileDe(e) {
+        var s = e && e.stack ? String(e.stack) : '';
+        return s.split('\n').slice(1).map(function (l) {
+            l = l.trim().replace(/^at /, '');
+            try { l = decodeURIComponent(l); } catch (x) { }
+            return l.replace(/[a-z-]+:\/\/[^\/\s)]*\/[^()\s]*?(js\/)/g, '$1').replace(/\?[^:)\s]*(?=:\d)/g, '');
+        }).filter(function (l) { return l; }).slice(0, 12);
+    }
+    /** Le coupable : le haut de la pile. Le moteur (rpg_*) est sauté (un plugin l'a appelé), nos enveloppes aussi ;
+     *  du code sans fichier (un script, une formule, eval) n'est la faute d'aucun plugin. */
+    function pluginDe(pile) {
+        for (var i = 0; i < pile.length; i++) {
+            var l = pile[i];
+            if (/^eval\b|eval at /.test(l)) return null;
+            var m = /js\/(plugins\/)?([^\/:()]+)\.js:(\d+)/.exec(l);
+            if (!m) { if (/<anonymous>\)?$|\(native\)$/.test(l) && !/:\d+:\d+/.test(l)) continue; return null; }
+            if (!m[1] || m[2] === 'LeMouchard') continue;
+            return { nom: m[2], ligne: +m[3] };
+        }
+        return null;
+    }
+    function noterErreur(nom, message, pile, plus) {
+        if (Mouchard._eteint) return null;
+        var g = { genre: 'erreur', ms: 0, nom: String(nom || 'Erreur'), message: String(message || ''), pile: pile || [], ou: '', action: '', attend: '' };
+        if (plus) Object.assign(g, plus);
+        try { g.ou = ou(); } catch (x) { g.ou = '?'; }
+        try { g.action = action(); } catch (x) { }
+        try { g.evenement = evenementEnCours(); } catch (x) { }
+        var p = pluginDe(g.pile);
+        if (p) g.plugin = p;
+        return noter(g);
+    }
+    Mouchard.noterErreur = noterErreur;
+    Mouchard.pileDe = pileDe;
+    function texteDuPlugin(g) { return !g ? '' : g.plugin ? ' — ' + g.plugin.nom + '.js, ligne ' + g.plugin.ligne : g.evenement ? ' — ' + g.evenement : ''; }
+    function installer() {
+        if (!SceneManager.catchException._mouchard) {
+            var _catch = SceneManager.catchException;
+            SceneManager.catchException = function (e) {
+                var g = null;
+                try { g = e instanceof Error ? noterErreur(e.name, e.message, pileDe(e)) : noterErreur('UnknownError', String(e), []); } catch (x) { }
+                if (g && (g.plugin || g.evenement) && e instanceof Error && e.message.indexOf(' — ') < 0) {
+                    try { e.message = e.message + texteDuPlugin(g); } catch (x) { }   // l'écran d'erreur dit le plugin
+                }
+                return _catch.apply(this, arguments);
+            };
+            SceneManager.catchException._mouchard = true;
+        }
+        if (!SceneManager.onError._mouchard) {
+            var _err = SceneManager.onError;
+            SceneManager.onError = function (ev) {
+                try {
+                    var e = ev && ev.error, pile = e ? pileDe(e) : [];
+                    if (!pile.length && ev && ev.filename) pile = [String(ev.filename).replace(/^.*?(js\/)/, '$1') + ':' + (ev.lineno || 0)];
+                    noterErreur(e && e.name || 'Error', ev && ev.message || String(ev), pile);
+                } catch (x) { }
+                return _err.apply(this, arguments);
+            };
+            SceneManager.onError._mouchard = true;
+        }
+    }
+    // ── les erreurs silencieuses : Yanfly les attrape (un script d'événement, une condition, le code d'une note,
+    //    une formule) et le jeu continue sans rien dire — la chose ne marche pas, c'est tout. Notées une fois par session.
+    var silencieusesVues = {};
+    function installerSilencieuses() {
+        if (typeof Yanfly === 'undefined' || !Yanfly.Util || !Yanfly.Util.displayError || Yanfly.Util.displayError._mouchard) return;
+        var _disp = Yanfly.Util.displayError;
+        Yanfly.Util.displayError = function (e, code, titreYep) {
+            try {
+                var cle = String(e && e.message) + '|' + String(code);
+                if (!silencieusesVues[cle] && !Mouchard._eteint) {
+                    silencieusesVues[cle] = 1;
+                    var g = noterErreur(e && e.name || 'Erreur', e && e.message || String(e), e instanceof Error ? pileDe(e) : [], {
+                        genre: 'silencieuse', titre: String(titreYep || ''), code: String(code || '').trim().slice(0, 600) });
+                }
+            } catch (x) { }
+            return _disp.apply(this, arguments);
+        };
+        Yanfly.Util.displayError._mouchard = true;
+    }
+    Mouchard.silencieusesVues = function () { return silencieusesVues; };
+    installer(); installerSilencieuses();
+    var _bootStart = Scene_Boot.prototype.start;
+    Scene_Boot.prototype.start = function () { installer(); installerSilencieuses(); return _bootStart.apply(this, arguments); };   // un plugin chargé après nous l'a peut-être remplacé
+    Mouchard._installer = installer;
+
     // ── Maj+F7 : les derniers gels, par-dessus le jeu ────────────────────────
     var fenetre = null, ouvert = false;
     function Sprite_Mouchard() { this.initialize.apply(this, arguments); }
@@ -508,10 +656,12 @@ window.Mouchard = Mouchard;
         var ctx = b._context;
         for (var i = l.length - 1; i >= 0 && y < h - 20; i--) {
             var g = l[i];
-            b.textColor = g.genre === 'image' ? '#ff9a7a' : '#9ad0ff';
-            b.drawText(g.quand + ' · ' + (g.genre === 'image' ? 'IMAGE FIGÉE' : g.genre === 'lent' ? 'LE JEU RAME (' + g.ips + ' images/s)' : 'RIEN NE BOUGE') + ' ' + (g.ms / 1000).toFixed(1) + ' s', 12, y, w - 24, 18);
+            var err = g.genre === 'erreur' || g.genre === 'silencieuse';
+            b.textColor = g.genre === 'silencieuse' ? '#ffb347' : err ? '#ff5a5a' : g.genre === 'image' ? '#ff9a7a' : '#9ad0ff';
+            b.drawText(g.quand + ' · ' + (err ? (g.genre === 'silencieuse' ? 'ERREUR SILENCIEUSE ' + g.nom + (g.titre ? ' (' + g.titre + ')' : '') : 'ERREUR ' + g.nom) : g.genre === 'image' ? 'IMAGE FIGÉE' : g.genre === 'lent' ? 'LE JEU RAME (' + g.ips + ' images/s)' : 'RIEN NE BOUGE') + (err ? '' : ' ' + (g.ms / 1000).toFixed(1) + ' s'), 12, y, w - 24, 18);
             y += 18; b.textColor = '#ffffff';
-            var texte = g.ou + (g.action ? ' · ' + g.action : '') + (g.attend ? ' · attend : ' + g.attend : '') + (g.calcul ? ' · ' + g.calcul : '');
+            var texte = err ? g.message + texteDuPlugin(g) + ' · ' + g.ou + (g.evenement ? ' · ' + g.evenement : '') + (g.action ? ' · ' + g.action : '')
+                : g.ou + (g.action ? ' · ' + g.action : '') + (g.attend ? ' · attend : ' + g.attend : '') + (g.calcul ? ' · ' + g.calcul : '');
             ctx.font = b._makeFontNameText();
             var mots = texte.split(' '), cur = '';
             for (var k = 0; k < mots.length && y < h - 20; k++) {

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les erreurs du jeu — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .erreur { border-left: 4px solid var(--alerte); padding: 10px 14px; margin: 10px 0; background: var(--fond); border-radius: 0 8px 8px 0; }
+  .erreur h3 { margin: 0 0 4px; font-size: 16px; }
+  .erreur.silencieuse { border-left-color: #d9a400; }
+  .erreur .message { font-family: Consolas, monospace; font-size: 12px; color: var(--discret); word-break: break-word; }
+  .erreur .sens { margin: 6px 0; }
+  .erreur .ou { color: var(--accent); font-size: 13px; margin: 4px 0; }
+  .cause { margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: var(--fond2, rgba(127,127,127,.08)); }
+  .cause b { display: block; }
+  .cause.fort { border-left: 3px solid var(--alerte); }
+  .cause.connu { border-left: 3px solid var(--accent); }
+  .cause.moyen { border-left: 3px solid #d9a400; }
+  .cause.faible { border-left: 3px solid var(--bord); }
+  .code { font-family: Consolas, monospace; font-size: 12px; background: #111; color: #ddd; padding: 6px 0; border-radius: 6px; overflow-x: auto; }
+  .code div { white-space: pre; padding: 0 8px; }
+  .code .ici { background: #5a1d1d; color: #fff; }
+  .code .n { display: inline-block; width: 52px; color: #777; text-align: right; margin-right: 10px; }
+  .pile { font-family: Consolas, monospace; font-size: 12px; }
+  .pile .plugin { color: var(--accent); }
+  .gel { padding: 6px 0; border-bottom: 1px dashed var(--bord); font-size: 13px; }
+  .gel .genre { font-weight: 600; }
+  textarea#colle { width: 100%; min-height: 120px; font-family: Consolas, monospace; font-size: 12px; }
+  .source { font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🧯 Les erreurs du jeu</h1>
+  <button id="btnActualiser">↻ Actualiser</button>
+  <a class="bouton" href="/jeu/index.html" target="_blank" id="btnJouer">🎮 Jouer ici</a>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Quand le jeu plante, RPG Maker n'affiche qu'une phrase en anglais. Ici, chaque erreur est expliquée : <b>ce qu'elle veut dire</b>, <b>d'où elle vient</b> (le plugin, la ligne, le code autour), <b>ce qui la cause</b> — le Studio cherche pour de vrai dans le projet (la fonction qui n'existe que dans un plugin éteint, le fichier qui manque ou n'a pas les mêmes majuscules, la formule de la base, les pièges déjà rencontrés) — et <b>où corriger</b>.</p>
+  <p class="discret petit"><b>🤫 Les erreurs silencieuses</b> : le jeu ne plante pas, mais un script, une condition ou le code d'une note a raté (Yanfly l'attrape et continue) — la chose ne fait rien, sans rien dire. Le mouchard les note aussi, et le Studio retrouve où est ce code.</p>
+  <p class="discret petit">Le jeu note lui-même ses plantages (le mouchard) : dans <code>mouchard.txt</code> quand tu joues depuis RPG Maker, et dans ce navigateur quand tu joues avec « 🎮 Jouer ici ». En ligne, l'écran d'erreur dit maintenant le plugin et la ligne : une capture d'un ami suffit, recopie le texte plus bas.</p>
+
+  <h2>Les erreurs notées par le jeu</h2>
+  <div id="notees"><div class="vide">Lecture…</div></div>
+
+  <h2 style="margin-top:26px">Coller une erreur</h2>
+  <div class="bloc">
+    <p class="petit discret" style="margin-top:0">Le texte de l'écran d'erreur, ou celui de la console (F8 pendant le test, onglet « Console », la ligne rouge et celles qui suivent).</p>
+    <textarea id="colle" placeholder="TypeError: Cannot read property 'name' of undefined&#10;    at Window_SkillList.drawItem (js/plugins/…)"></textarea>
+    <div class="rangee" style="margin-top:6px"><button id="btnAnalyser" class="principal">🔍 Expliquer</button></div>
+    <div id="analyseCollee"></div>
+  </div>
+
+  <h2 style="margin-top:26px">Les gels (le jeu figé, le jeu qui rame)</h2>
+  <div class="bloc">
+    <div class="rangee"><span class="discret petit" id="infoGels"></span><span style="margin-left:auto"></span><button id="btnVider">Vider mouchard.txt</button></div>
+    <div id="gels"></div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h;
+
+function blocCode(lignes) {
+  return h('div', { classe: 'code' }, lignes.map(function (l) { return h('div', { classe: l.ici ? 'ici' : '' }, h('span', { classe: 'n', texte: l.n }), l.texte); }));
+}
+function carteAnalyse(a, extra) {
+  extra = extra || {};
+  var el = h('div', { classe: 'erreur' + (extra.silencieuse ? ' silencieuse' : '') });
+  el.appendChild(h('div', { classe: 'rangee' },
+    extra.silencieuse ? h('span', { classe: 'etiq', texte: '🤫 silencieuse', title: 'Le jeu n\'a pas planté : la chose n\'a juste rien fait' }) : null,
+    h('h3', { texte: a.titre }),
+    extra.quand ? h('span', { classe: 'etiq source', texte: extra.quand + ' · ' + extra.source }) : null,
+    h('span', { style: 'margin-left:auto' }),
+    h('button', { texte: '📝', title: 'Demander à Claude', onclick: function () { S.demander({ fiche: 'Les erreurs du jeu', details: (extra.texte || a.message) + (a.ouCorriger ? '\nOù : ' + a.ouCorriger : '') + (extra.ou ? '\nPendant : ' + extra.ou : '') }, a.titre); } })));
+  el.appendChild(h('div', { classe: 'message', texte: a.message }));
+  if (a.sens) el.appendChild(h('div', { classe: 'sens', texte: a.sens }));
+  if (extra.ou) el.appendChild(h('div', { classe: 'petit discret', texte: 'Pendant : ' + extra.ou }));
+  if (a.ouCorriger) el.appendChild(h('div', { classe: 'ou', texte: '📍 ' + a.ouCorriger }));
+  if (a.causes.length) {
+    el.appendChild(h('div', { classe: 'petit', style: 'margin-top:8px', html: '<b>Ce qui la cause</b> (du plus sûr au moins sûr)' }));
+    var ordre = { fort: 0, connu: 1, moyen: 2, faible: 3 };
+    a.causes.slice().sort(function (x, y) { return ordre[x.sur] - ordre[y.sur]; }).forEach(function (c) {
+      el.appendChild(h('div', { classe: 'cause ' + c.sur }, h('b', { texte: c.titre }), h('span', { classe: 'petit', texte: c.texte })));
+    });
+  }
+  if (a.code) el.appendChild(h('div', { classe: 'code' }, a.code.split('\n').slice(0, 10).map(function (l, i) { return h('div', null, h('span', { classe: 'n', texte: '⌨' }), l); })));
+  if (a.suspect && a.suspect.extrait) {
+    el.appendChild(h('div', { classe: 'petit', style: 'margin-top:8px', html: '<b>Le code</b> — ' + S.echapper(a.suspect.fichier) + ', ligne ' + a.suspect.ligne + (a.suspect.inscrit ? (a.suspect.actif ? ' (allumé, n° ' + a.suspect.ordre + ')' : ' (éteint)') : '') }));
+    el.appendChild(blocCode(a.suspect.extrait));
+  }
+  if (a.pile.length) {
+    var d = h('details', null, h('summary', { classe: 'petit', texte: 'La pile (qui a appelé qui, le plus récent en haut) · ' + a.pile.length + ' lignes' }));
+    a.pile.forEach(function (f) {
+      d.appendChild(h('div', { classe: 'pile' + (f.plugin ? ' plugin' : ''), texte: f.texte + (f.plugin ? (f.actif ? '' : '  ← plugin éteint ou pas inscrit') : '') }));
+      if (f.extrait && f !== a.suspect) d.appendChild(blocCode(f.extrait));
+    });
+    el.appendChild(d);
+  }
+  if (a.claude && a.claude.length) {
+    var dc = h('details', null, h('summary', { classe: 'petit', texte: 'Ce que CLAUDE.md dit de ces plugins' }));
+    a.claude.forEach(function (p) { dc.appendChild(h('p', { classe: 'petit', html: S.md(p) })); });
+    el.appendChild(dc);
+  }
+  return el;
+}
+
+// les erreurs de ce navigateur (le jeu servi par le Studio : même adresse, même mémoire)
+function erreursDuNavigateur() {
+  try { return (JSON.parse(localStorage.getItem('Project1-mouchard') || '[]') || []).filter(function (g) { return g.genre === 'erreur' || g.genre === 'silencieuse'; }); } catch (e) { return []; }
+}
+function texteDe(g) { return g.nom + ': ' + g.message + '\n' + (g.pile || []).join('\n'); }
+
+function actualiser() {
+  S.api('/api/erreurs/mouchard').then(function (m) {
+    var cont = S.vider($('notees')), n = 0;
+    var nav = erreursDuNavigateur().reverse();
+    var promesses = nav.map(function (g) {
+      var sil = g.genre === 'silencieuse';
+      return S.api('/api/erreurs/analyser', { texte: texteDe(g), autour: { evenement: g.evenement, action: g.action, silencieuse: sil, titre: g.titre, code: g.code } })
+        .then(function (a) { return { a: a, x: { quand: g.quand, source: 'ce navigateur', silencieuse: sil, ou: g.ou + (g.action ? ' · ' + g.action : ''), texte: texteDe(g) + (sil && g.code ? '\nCode : ' + g.code : '') } }; });
+    });
+    Promise.all(promesses).then(function (liste) {
+      m.erreurs.forEach(function (e) { liste.push({ a: e.analyse, x: { quand: e.quand, source: 'mouchard.txt' + (e.fois > 1 ? ' · ' + e.fois + ' fois' : ''), silencieuse: e.silencieuse, ou: e.ou, texte: e.texte } }); });
+      liste.sort(function (p, q) { return p.x.quand < q.x.quand ? 1 : -1; });
+      liste.forEach(function (p) { cont.appendChild(carteAnalyse(p.a, p.x)); n++; });
+      if (!n) cont.appendChild(h('div', { classe: 'vide', texte: m.existe ? 'Aucune erreur notée. 🎉' : 'Aucune erreur notée (pas encore de mouchard.txt : il se crée la première fois que le jeu gèle ou plante, en jouant depuis RPG Maker).' }));
+    });
+    var g = S.vider($('gels'));
+    $('infoGels').textContent = m.gels.length ? m.gels.length + ' gel(s) dans mouchard.txt, le plus récent en haut' : 'Aucun gel noté.';
+    m.gels.forEach(function (x) {
+      g.appendChild(h('div', { classe: 'gel' }, h('span', { classe: 'genre', texte: x.quand + ' · ' + x.genre + ' ' }), h('span', { texte: x.texte.replace(/^(IMAGE FIGÉE|RIEN NE BOUGE|LE JEU RAME)\s*/, '') }),
+        h('div', { classe: 'petit discret', texte: x.explication })));
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnActualiser').onclick = actualiser;
+$('btnAnalyser').onclick = function () {
+  S.api('/api/erreurs/analyser', { texte: $('colle').value }).then(function (a) {
+    S.vider($('analyseCollee')).appendChild(carteAnalyse(a, { texte: $('colle').value }));
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnVider').onclick = function () {
+  if (!confirm('Vider mouchard.txt ? Une copie est gardée dans « Sauvegardes du Studio\\mouchard ».')) return;
+  S.api('/api/erreurs/vider', {}).then(function () { try { localStorage.removeItem('Project1-mouchard'); } catch (e) { } S.toast('Vidé (une copie est gardée).'); actualiser(); }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnDemander').onclick = function () { S.demander({ fiche: 'Les erreurs du jeu' }, 'Une demande sur une erreur du jeu.'); };
+window.addEventListener('focus', actualiser);
+actualiser();
+</script>
+</body>
+</html>
