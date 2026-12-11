@@ -400,7 +400,7 @@ module.exports = {
     configurer: function (o) { Object.assign(C, o); gitExe = null; return C; }, C: C,
     etat: etat, historique: historique, version: version, difference: difference, libelle: libelle, comparerData: comparerData,
     enregistrer: enregistrer, annulerFichier: annulerFichier, remettreFichier: remettreFichier, defaire: defaire, revenir: revenir,
-    verifier: verifier, envoyer: envoyer, recuperer: recuperer
+    verifier: verifier, envoyer: envoyer, recuperer: recuperer, git: git, estDepot: estDepot
 };
 module.exports.route = function (req, res, sous, url, A) {
     var post = req.method === 'POST', q = url.searchParams;

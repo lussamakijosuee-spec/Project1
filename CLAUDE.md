@@ -421,6 +421,23 @@ parlent, leur ## Son arc (« - Chapitre 1 : … ») ; au 2026-12-11, aucun n'est
 naissance avant la révolution qui ne tient pas, un âge qui n'en est pas un —, les scènes déplacées, une fuite de Mathurin dans ses vraies répliques, un fil payé trop tôt, la famille, un arc, le script,
 puis les contre-épreuves corrigées sans alerte, et la page : chaque vue, une scène glissée à la souris, un état cliqué ; le vrai projet intact).
 
+**🗺 Les cartes** (`/cartes`, `studio/cartes.js`, `studio/pages/cartes.html`, `studio/pages/photo.js`, 2026-12-11 ; JOKO, sur les idées pour les images et les cartes). En lecture seule pour le jeu.
+**La photo** : dessinée dans la page par **le moteur de RPG Maker lui-même** (pixi.js, pixi-tilemap, rpg_core.js du jeu, sans les plugins : son `Tilemap` peint les calques bas et haut), par morceaux de
+32 × 32 cases avec la rangée du dessus (le moteur y lit les bords des tables), réduite au-delà de 4 096 px (la carte 65 fait 256 × 256) ; la Ville en ~1,3 s ; ⚠ `animationFrame` doit être posé (sinon l'eau
+animée reste noire) ; les événements par l'image de leur 1re page, sous / au niveau / au-dessus des personnages comme dans le jeu ; « 💾 Image » l'enregistre en PNG (dans le navigateur). **Les calques** :
+sol, dessus, événements, noms, murs (comme `Game_Map.checkPassage` : rouge, un mur ; orange, un côté bloqué), régions, sorties (« ➜ Forêt »), épingles, grille ; molette et glisser. Un clic sur une case :
+sa région, son passage, ses tuiles, « 📌 Épingler ici » ; sur un événement : ses pages (conditions, image, déclencheur, ses répliques sans les codes, ses transferts — un clic ouvre la carte d'arrivée), où
+cliquer dans RPG Maker. Par carte : ses sorties et par où on y arrive (même par un événement commun). **🧭 L'atlas** : chaque « Transférer le joueur » direct en flèche, chaque carte en vignette (sa photo
+réduite, dessinée l'une après l'autre) ; en pointillés, aucune flèche n'y mène depuis la carte de départ (un plugin ou une variable peut y mener) ; sans les cartes de démonstration et d'atelier (hors de
+l'arbre de la carte de départ, ou « ■ ★ ✎ », « MAPnnn », « (DÉMO) ») ni les cartes sans passage, sauf à les cocher ; la parenté de l'éditeur en option. **🔎 Trouver** : dans toutes les cartes, le nom, la
+note, les répliques, les choix, les commandes de plugin, les scripts, les commentaires, les images ; un nombre trouve aussi les interrupteurs, les variables (conditions et commandes) et les transferts
+vers cette carte ; un clic ouvre la carte sur l'événement. **📌 Les épingles** : les notes de JOKO sur ses cartes (texte, couleur, fait), dans **`studio/epingles.json`** — rien dans `data/` ; la liste de
+toutes, par carte. **🕓 Avant / après** : les versions git de la carte (`versions.js` exporte `git`), comparées à la carte d'aujourd'hui — les cases redessinées (en rose), les événements ajoutés,
+retirés, déplacés (une flèche), changés (nom, pages, note) ; « voir l'ancienne » montre sa photo. L'adresse `/cartes?carte=29&ev=53` (ou `&x=&y=`, `?q=`) ouvre directement. Mesuré au 2026-12-11 :
+188 passages, 25 cartes du jeu reliées. Banc : `navigateur/les_cartes.js` (31 contrôles, sur une copie avec un petit dépôt git : la Ville et Mathurin, un événement planté — l'atlas et trouver le voient,
+une phrase que personne ne dit —, les épingles et trois refus, l'avant / après — une case, un ajouté, un déplacé, la version remise : rien —, la page : la photo en couleurs, Mathurin à sa place, le Sol
+décoché, **les murs comparés case par case à `Game_Map.checkPassage` du jeu**, épingler, l'avant / après, trouver, l'atlas et ses vignettes ; le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

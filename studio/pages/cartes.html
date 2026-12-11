@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les cartes — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { overflow: hidden; }
+  .onglets { display: flex; gap: 2px; margin-left: 12px; }
+  .onglets button { border-radius: 8px 8px 0 0; padding: 5px 12px; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vue { display: none; height: calc(100vh - 58px); }
+  .vue.active { display: flex; }
+  .gauche { width: 250px; border-right: 1px solid var(--bord); display: flex; flex-direction: column; background: var(--panneau); }
+  .gauche input { margin: 8px; width: calc(100% - 16px); }
+  #arbre { flex: 1; overflow: auto; font-size: 13px; }
+  .c-l { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; }
+  .c-l:hover { background: var(--accent-doux); }
+  .c-l.choisie { background: var(--accent-doux); box-shadow: inset 3px 0 var(--accent); }
+  .c-l .n { color: var(--discret); font-family: Consolas, monospace; font-size: 11px; min-width: 22px; }
+  .c-l .p { margin-left: auto; font-size: 11px; }
+  .centre { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .outils { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--bord); font-size: 13px; }
+  .outils label { display: flex; gap: 3px; align-items: center; white-space: nowrap; }
+  .outils select { width: auto; }
+  #cadre { flex: 1; position: relative; overflow: hidden; background: repeating-conic-gradient(#0001 0 25%, transparent 0 50%) 0 0/24px 24px; }
+  #toile { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #toile.tire { cursor: grabbing; }
+  #attente { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--discret); pointer-events: none; }
+  .droite { width: 330px; border-left: 1px solid var(--bord); overflow: auto; padding: 10px 12px; background: var(--panneau); font-size: 13px; }
+  .droite h3 { margin: 10px 0 4px; font-size: 15px; }
+  .droite .ou { color: var(--accent); font-size: 12px; }
+  .page-ev { border-left: 3px solid var(--bord); padding: 3px 8px; margin: 5px 0; background: var(--fond); border-radius: 0 6px 6px 0; }
+  .page-ev .t { font-family: Consolas, monospace; font-size: 12px; color: var(--discret); word-break: break-word; }
+  .lien-c { color: var(--accent); cursor: pointer; }
+  .diff-l { font-size: 12px; margin: 2px 0; }
+  .vue-pleine { flex-direction: column; overflow: auto; padding: 14px 20px 40px; }
+  .resultat { border-left: 4px solid var(--bord); padding: 5px 10px; margin: 4px 0; background: var(--panneau); border-radius: 0 8px 8px 0; cursor: pointer; font-size: 13px; max-width: 1100px; }
+  .resultat:hover { border-left-color: var(--accent); }
+  .resultat .x { font-family: Consolas, monospace; font-size: 12px; color: var(--discret); word-break: break-word; }
+  .epingle-l { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; margin: 4px 0; background: var(--panneau); max-width: 900px; font-size: 13px; }
+  .epingle-l.fait { opacity: .55; } .epingle-l.fait .txt { text-decoration: line-through; }
+  .rond { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; margin-top: 3px; }
+  #toileAtlas { width: 100%; height: calc(100vh - 150px); border: 1px solid var(--bord); border-radius: 8px; background: var(--panneau); display: block; cursor: grab; }
+  .bulle { position: fixed; pointer-events: none; background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; padding: 3px 8px; font-size: 12px; display: none; z-index: 9; max-width: 340px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🗺 Les cartes</h1>
+  <div class="onglets" id="onglets">
+    <button data-vue="carte" class="actif">🗺 Carte</button><button data-vue="atlas">🧭 Atlas</button><button data-vue="trouver">🔎 Trouver</button><button data-vue="epingles">📌 Épingles</button>
+  </div>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+
+<div class="vue active" id="vueCarte">
+  <div class="gauche"><input id="filtreCartes" placeholder="Trouver une carte…"><div id="arbre"></div></div>
+  <div class="centre">
+    <div class="outils">
+      <label><input type="checkbox" data-c="dessous" checked>Sol</label>
+      <label><input type="checkbox" data-c="dessus" checked>Dessus</label>
+      <label><input type="checkbox" data-c="evenements" checked>Événements</label>
+      <label><input type="checkbox" data-c="noms">Noms</label>
+      <label><input type="checkbox" data-c="passages">Murs</label>
+      <label><input type="checkbox" data-c="regions">Régions</label>
+      <label><input type="checkbox" data-c="sorties" checked>Sorties</label>
+      <label><input type="checkbox" data-c="epingles" checked>Épingles</label>
+      <label><input type="checkbox" data-c="grille">Grille</label>
+      <span style="margin-left:auto"></span>
+      <select id="avantApres" style="width:auto;max-width:320px"><option value="">🕓 Avant / après…</option></select>
+      <label id="lblAncienne" style="display:none"><input type="checkbox" id="voirAncienne">voir l'ancienne</label>
+      <button id="btnAjuster" title="Toute la carte">⤢</button>
+      <button id="btnImage" title="Enregistrer l'image (PNG)">💾 Image</button>
+    </div>
+    <div id="cadre"><canvas id="toile"></canvas><div id="attente">Choisis une carte à gauche.</div></div>
+  </div>
+  <div class="droite" id="droite"><div class="vide">Clique une case ou un événement.</div></div>
+</div>
+
+<div class="vue vue-pleine" id="vueAtlas">
+  <div class="rangee" style="align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <b>🧭 Qui mène où</b>
+    <label class="petit"><input type="checkbox" id="atlasSeules"> les cartes sans passage</label>
+    <label class="petit"><input type="checkbox" id="atlasParents"> la parenté (l'arbre de RPG Maker)</label>
+    <label class="petit"><input type="checkbox" id="atlasDemo"> les cartes de démonstration et d'atelier</label>
+    <span class="petit discret" id="atlasBilan"></span>
+  </div>
+  <p class="petit discret" style="margin:0 0 6px">Chaque flèche est un « Transférer le joueur » (direct) d'un événement ou d'un événement commun. Une carte en pointillés : aucun passage connu depuis la carte de départ — un plugin ou une variable peut quand même y mener. Survole pour voir les portes, clique pour ouvrir la carte.</p>
+  <canvas id="toileAtlas"></canvas>
+</div>
+
+<div class="vue vue-pleine" id="vueTrouver">
+  <div class="rangee" style="max-width:700px"><input id="q" placeholder="Un nom, une phrase, une commande, un numéro d'interrupteur ou de variable, une image…"><button id="btnTrouver" class="principal">Trouver</button></div>
+  <p class="petit discret">Dans toutes les cartes : le nom des événements, leurs notes, ce qu'ils disent, leurs choix, leurs commandes de plugin, leurs scripts, leurs commentaires, leurs images ; un nombre trouve les interrupteurs, les variables et les transferts vers cette carte.</p>
+  <div id="resultats"></div>
+</div>
+
+<div class="vue vue-pleine" id="vueEpingles">
+  <h2 style="margin:0 0 4px">📌 Les épingles</h2>
+  <p class="petit discret">Tes notes posées sur les cartes (« ici, un coffre », « ce PNJ doit bouger »). Sur une carte, clique une case puis « 📌 Épingler ici ». Elles sont gardées dans <code>studio/epingles.json</code> : rien n'est écrit dans le jeu.</p>
+  <label class="petit"><input type="checkbox" id="voirFaites"> montrer celles qui sont faites</label>
+  <div id="listeEpingles"></div>
+</div>
+<div class="bulle" id="bulle"></div>
+
+<script src="/pages/commun.js"></script>
+<script src="/pages/photo.js"></script>
+<script>
+var E = { cartes: [], id: 0, carte: null, detail: null, rendu: null, images: {}, base: null, vue: { x: 0, y: 0, z: 1 }, choix: null, surligne: null, diff: null, ancienne: null, epingles: [] };
+var Q = new URLSearchParams(location.search);
+var COUL = { jaune: '#f1c40f', rouge: '#e74c3c', vert: '#2ecc71', bleu: '#3498db', violet: '#9b59b6' };
+function calque(n) { var c = document.querySelector('[data-c="' + n + '"]'); return c && c.checked; }
+
+// ── les onglets ─────────────────────────────────────────────────────────────
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.getAttribute('data-vue')); }; });
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === v); });
+  [].forEach.call(document.querySelectorAll('.vue'), function (d) { d.classList.toggle('active', d.id === 'vue' + v.charAt(0).toUpperCase() + v.slice(1)); });
+  E.onglet = v;
+  if (v === 'atlas') Atlas.ouvrir();
+  if (v === 'epingles') listeEpingles();
+  if (v === 'carte') dessiner();
+}
+
+// ── la liste ────────────────────────────────────────────────────────────────
+function chargerListe() {
+  return S.api('/api/cartes').then(function (l) { E.cartes = l; dessinerArbre(); });
+}
+function dessinerArbre() {
+  var q = S.$('filtreCartes').value.trim().toLowerCase(), box = S.vider(S.$('arbre'));
+  var enfants = {}; E.cartes.forEach(function (c) { (enfants[c.parent] = enfants[c.parent] || []).push(c); });
+  (function marcher(p, prof) {
+    (enfants[p] || []).forEach(function (c) {
+      if (!q || c.nom.toLowerCase().indexOf(q) >= 0 || String(c.id) === q)
+        box.appendChild(S.h('div', { classe: 'c-l' + (c.id === E.id ? ' choisie' : ''), 'data-id': c.id, style: 'padding-left:' + (8 + (q ? 0 : prof * 12)) + 'px', title: c.nom + ' · ' + c.largeur + '×' + c.hauteur + ' · ' + c.evenements + ' événements', onclick: function () { ouvrir(c.id); } },
+          S.h('span', { classe: 'n' }, c.id), S.h('span', {}, c.nom), c.epingles ? S.h('span', { classe: 'p' }, '📌' + c.epingles) : null));
+      marcher(c.id, prof + 1);
+    });
+  })(0, 0);
+}
+S.$('filtreCartes').oninput = dessinerArbre;
+
+// ── ouvrir une carte ────────────────────────────────────────────────────────
+function ouvrir(id, puis) {
+  id = Number(id); E.id = id; E.choix = null; E.diff = null; E.ancienne = null; S.$('voirAncienne').checked = false; S.$('lblAncienne').style.display = 'none';
+  dessinerArbre(); majAdresse();
+  S.$('attente').textContent = 'La photo se prend…'; S.$('attente').style.display = 'flex';
+  var n = String(id).padStart(3, '0');
+  return Promise.all([fetch('/jeu/data/Map' + n + '.json').then(function (r) { return r.json(); }), S.api('/api/cartes/carte?id=' + id), S.api('/api/cartes/historique?id=' + id)])
+    .then(function (r) {
+      if (E.id !== id) return;
+      E.carte = r[0]; E.detail = r[1]; E.epingles = r[1].epingles;
+      var sel = S.vider(S.$('avantApres')); sel.appendChild(S.h('option', { valeur: '' }, r[2].depot ? '🕓 Avant / après…' : '🕓 (pas de versions)'));
+      r[2].versions.forEach(function (v) { sel.appendChild(S.h('option', { valeur: v.sha }, v.date + ' · ' + v.message.slice(0, 50))); });
+      return Promise.all([Photo.rendre(E.carte), Photo.chargerImages(E.carte)]);
+    }).then(function (r) {
+      if (!r || E.id !== id) return;
+      E.rendu = r[0]; E.images = r[1]; composer(); S.$('attente').style.display = 'none';
+      ajuster(); infoCarte();
+      if (puis) puis();
+      window._carteOuverte = id;
+    }).catch(function (e) { S.$('attente').textContent = e.message; });
+}
+function majAdresse() {
+  var p = new URLSearchParams(); if (E.id) p.set('carte', E.id); if (E.choix && E.choix.ev) p.set('ev', E.choix.ev.id); else if (E.choix) { p.set('x', E.choix.x); p.set('y', E.choix.y); }
+  history.replaceState(null, '', '/cartes' + (p.toString() ? '?' + p : ''));
+}
+// la photo : le sol, les événements sous / au niveau / au-dessus, le dessus
+function composer() {
+  var montree = S.$('voirAncienne').checked && E.ancienne ? E.ancienne : { carte: E.carte, rendu: E.rendu, images: E.images };
+  var R = montree.rendu, c = document.createElement('canvas'); c.width = R.dessous.width; c.height = R.dessous.height;
+  var g = c.getContext('2d');
+  if (calque('dessous')) g.drawImage(R.dessous, 0, 0);
+  var ev = calque('evenements');
+  if (ev) Photo.evenements(g, montree.carte, R, montree.images, function (e) { return e.pages[0].priorityType < 2; });
+  if (calque('dessus')) g.drawImage(R.dessus, 0, 0);
+  if (ev) Photo.evenements(g, montree.carte, R, montree.images, function (e) { return e.pages[0].priorityType === 2; });
+  E.base = c; E.montree = montree; dessiner();
+}
+[].forEach.call(document.querySelectorAll('[data-c]'), function (c) { c.onchange = function () { if (/dessous|dessus|evenements/.test(c.getAttribute('data-c'))) composer(); else dessiner(); }; });
+
+// ── la vue : zoom, glisser ─────────────────────────────────────────────────
+var toile = S.$('toile'), g = toile.getContext('2d');
+function taille() { var r = toile.getBoundingClientRect(); var d = window.devicePixelRatio || 1; if (toile.width !== Math.round(r.width * d) || toile.height !== Math.round(r.height * d)) { toile.width = Math.round(r.width * d); toile.height = Math.round(r.height * d); } return d; }
+function ajuster() {
+  if (!E.rendu) return; var d = taille(), W = E.carte.width * 48, H = E.carte.height * 48;
+  E.vue.z = Math.min(toile.width / W, toile.height / H) * 0.96; E.vue.x = (toile.width - W * E.vue.z) / 2; E.vue.y = (toile.height - H * E.vue.z) / 2; dessiner();
+}
+function centrerSur(x, y, z) { taille(); E.vue.z = z || Math.max(E.vue.z, 1); E.vue.x = toile.width / 2 - (x * 48 + 24) * E.vue.z; E.vue.y = toile.height / 2 - (y * 48 + 24) * E.vue.z; dessiner(); }
+S.$('btnAjuster').onclick = ajuster;
+window.addEventListener('resize', function () { dessiner(); });
+function caseSous(ev) {
+  var r = toile.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  var px = ((ev.clientX - r.left) * d - E.vue.x) / E.vue.z, py = ((ev.clientY - r.top) * d - E.vue.y) / E.vue.z;
+  return { x: Math.floor(px / 48), y: Math.floor(py / 48) };
+}
+toile.addEventListener('wheel', function (ev) {
+  ev.preventDefault(); var r = toile.getBoundingClientRect(), d = window.devicePixelRatio || 1, mx = (ev.clientX - r.left) * d, my = (ev.clientY - r.top) * d;
+  var f = ev.deltaY < 0 ? 1.2 : 1 / 1.2, z = Math.max(0.05, Math.min(6, E.vue.z * f)); f = z / E.vue.z;
+  E.vue.x = mx - (mx - E.vue.x) * f; E.vue.y = my - (my - E.vue.y) * f; E.vue.z = z; dessiner();
+}, { passive: false });
+var tire = null;
+toile.addEventListener('mousedown', function (ev) { tire = { x: ev.clientX, y: ev.clientY, vx: E.vue.x, vy: E.vue.y, bouge: false }; toile.classList.add('tire'); });
+window.addEventListener('mousemove', function (ev) {
+  if (tire) { var d = window.devicePixelRatio || 1; if (Math.abs(ev.clientX - tire.x) + Math.abs(ev.clientY - tire.y) > 4) tire.bouge = true; E.vue.x = tire.vx + (ev.clientX - tire.x) * d; E.vue.y = tire.vy + (ev.clientY - tire.y) * d; dessiner(); return; }
+  if (ev.target === toile && E.carte) {
+    var c = caseSous(ev), b = S.$('bulle'), e = evenementEn(c.x, c.y), p = E.epingles.filter(function (x) { return x.x === c.x && x.y === c.y; })[0];
+    if (c.x >= 0 && c.y >= 0 && c.x < E.carte.width && c.y < E.carte.height) { b.style.display = 'block'; b.style.left = ev.clientX + 14 + 'px'; b.style.top = ev.clientY + 12 + 'px'; b.textContent = '(' + c.x + ', ' + c.y + ')' + (e ? ' · év. ' + e.id + ' « ' + e.nom + ' »' : '') + (p ? ' · 📌 ' + p.texte.slice(0, 80) : ''); }
+    else b.style.display = 'none';
+  }
+});
+toile.addEventListener('mouseleave', function () { S.$('bulle').style.display = 'none'; });
+window.addEventListener('mouseup', function (ev) {
+  if (!tire) return; var t = tire; tire = null; toile.classList.remove('tire');
+  if (!t.bouge && ev.target === toile && E.carte) { var c = caseSous(ev); if (c.x >= 0 && c.y >= 0 && c.x < E.carte.width && c.y < E.carte.height) choisir(c.x, c.y); }
+});
+function evenementEn(x, y) { return E.detail ? E.detail.evenements.filter(function (e) { return e.x === x && e.y === y; })[0] : null; }
+
+// ── dessiner : la photo, puis les calques ──────────────────────────────────
+function dessiner() {
+  if (!E.base || E.onglet && E.onglet !== 'carte') return;
+  taille(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, toile.width, toile.height);
+  var z = E.vue.z, s = 48 * z, R = E.montree.rendu, C = E.montree.carte;
+  g.imageSmoothingEnabled = z * (48 * R.echelle) / 48 < 1 || R.echelle < 1;
+  g.drawImage(E.base, E.vue.x, E.vue.y, C.width * s, C.height * s);
+  g.setTransform(1, 0, 0, 1, E.vue.x, E.vue.y);
+  var x0 = Math.max(0, Math.floor(-E.vue.x / s)), y0 = Math.max(0, Math.floor(-E.vue.y / s)), x1 = Math.min(C.width, Math.ceil((toile.width - E.vue.x) / s)), y1 = Math.min(C.height, Math.ceil((toile.height - E.vue.y) / s));
+  var x, y;
+  if (calque('passages')) {
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      var b = [2, 4, 6, 8].map(function (d) { return Photo.bloque(C, R, x, y, 1 << (d / 2 - 1)); });
+      if (b.every(Boolean)) { g.fillStyle = 'rgba(220,40,40,.38)'; g.fillRect(x * s, y * s, s, s); }
+      else if (b.some(Boolean)) { g.fillStyle = 'rgba(230,120,20,.8)'; var e = Math.max(2, s / 10);
+        if (b[0]) g.fillRect(x * s, (y + 1) * s - e, s, e); if (b[1]) g.fillRect(x * s, y * s, e, s); if (b[2]) g.fillRect((x + 1) * s - e, y * s, e, s); if (b[3]) g.fillRect(x * s, y * s, s, e); }
+    }
+  }
+  if (calque('regions')) {
+    g.font = Math.max(9, s * 0.4) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var rg = Photo.region(C, x, y); if (!rg) continue;
+      g.fillStyle = 'hsla(' + (rg * 47 % 360) + ',80%,50%,.35)'; g.fillRect(x * s, y * s, s, s); if (s > 14) { g.fillStyle = '#fff'; g.fillText(rg, x * s + s / 2, y * s + s / 2); } }
+  }
+  if (calque('grille') && s > 6) {
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.beginPath();
+    for (x = x0; x <= x1; x++) { g.moveTo(x * s, y0 * s); g.lineTo(x * s, y1 * s); } for (y = y0; y <= y1; y++) { g.moveTo(x0 * s, y * s); g.lineTo(x1 * s, y * s); } g.stroke();
+  }
+  if (!S.$('voirAncienne').checked && E.detail) {
+    if (calque('sorties')) E.detail.evenements.forEach(function (e) {
+      var tr = []; e.pages.forEach(function (p) { tr = tr.concat(p.transferts); }); if (!tr.length) return;
+      g.strokeStyle = '#00d0ff'; g.lineWidth = Math.max(2, s / 14); g.strokeRect(e.x * s + 1, e.y * s + 1, s - 2, s - 2);
+      if (s > 18) { var t = tr[0]; var txt = t.vers ? '➜ ' + t.nom : '➜ (variable)'; g.font = 'bold ' + Math.max(10, s * 0.28) + 'px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+        var w = g.measureText(txt).width; g.fillStyle = 'rgba(0,60,90,.85)'; g.fillRect(e.x * s, e.y * s - Math.max(12, s * 0.34), w + 6, Math.max(12, s * 0.34)); g.fillStyle = '#fff'; g.fillText(txt, e.x * s + 3, e.y * s - Math.max(12, s * 0.34) + 1); }
+    });
+    if (calque('noms') && s > 14) {
+      g.font = Math.max(10, s * 0.26) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+      E.detail.evenements.forEach(function (e) { var w = g.measureText(e.nom).width; g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(e.x * s + s / 2 - w / 2 - 3, (e.y + 1) * s, w + 6, Math.max(12, s * 0.3)); g.fillStyle = '#fff'; g.fillText(e.nom, e.x * s + s / 2, (e.y + 1) * s + 1); });
+    }
+  }
+  if (calque('epingles')) E.epingles.forEach(function (p) {
+    if (p.fait) return; var cx = p.x * s + s / 2, cy = p.y * s + s * 0.3, r = Math.max(5, s * 0.22);
+    g.fillStyle = COUL[p.couleur] || COUL.jaune; g.strokeStyle = '#000'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(cx, cy + r * 2.2); g.arc(cx, cy, r, Math.PI * 0.8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke();
+  });
+  if (E.diff) {
+    var D = E.diff;
+    g.strokeStyle = 'rgba(255,0,80,.9)'; g.lineWidth = Math.max(1.5, s / 16);
+    D.cases.forEach(function (c) { g.strokeRect(c[0] * s + 1, c[1] * s + 1, s - 2, s - 2); });
+    function marque(x, y, coul, sym) { g.fillStyle = coul; g.beginPath(); g.arc(x * s + s / 2, y * s + s / 2, Math.max(6, s * 0.3), 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold ' + Math.max(10, s * 0.4) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sym, x * s + s / 2, y * s + s / 2); }
+    D.ajoutes.forEach(function (e) { marque(e.x, e.y, '#27ae60', '+'); });
+    D.retires.forEach(function (e) { marque(e.x, e.y, '#c0392b', '−'); });
+    D.changes.forEach(function (e) { marque(e.x, e.y, '#d68910', '✎'); });
+    D.deplaces.forEach(function (e) { g.strokeStyle = '#8e44ad'; g.lineWidth = Math.max(2, s / 10); g.beginPath(); g.moveTo(e.avantX * s + s / 2, e.avantY * s + s / 2); g.lineTo(e.x * s + s / 2, e.y * s + s / 2); g.stroke(); marque(e.x, e.y, '#8e44ad', '↦'); });
+  }
+  if (E.choix) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(E.choix.x * s, E.choix.y * s, s, s); g.strokeStyle = '#6b4fd8'; g.lineWidth = 1.5; g.strokeRect(E.choix.x * s, E.choix.y * s, s, s); }
+  if (E.surligne) { var sl = E.surligne, a = (Date.now() / 300) % (Math.PI * 2); g.strokeStyle = 'rgba(255,220,0,' + (0.6 + 0.4 * Math.sin(a)) + ')'; g.lineWidth = Math.max(3, s / 8); g.strokeRect(sl.x * s - 3, sl.y * s - 3, s + 6, s + 6); if (Date.now() < sl.fin) requestAnimationFrame(dessiner); else E.surligne = null; }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// ── le panneau de droite ───────────────────────────────────────────────────
+function infoCarte() {
+  var d = E.detail, box = S.vider(S.$('droite'));
+  box.appendChild(S.h('h3', { style: 'margin-top:0' }, d.id + ' · ' + d.nom));
+  box.appendChild(S.h('div', { classe: 'petit' }, d.largeur + ' × ' + d.hauteur + ' cases · tileset « ' + d.tileset.nom + ' » · ' + d.evenements.length + ' événements' + (d.affiche ? ' · s\'affiche « ' + d.affiche + ' »' : '') + (d.musique ? ' · ♪ ' + d.musique : '')));
+  box.appendChild(S.h('div', { classe: 'ou' }, '➜ RPG Maker : liste des cartes (en bas à gauche) → « ' + d.nom + ' » (n° ' + d.id + ')'));
+  if (d.arrivees.length) { box.appendChild(S.h('h3', {}, 'On y arrive par')); d.arrivees.slice(0, 30).forEach(function (a) { var c = E.cartes.filter(function (x) { return x.id === a.de; })[0]; box.appendChild(S.h('div', { classe: 'lien-c petit', onclick: function () { if (a.de) ouvrir(a.de, function () { montrerEv(a.ev); }); } }, (a.de ? (c ? c.nom : 'carte ' + a.de) + ' · « ' + a.nom + ' »' : 'l\'événement commun ' + a.evenementCommun + ' « ' + a.nom + ' »') + ' → (' + a.x + ', ' + a.y + ')')); }); }
+  var sorties = []; d.evenements.forEach(function (e) { e.pages.forEach(function (p) { p.transferts.forEach(function (t) { if (t.vers) sorties.push([e, t]); }); }); });
+  if (sorties.length) { box.appendChild(S.h('h3', {}, 'Ses sorties')); sorties.forEach(function (st) { box.appendChild(S.h('div', { classe: 'petit' }, S.h('span', { classe: 'lien-c', onclick: function () { montrerEv(st[0].id); } }, '« ' + st[0].nom + ' » (' + st[0].x + ', ' + st[0].y + ')'), ' ➜ ', S.h('span', { classe: 'lien-c', onclick: function () { ouvrir(st[1].vers, function () { choisir(st[1].x, st[1].y); centrerSur(st[1].x, st[1].y); }); } }, st[1].nom + ' (' + st[1].x + ', ' + st[1].y + ')'))); }); }
+  if (E.epingles.length) { box.appendChild(S.h('h3', {}, '📌 Épingles')); E.epingles.forEach(function (p) { box.appendChild(S.h('div', { classe: 'petit lien-c', onclick: function () { choisir(p.x, p.y); centrerSur(p.x, p.y); } }, (p.fait ? '✓ ' : '') + '(' + p.x + ', ' + p.y + ') ' + p.texte.slice(0, 80))); }); }
+  if (E.diff) infoDiff(box);
+}
+function montrerEv(id) { var e = E.detail.evenements.filter(function (x) { return x.id === Number(id); })[0]; if (!e) return; choisir(e.x, e.y); centrerSur(e.x, e.y); E.surligne = { x: e.x, y: e.y, fin: Date.now() + 2500 }; dessiner(); }
+function choisir(x, y) {
+  var e = evenementEn(x, y); E.choix = { x: x, y: y, ev: e }; majAdresse(); dessiner();
+  var box = S.vider(S.$('droite')), C = E.carte, R = E.rendu;
+  box.appendChild(S.h('div', { classe: 'lien-c petit', onclick: function () { E.choix = null; majAdresse(); dessiner(); infoCarte(); } }, '← ' + E.detail.nom));
+  box.appendChild(S.h('h3', {}, 'Case (' + x + ', ' + y + ')'));
+  var bl = [['bas', 1], ['gauche', 2], ['droite', 4], ['haut', 8]].filter(function (d) { return Photo.bloque(C, R, x, y, d[1]); }).map(function (d) { return d[0]; });
+  box.appendChild(S.h('div', { classe: 'petit' }, 'Région ' + Photo.region(C, x, y) + ' · ' + (bl.length === 4 ? 'un mur (on ne passe pas)' : bl.length ? 'bloquée vers : ' + bl.join(', ') : 'on passe') + ' · tuiles ' + Photo.tuiles(C, x, y).join(', ')));
+  box.appendChild(S.h('button', { style: 'margin-top:6px', onclick: function () { nouvelleEpingle(x, y); } }, '📌 Épingler ici'));
+  E.epingles.filter(function (p) { return p.x === x && p.y === y; }).forEach(function (p) { box.appendChild(carteEpingle(p, true)); });
+  if (e) {
+    box.appendChild(S.h('h3', {}, 'Événement ' + e.id + ' · ' + e.nom));
+    box.appendChild(S.h('div', { classe: 'ou' }, '➜ ' + e.ou));
+    if (e.note) box.appendChild(S.h('div', { classe: 'petit discret' }, 'Note : ' + e.note));
+    box.appendChild(S.h('div', {}, S.h('a', { href: '/references?genre=carte&id=' + E.id, classe: 'petit' }, '🔗 qui mène à cette carte'), ' · ', S.h('a', { href: '/habitants?cle=' + E.id + ':' + e.id, classe: 'petit' }, '🏘 ses répliques (si c\'est un habitant)')));
+    e.pages.forEach(function (p) {
+      box.appendChild(S.h('div', { classe: 'page-ev' }, S.h('b', {}, 'Page ' + p.n), ' · ' + p.declencheur + ' · ' + p.commandes + ' commande' + (p.commandes > 1 ? 's' : ''),
+        p.image.characterName ? S.h('div', { classe: 'petit discret' }, '🖼 ' + p.image.characterName + ' n° ' + p.image.characterIndex) : null,
+        p.conditions.length ? S.h('div', { classe: 'petit' }, 'Si : ' + p.conditions.join(' · ')) : null,
+        p.transferts.map(function (t) { return S.h('div', { classe: 'petit lien-c', onclick: function () { if (t.vers) ouvrir(t.vers, function () { choisir(t.x, t.y); centrerSur(t.x, t.y); }); } }, t.vers ? '➜ ' + t.nom + ' (' + t.x + ', ' + t.y + ')' : '➜ une carte choisie par variable'); }),
+        p.textes.map(function (t) { return S.h('div', { classe: 't' }, t); })));
+    });
+  }
+}
+function infoDiff(box) {
+  var D = E.diff;
+  box.appendChild(S.h('h3', {}, '🕓 Depuis cette version'));
+  if (!D.memeTaille) box.appendChild(S.h('div', { classe: 'diff-l' }, 'Taille : ' + D.tailleAvant.join('×') + ' → ' + D.tailleApres.join('×') + ' (les cases ne se comparent pas)'));
+  else box.appendChild(S.h('div', { classe: 'diff-l' }, D.cases.length + ' case' + (D.cases.length > 1 ? 's' : '') + ' redessinée' + (D.cases.length > 1 ? 's' : '') + ' (en rose)'));
+  [['ajoutes', '＋ ajouté'], ['retires', '− retiré'], ['deplaces', '↦ déplacé'], ['changes', '✎ changé']].forEach(function (k) {
+    D[k[0]].forEach(function (e) { box.appendChild(S.h('div', { classe: 'diff-l lien-c', onclick: function () { centrerSur(e.x, e.y); choisir(e.x, e.y); } }, k[1] + ' : év. ' + e.id + ' « ' + e.nom + ' »' + (e.quoi ? ' — ' + e.quoi.join(', ') : '') + (e.avantX !== undefined ? ' (' + e.avantX + ', ' + e.avantY + ') → (' + e.x + ', ' + e.y + ')' : ''))); });
+  });
+  if (!D.cases.length && !D.ajoutes.length && !D.retires.length && !D.deplaces.length && !D.changes.length) box.appendChild(S.h('div', { classe: 'diff-l' }, 'Rien n\'a changé sur cette carte depuis.'));
+}
+S.$('avantApres').onchange = function () {
+  var sha = this.value; E.diff = null; E.ancienne = null; S.$('voirAncienne').checked = false;
+  if (!sha) { S.$('lblAncienne').style.display = 'none'; composer(); infoCarte(); return; }
+  S.api('/api/cartes/avant?id=' + E.id + '&sha=' + sha).then(function (r) {
+    E.diff = r.difference;
+    return Promise.all([Photo.rendre(r.ancienne), Photo.chargerImages(r.ancienne)]).then(function (x) { E.ancienne = { carte: r.ancienne, rendu: x[0], images: x[1] }; S.$('lblAncienne').style.display = 'flex'; composer(); infoCarte(); });
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+S.$('voirAncienne').onchange = composer;
+S.$('btnImage').onclick = function () {
+  if (!E.base) return; var a = document.createElement('a'); a.download = 'carte_' + E.id + '_' + E.detail.nom.replace(/[^\wÀ-ÿ-]+/g, '_') + '.png'; a.href = E.base.toDataURL('image/png'); a.click();
+};
+
+// ── les épingles ────────────────────────────────────────────────────────────
+function nouvelleEpingle(x, y) {
+  var t = prompt('Ta note pour la case (' + x + ', ' + y + ') ?'); if (!t) return;
+  S.api('/api/cartes/epingles', { action: 'ajouter', carte: E.id, x: x, y: y, texte: t, couleur: 'jaune' }).then(function (p) { E.epingles.push(p); chargerListe(); choisir(x, y); }).catch(function (e) { S.toast(e.message, true); });
+}
+function carteEpingle(p, ici) {
+  var c = E.cartes.filter(function (x) { return x.id === p.carte; })[0];
+  var couleurs = S.h('select', { onchange: function () { modifier(p, { couleur: this.value }); }, style: 'width:auto' }, Object.keys(COUL).map(function (k) { var o = S.h('option', { valeur: k }, k); if (k === p.couleur) o.selected = true; return o; }));
+  return S.h('div', { classe: 'epingle-l' + (p.fait ? ' fait' : ''), 'data-id': p.id },
+    S.h('input', { type: 'checkbox', coche: p.fait, title: 'Fait', onchange: function () { modifier(p, { fait: this.checked }); } }),
+    S.h('span', { classe: 'rond', style: 'background:' + COUL[p.couleur] }),
+    S.h('div', { style: 'flex:1' }, S.h('div', { classe: 'txt' }, p.texte), S.h('div', { classe: 'petit discret' }, (ici ? '' : (c ? c.nom : 'carte ' + p.carte) + ' · ') + '(' + p.x + ', ' + p.y + ') · ' + p.date)),
+    couleurs,
+    ici ? null : S.h('button', { classe: 'petit', onclick: function () { vue('carte'); ouvrir(p.carte, function () { choisir(p.x, p.y); centrerSur(p.x, p.y); }); } }, '🗺'),
+    S.h('button', { classe: 'petit', onclick: function () { var t = prompt('Le texte :', p.texte); if (t) modifier(p, { texte: t }); } }, '✎'),
+    S.h('button', { classe: 'petit', onclick: function () { if (confirm('Retirer cette épingle ?')) S.api('/api/cartes/epingles', { action: 'retirer', id: p.id }).then(rafraichirEpingles); } }, '🗑'));
+}
+function modifier(p, ch) { S.api('/api/cartes/epingles', Object.assign({ action: 'modifier', id: p.id }, ch)).then(rafraichirEpingles).catch(function (e) { S.toast(e.message, true); }); }
+function rafraichirEpingles() {
+  return S.api('/api/cartes/epingles').then(function (l) {
+    E.toutesEpingles = l; E.epingles = l.filter(function (p) { return p.carte === E.id; });
+    chargerListe(); if (E.onglet === 'epingles') listeEpingles(); else if (E.choix) choisir(E.choix.x, E.choix.y); else if (E.detail) infoCarte(); dessiner();
+  });
+}
+function listeEpingles() {
+  S.api('/api/cartes/epingles').then(function (l) {
+    var box = S.vider(S.$('listeEpingles')), voir = S.$('voirFaites').checked;
+    var montrees = l.filter(function (p) { return voir || !p.fait; });
+    if (!montrees.length) { box.appendChild(S.h('div', { classe: 'vide' }, l.length ? 'Toutes faites ✓' : 'Aucune épingle encore.')); return; }
+    var parCarte = {}; montrees.forEach(function (p) { (parCarte[p.carte] = parCarte[p.carte] || []).push(p); });
+    Object.keys(parCarte).forEach(function (id) { var c = E.cartes.filter(function (x) { return x.id === Number(id); })[0]; box.appendChild(S.h('h3', {}, id + ' · ' + (c ? c.nom : '?'))); parCarte[id].forEach(function (p) { box.appendChild(carteEpingle(p, false)); }); });
+  });
+}
+S.$('voirFaites').onchange = listeEpingles;
+
+// ── trouver ─────────────────────────────────────────────────────────────────
+function trouver() {
+  var q = S.$('q').value.trim(); if (q.length < 2) return;
+  S.api('/api/cartes/trouver?q=' + encodeURIComponent(q)).then(function (r) {
+    var box = S.vider(S.$('resultats'));
+    box.appendChild(S.h('div', { classe: 'petit discret' }, r.length + ' trouvé' + (r.length > 1 ? 's' : '') + (r.length >= 400 ? ' (les 400 premiers)' : '')));
+    var parCarte = {}; r.forEach(function (x) { (parCarte[x.carte] = parCarte[x.carte] || []).push(x); });
+    Object.keys(parCarte).forEach(function (id) {
+      box.appendChild(S.h('h3', {}, id + ' · ' + parCarte[id][0].nomCarte + ' · ' + parCarte[id].length));
+      parCarte[id].forEach(function (x) {
+        box.appendChild(S.h('div', { classe: 'resultat', onclick: function () { vue('carte'); ouvrir(x.carte, function () { montrerEv(x.ev); }); } },
+          S.h('div', {}, S.h('b', {}, 'év. ' + x.ev + ' « ' + x.nom + ' »'), ' (' + x.x + ', ' + x.y + ')' + (x.page ? ' · page ' + x.page + (x.ligne ? ', ligne ' + x.ligne : '') : '') + ' · ' + x.quoi),
+          S.h('div', { classe: 'x' }, x.extrait), S.h('div', { classe: 'petit', style: 'color:var(--accent)' }, '➜ ' + x.ou)));
+      });
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+S.$('btnTrouver').onclick = trouver; S.$('q').onkeydown = function (ev) { if (ev.key === 'Enter') trouver(); };
+
+// ── l'atlas ─────────────────────────────────────────────────────────────────
+var Atlas = (function () {
+  var A = { donnees: null, noeuds: [], aretes: [], vue: { x: 0, y: 0, z: 1 }, chaleur: 1, vignettes: {}, survol: null };
+  var cv = S.$('toileAtlas'), ctx = cv.getContext('2d');
+  A.ouvrir = function () {
+    (A.donnees ? Promise.resolve(A.donnees) : S.api('/api/cartes/atlas')).then(function (d) { A.donnees = d; construire(); boucle(); vignettes(); });
+  };
+  function construire() {
+    var d = A.donnees, avecLien = {}, seules = S.$('atlasSeules').checked, parents = S.$('atlasParents').checked, demo = S.$('atlasDemo').checked;
+    var cache = {}; d.noeuds.forEach(function (n) { if (n.demo && !demo) cache[n.id] = 1; });
+    var paire = {};
+    d.liens.forEach(function (l) { if (!l.de || l.introuvable || l.de === l.vers || cache[l.de] || cache[l.vers]) return; avecLien[l.de] = avecLien[l.vers] = 1; var k = l.de + '>' + l.vers; (paire[k] = paire[k] || { de: l.de, vers: l.vers, portes: [] }).portes.push(l); });
+    var anciens = {}; A.noeuds.forEach(function (n) { anciens[n.id] = n; });
+    A.noeuds = d.noeuds.filter(function (n) { return !cache[n.id] && (seules || avecLien[n.id] || n.depart); }).map(function (n, i) {
+      var a = anciens[n.id]; if (a) return a; var ang = i * 2.39996, r = 40 * Math.sqrt(i + 1);
+      return Object.assign({ x: Math.cos(ang) * r, y: Math.sin(ang) * r, dx: 0, dy: 0 }, n);
+    });
+    var par = {}; A.noeuds.forEach(function (n) { par[n.id] = n; });
+    A.aretes = Object.keys(paire).map(function (k) { return paire[k]; }).filter(function (a) { return par[a.de] && par[a.vers]; });
+    if (parents) A.noeuds.forEach(function (n) { if (par[n.parent]) A.aretes.push({ de: n.parent, vers: n.id, parente: true, portes: [] }); });
+    A.par = par; A.chaleur = 1; A.libre = false;
+    S.$('atlasBilan').textContent = A.noeuds.length + ' cartes · ' + A.aretes.filter(function (a) { return !a.parente; }).length + ' passages · ' + A.noeuds.filter(function (n) { return !n.atteinte; }).length + ' sans passage connu depuis le départ';
+  }
+  S.$('atlasSeules').onchange = function () { construire(); boucle(); vignettes(); }; S.$('atlasDemo').onchange = function () { construire(); boucle(); vignettes(); }; S.$('atlasParents').onchange = function () { construire(); boucle(); };
+  function pas() {
+    var N = A.noeuds;
+    for (var i = 0; i < N.length; i++) for (var j = i + 1; j < N.length; j++) { var a = N[i], b = N[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + .01; if (d2 > 300000) continue; var f = 900 / d2; a.dx += dx * f; a.dy += dy * f; b.dx -= dx * f; b.dy -= dy * f; }
+    A.aretes.forEach(function (e) { var a = A.par[e.de], b = A.par[e.vers], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + .01, f = (d - 150) * 0.012; a.dx += dx / d * f * 3; a.dy += dy / d * f * 3; b.dx -= dx / d * f * 3; b.dy -= dy / d * f * 3; });
+    N.forEach(function (n) { n.dx -= n.x * 0.008; n.dy -= n.y * 0.008; var m = Math.hypot(n.dx, n.dy), l = 30 * A.chaleur; if (m > l) { n.dx *= l / m; n.dy *= l / m; } if (n !== A.tenu) { n.x += n.dx; n.y += n.dy; } n.dx *= 0.5; n.dy *= 0.5; });
+    A.chaleur *= 0.985;
+  }
+  function dessinerA() {
+    var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d;
+    ctx.setTransform(d * A.vue.z, 0, 0, d * A.vue.z, cv.width / 2 + A.vue.x * d, cv.height / 2 + A.vue.y * d);
+    var fonce = getComputedStyle(document.body).color;
+    A.aretes.forEach(function (e) {
+      var a = A.par[e.de], b = A.par[e.vers], fort = A.survol && (A.survol === a || A.survol === b);
+      ctx.strokeStyle = e.parente ? 'rgba(128,128,128,.35)' : fort ? '#6b4fd8' : 'rgba(107,79,216,.45)'; ctx.lineWidth = e.parente ? 1 : Math.min(5, 1 + e.portes.length * 0.6); ctx.setLineDash(e.parente ? [4, 4] : []);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      if (!e.parente) { var ang = Math.atan2(b.y - a.y, b.x - a.x), px = b.x - Math.cos(ang) * 46, py = b.y - Math.sin(ang) * 34; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.cos(ang - 0.4) * 11, py - Math.sin(ang - 0.4) * 11); ctx.lineTo(px - Math.cos(ang + 0.4) * 11, py - Math.sin(ang + 0.4) * 11); ctx.fill(); }
+    });
+    A.noeuds.forEach(function (n) {
+      var w = 84, h = 60, v = A.vignettes[n.id];
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(n.x - w / 2, n.y - h / 2, w, h);
+      if (v) ctx.drawImage(v, n.x - w / 2, n.y - h / 2, w, h);
+      ctx.strokeStyle = n.depart ? '#27ae60' : A.survol === n ? '#6b4fd8' : n.atteinte ? '#888' : '#c0392b'; ctx.lineWidth = n.depart || A.survol === n ? 3 : 1.5; ctx.setLineDash(n.atteinte ? [] : [5, 4]);
+      ctx.strokeRect(n.x - w / 2, n.y - h / 2, w, h); ctx.setLineDash([]);
+      ctx.fillStyle = fonce; ctx.font = Math.round(Math.max(11, 9 / A.vue.z)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n.id + ' · ' + n.nom.slice(0, 22), n.x, n.y + h / 2 + 12);
+    });
+  }
+  // tant qu'on n'a pas bougé la vue, elle suit le graphe (tout tient dans le cadre)
+  function cadrer() {
+    if (A.libre || !A.noeuds.length) return; var r = cv.getBoundingClientRect();
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    A.noeuds.forEach(function (n) { x0 = Math.min(x0, n.x - 50); x1 = Math.max(x1, n.x + 50); y0 = Math.min(y0, n.y - 40); y1 = Math.max(y1, n.y + 50); });
+    A.vue.z = Math.min(2, Math.min(r.width / (x1 - x0), r.height / (y1 - y0)) * 0.95); A.vue.x = -(x0 + x1) / 2 * A.vue.z; A.vue.y = -(y0 + y1) / 2 * A.vue.z;
+  }
+  function boucle() { if (E.onglet !== 'atlas') return; pas(); cadrer(); dessinerA(); if (A.chaleur > 0.02) requestAnimationFrame(boucle); }
+  // les vignettes : une photo réduite de chaque carte, l'une après l'autre
+  function vignettes() {
+    var file = A.noeuds.filter(function (n) { return !A.vignettes[n.id]; });
+    (function suivante() {
+      var n = file.shift(); if (!n || E.onglet !== 'atlas') return;
+      fetch('/jeu/data/Map' + String(n.id).padStart(3, '0') + '.json').then(function (r) { return r.json(); }).then(function (c) { return Photo.rendre(c, { max: 240 }); })
+        .then(function (r) { var cv2 = document.createElement('canvas'); cv2.width = r.dessous.width; cv2.height = r.dessous.height; var g2 = cv2.getContext('2d'); g2.drawImage(r.dessous, 0, 0); g2.drawImage(r.dessus, 0, 0); A.vignettes[n.id] = cv2; dessinerA(); })
+        .catch(function () { }).then(function () { setTimeout(suivante, 10); });
+    })();
+  }
+  function sous(ev) { var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left - r.width / 2 - A.vue.x) / A.vue.z, y = (ev.clientY - r.top - r.height / 2 - A.vue.y) / A.vue.z; return A.noeuds.filter(function (n) { return Math.abs(n.x - x) < 44 && Math.abs(n.y - y) < 32; })[0]; }
+  var glisse = null;
+  cv.addEventListener('mousedown', function (ev) { var n = sous(ev); glisse = { x: ev.clientX, y: ev.clientY, vx: A.vue.x, vy: A.vue.y, n: n, nx: n && n.x, ny: n && n.y, bouge: false }; A.tenu = n; });
+  window.addEventListener('mousemove', function (ev) {
+    if (glisse) { var dx = ev.clientX - glisse.x, dy = ev.clientY - glisse.y; if (Math.abs(dx) + Math.abs(dy) > 4) glisse.bouge = true;
+      if (glisse.n) { glisse.n.x = glisse.nx + dx / A.vue.z; glisse.n.y = glisse.ny + dy / A.vue.z; } else { A.libre = true; A.vue.x = glisse.vx + dx; A.vue.y = glisse.vy + dy; } dessinerA(); return; }
+    if (ev.target !== cv) return; var n = sous(ev), b = S.$('bulle');
+    if (n !== A.survol) { A.survol = n; dessinerA(); }
+    if (n) { var portes = A.donnees.liens.filter(function (l) { return l.de === n.id && l.vers !== n.id; }); b.style.display = 'block'; b.style.left = ev.clientX + 14 + 'px'; b.style.top = ev.clientY + 12 + 'px';
+      b.textContent = n.id + ' · ' + n.nom + (n.largeur ? ' (' + n.largeur + '×' + n.hauteur + ')' : '') + (portes.length ? ' — ' + portes.slice(0, 8).map(function (p) { var c = A.par[p.vers]; return '« ' + p.nom + ' » ➜ ' + (c ? c.nom : p.vers); }).join(' · ') : ' — aucune sortie') + (n.atteinte ? '' : ' · aucun passage connu depuis le départ'); }
+    else b.style.display = 'none';
+  });
+  window.addEventListener('mouseup', function () { if (!glisse) return; var g0 = glisse; glisse = null; A.tenu = null; if (g0.n && !g0.bouge) { vue('carte'); ouvrir(g0.n.id); } });
+  cv.addEventListener('wheel', function (ev) { ev.preventDefault(); A.libre = true; A.vue.z = Math.max(0.15, Math.min(4, A.vue.z * (ev.deltaY < 0 ? 1.15 : 1 / 1.15))); dessinerA(); }, { passive: false });
+  return A;
+})();
+
+S.$('btnDemander').onclick = function () {
+  S.demander({ outil: 'cartes', carte: E.id || null, nom: E.detail ? E.detail.nom : null, case: E.choix ? [E.choix.x, E.choix.y] : null, evenement: E.choix && E.choix.ev ? E.choix.ev.id + ' « ' + E.choix.ev.nom + ' »' : null }, E.detail ? 'Carte ' + E.id + ' « ' + E.detail.nom + ' »' : 'Les cartes');
+};
+
+chargerListe().then(function () {
+  if (Q.get('carte')) ouvrir(Q.get('carte'), function () { if (Q.get('ev')) montrerEv(Q.get('ev')); else if (Q.get('x')) { choisir(Number(Q.get('x')), Number(Q.get('y'))); centrerSur(Number(Q.get('x')), Number(Q.get('y'))); } });
+  if (Q.get('q')) { vue('trouver'); S.$('q').value = Q.get('q'); trouver(); }
+});
+</script>
+</body>
+</html>
