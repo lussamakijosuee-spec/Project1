@@ -297,7 +297,7 @@ function choisir(x, y) {
   box.appendChild(S.h('h3', {}, 'Case (' + x + ', ' + y + ')'));
   var bl = [['bas', 1], ['gauche', 2], ['droite', 4], ['haut', 8]].filter(function (d) { return Photo.bloque(C, R, x, y, d[1]); }).map(function (d) { return d[0]; });
   box.appendChild(S.h('div', { classe: 'petit' }, 'Région ' + Photo.region(C, x, y) + ' · ' + (bl.length === 4 ? 'un mur (on ne passe pas)' : bl.length ? 'bloquée vers : ' + bl.join(', ') : 'on passe') + ' · tuiles ' + Photo.tuiles(C, x, y).join(', ')));
-  box.appendChild(S.h('button', { style: 'margin-top:6px', onclick: function () { nouvelleEpingle(x, y); } }, '📌 Épingler ici'));
+  box.appendChild(S.h('div', { classe: 'rangee', style: 'gap:6px;margin-top:6px' }, S.h('button', { onclick: function () { nouvelleEpingle(x, y); } }, '📌 Épingler ici'), S.h('a', { classe: 'bouton', href: '/essayer?carte=' + E.id + '&x=' + x + '&y=' + y, title: 'Lancer le vrai jeu sur cette case' }, S.h('button', {}, '🧪 Démarrer ici'))));
   E.epingles.filter(function (p) { return p.x === x && p.y === y; }).forEach(function (p) { box.appendChild(carteEpingle(p, true)); });
   if (e) {
     box.appendChild(S.h('h3', {}, 'Événement ' + e.id + ' · ' + e.nom));

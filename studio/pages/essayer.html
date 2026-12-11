@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essayer — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .onglets { display: flex; gap: 2px; margin-left: 12px; }
+  .onglets button { border-radius: 8px 8px 0 0; padding: 5px 12px; }
+  .onglets button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vue { display: none; } .vue.active { display: block; }
+  .deux { display: grid; grid-template-columns: minmax(380px, 520px) 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .deux { grid-template-columns: 1fr; } }
+  fieldset { border: 1px solid var(--bord); border-radius: 10px; margin: 0 0 10px; padding: 8px 12px; background: var(--panneau); }
+  legend { font-weight: 600; padding: 0 4px; }
+  .ligne-f { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+  .ligne-f input[type=number] { width: 80px; } .ligne-f select { width: auto; max-width: 100%; }
+  .heros { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hero { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--bord); border-radius: 10px; padding: 4px 6px; cursor: pointer; font-size: 12px; width: 76px; }
+  .hero.choisi { border-color: var(--accent); background: var(--accent-doux); }
+  .hero canvas { width: 60px; height: 60px; border-radius: 6px; }
+  .puce { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; padding: 1px 4px 1px 8px; border: 1px solid var(--bord); border-radius: 12px; margin: 2px; background: var(--fond); }
+  .puce button { padding: 0 5px; font-size: 11px; border: 0; background: none; }
+  .liste-sw { max-height: 220px; overflow: auto; font-size: 12px; }
+  .liste-sw label { display: flex; gap: 6px; align-items: center; padding: 1px 0; }
+  .liste-sw .n { font-family: Consolas, monospace; color: var(--discret); min-width: 34px; }
+  #apercu { width: 100%; height: 520px; border: 1px solid var(--bord); border-radius: 8px; background: repeating-conic-gradient(#0001 0 25%, transparent 0 50%) 0 0/24px 24px; cursor: crosshair; display: block; }
+  .depart-l { display: flex; gap: 8px; align-items: center; border: 1px solid var(--bord); border-radius: 8px; padding: 5px 10px; margin: 4px 0; background: var(--panneau); font-size: 13px; }
+  .depart-l .t { flex: 1; }
+  .sauv { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: var(--panneau); max-width: 1000px; font-size: 13px; }
+  #modaleJeu .cadre { width: 860px; }
+  #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+  .alerte-p { color: var(--alerte); font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🧪 Essayer</h1>
+  <div class="onglets" id="onglets"><button data-vue="depart" class="actif">🧪 Un départ</button><button data-vue="sauvegardes">💾 Les sauvegardes</button></div>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="page">
+<div class="vue active" id="vueDepart">
+  <p class="discret">Le vrai jeu s'ouvre où tu veux : la carte et la case (clique sur la photo), l'équipe, son niveau, l'or, des objets, les interrupteurs et les variables du moment de l'histoire que tu veux essayer, l'heure. <b>Rien n'est écrit dans le jeu</b> : ni la base, ni les cartes, ni tes sauvegardes. Un départ se garde sous un nom pour le rejouer.</p>
+  <div class="deux">
+    <div>
+      <fieldset><legend>Où</legend>
+        <div class="ligne-f">Carte <select id="carte"></select></div>
+        <div class="ligne-f">Case x <input type="number" id="x" min="0" value="0"> y <input type="number" id="y" min="0" value="0">
+          tourné vers <select id="direction"><option value="2">le bas</option><option value="4">la gauche</option><option value="6">la droite</option><option value="8">le haut</option></select></div>
+        <div class="alerte-p" id="alerteCase"></div>
+        <div class="ligne-f">Heure <input type="number" id="heure" min="0" max="23" placeholder="du jeu"> <span class="petit discret">(vide : l'heure où le jeu commence)</span></div>
+      </fieldset>
+      <fieldset><legend>Qui</legend>
+        <div class="heros" id="heros"></div>
+        <div class="ligne-f">Niveau <input type="number" id="niveau" min="1" max="99" value="1"> <label><input type="checkbox" id="niveauDeChacun"> chacun son niveau de départ</label> · Or <input type="number" id="or" min="0" value="0"></div>
+      </fieldset>
+      <fieldset><legend>Le sac</legend>
+        <div class="ligne-f"><select id="genreObjet"><option value="objets">Objet</option><option value="armes">Arme</option><option value="armures">Armure</option></select>
+          <input id="chercheObjet" list="listeObjets" placeholder="nom ou numéro" style="flex:1;min-width:140px"><datalist id="listeObjets"></datalist>
+          <input type="number" id="qteObjet" min="1" value="1" style="width:60px"><button id="btnObjet">＋</button></div>
+        <div id="sac"></div>
+      </fieldset>
+      <fieldset><legend>Le moment de l'histoire</legend>
+        <div class="petit discret">Les interrupteurs et les variables que la carte choisie lit ou change (ceux de ses événements) ; d'autres se cherchent par leur nom ou leur numéro.</div>
+        <div class="liste-sw" id="swCarte"></div>
+        <div class="ligne-f"><input id="chercheSw" list="listeSw" placeholder="Interrupteur ou variable : nom ou numéro" style="flex:1"><datalist id="listeSw"></datalist><button id="btnSw">＋</button></div>
+        <div id="momentChoisi"></div>
+      </fieldset>
+      <div class="rangee" style="gap:8px;flex-wrap:wrap">
+        <button class="principal" id="btnLancer">▶ Lancer l'essai</button>
+        <input id="nomDepart" placeholder="Nom du départ (« Après la faille »)" style="flex:1;min-width:160px">
+        <button id="btnGarder">💾 Garder ce départ</button>
+      </div>
+      <h3>Les départs gardés</h3>
+      <div id="departs"></div>
+    </div>
+    <div>
+      <canvas id="apercu"></canvas>
+      <div class="petit discret" id="infoApercu">Clique sur une case pour y commencer. Rouge : un mur.</div>
+    </div>
+  </div>
+</div>
+
+<div class="vue" id="vueSauvegardes">
+  <p class="discret">Les sauvegardes du test (<code>save/fileN.rpgsave</code>, celles que RPG Maker écrit quand tu joues depuis l'éditeur) : où, qui, à quel niveau, depuis combien de temps. « ▶ Ouvrir » la charge dans l'essai — sans y toucher : la sauvegarde reste telle qu'elle est. « → Un départ » en fait un départ à retoucher.</p>
+  <div id="sauvegardes"></div>
+</div>
+</div>
+
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>🎮 Essai</b><span class="discret petit" id="etatEssai" style="flex:1"></span><button id="btnRelancer">↻ Relancer</button><button id="btnFermerEssai">Fermer</button></div>
+  <iframe id="jeu" title="Essai dans le jeu"></iframe>
+  <div class="discret petit">Le vrai jeu. Rien n'est écrit dans le projet ; une sauvegarde faite ici reste dans le navigateur.</div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script src="/pages/photo.js"></script>
+<script>
+var I = null, D = { equipe: [], objets: {}, armes: {}, armures: {}, interrupteurs: {}, variables: {} }, Q = new URLSearchParams(location.search), photo = null, carteJSON = null, infoCarte = null, dernierLancer = null;
+var $ = S.$;
+[].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.getAttribute('data-vue')); }; });
+function vue(v) {
+  [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === v); });
+  [].forEach.call(document.querySelectorAll('.vue'), function (d) { d.classList.toggle('active', d.id === 'vue' + v.charAt(0).toUpperCase() + v.slice(1)); });
+  if (v === 'sauvegardes') sauvegardes(); else dessinerApercu();
+}
+function nomDe(genre, id) { var l = I[genre] || [], x = l.filter(function (o) { return o.id === Number(id); })[0]; return x ? x.nom : '?'; }
+
+// ── le formulaire ───────────────────────────────────────────────────────────
+function remplir() {
+  var sel = S.vider($('carte'));
+  var enfants = {}; I.cartes.forEach(function (c) { (enfants[c.parent] = enfants[c.parent] || []).push(c); });
+  (function marcher(p, prof) { (enfants[p] || []).forEach(function (c) { sel.appendChild(S.h('option', { valeur: c.id }, ' '.repeat(prof * 3) + c.id + ' · ' + c.nom)); marcher(c.id, prof + 1); }); })(0, 0);
+  var h = S.vider($('heros'));
+  I.heros.forEach(function (a) {
+    var cv = S.h('canvas', { width: 144, height: 144 });
+    var d = S.h('div', { classe: 'hero', 'data-id': a.id, onclick: function () { var i = D.equipe.indexOf(a.id); if (i >= 0) D.equipe.splice(i, 1); else D.equipe.push(a.id); majHeros(); } }, cv, S.h('span', {}, a.nom));
+    if (a.visage) Photo.image('/jeu/img/faces/' + encodeURIComponent(a.visage) + '.png').then(function (im) { if (im) cv.getContext('2d').drawImage(im, (a.iVisage % 4) * 144, Math.floor(a.iVisage / 4) * 144, 144, 144, 0, 0, 144, 144); });
+    h.appendChild(d);
+  });
+  var ls = S.vider($('listeSw'));
+  I.interrupteurs.forEach(function (s) { ls.appendChild(S.h('option', { valeur: 'Interrupteur ' + s.id + ' · ' + s.nom })); });
+  I.variables.forEach(function (s) { ls.appendChild(S.h('option', { valeur: 'Variable ' + s.id + ' · ' + s.nom })); });
+  listeObjets(); departs();
+}
+function majHeros() { [].forEach.call(document.querySelectorAll('.hero'), function (d) { d.classList.toggle('choisi', D.equipe.indexOf(Number(d.getAttribute('data-id'))) >= 0); }); }
+function listeObjets() { var l = S.vider($('listeObjets')); (I[$('genreObjet').value] || []).forEach(function (o) { l.appendChild(S.h('option', { valeur: o.id + ' · ' + o.nom })); }); }
+$('genreObjet').onchange = listeObjets;
+$('btnObjet').onclick = function () {
+  var g = $('genreObjet').value, v = $('chercheObjet').value.trim(), m = /^(\d+)/.exec(v), id = m ? Number(m[1]) : null;
+  if (!id) { var x = (I[g] || []).filter(function (o) { return o.nom.toLowerCase() === v.toLowerCase(); })[0]; id = x && x.id; }
+  if (!id || nomDe(g, id) === '?') return S.toast('Introuvable : ' + v, true);
+  D[g][id] = (D[g][id] || 0) + Math.max(1, Number($('qteObjet').value) || 1); $('chercheObjet').value = ''; sac();
+};
+function sac() {
+  var b = S.vider($('sac'));
+  ['objets', 'armes', 'armures'].forEach(function (g) { Object.keys(D[g]).forEach(function (id) {
+    b.appendChild(S.h('span', { classe: 'puce' }, nomDe(g, id) + ' × ' + D[g][id], S.h('button', { title: 'Retirer', onclick: function () { delete D[g][id]; sac(); } }, '✕')));
+  }); });
+}
+$('btnSw').onclick = function () {
+  var v = $('chercheSw').value.trim(), m = /^(Interrupteur|Variable)\s+(\d+)/i.exec(v), genre, id;
+  if (m) { genre = /^i/i.test(m[1]) ? 'interrupteurs' : 'variables'; id = Number(m[2]); }
+  else if (/^\d+$/.test(v)) { genre = 'interrupteurs'; id = Number(v); }
+  else { var x = I.interrupteurs.filter(function (s) { return s.nom.toLowerCase() === v.toLowerCase(); })[0]; if (x) { genre = 'interrupteurs'; id = x.id; } else { x = I.variables.filter(function (s) { return s.nom.toLowerCase() === v.toLowerCase(); })[0]; if (x) { genre = 'variables'; id = x.id; } } }
+  if (!genre) return S.toast('Introuvable : ' + v, true);
+  if (genre === 'interrupteurs') D.interrupteurs[id] = true; else D.variables[id] = D.variables[id] || 0;
+  $('chercheSw').value = ''; moment();
+};
+function moment() {
+  var b = S.vider($('momentChoisi'));
+  Object.keys(D.interrupteurs).forEach(function (id) {
+    b.appendChild(S.h('div', { classe: 'ligne-f' }, S.h('label', {}, S.h('input', { type: 'checkbox', coche: D.interrupteurs[id], onchange: function () { D.interrupteurs[id] = this.checked; swCarte(); } }), '🔘 ' + id + ' · ' + nomDe('interrupteurs', id)), S.h('button', { classe: 'petit', onclick: function () { delete D.interrupteurs[id]; moment(); swCarte(); } }, '✕')));
+  });
+  Object.keys(D.variables).forEach(function (id) {
+    b.appendChild(S.h('div', { classe: 'ligne-f' }, '🔢 ' + id + ' · ' + nomDe('variables', id), S.h('input', { type: 'number', valeur: D.variables[id], onchange: function () { D.variables[id] = Number(this.value) || 0; swCarte(); } }), S.h('button', { classe: 'petit', onclick: function () { delete D.variables[id]; moment(); swCarte(); } }, '✕')));
+  });
+}
+function swCarte() {
+  var b = S.vider($('swCarte')); if (!infoCarte) return;
+  if (!infoCarte.interrupteurs.length && !infoCarte.variables.length) b.appendChild(S.h('div', { classe: 'petit discret' }, 'Cette carte ne lit ni n\'écrit aucun interrupteur ni variable.'));
+  infoCarte.interrupteurs.forEach(function (s) {
+    b.appendChild(S.h('label', { title: (s.lit ? 'lu ' + s.lit + ' fois' : '') + (s.ecrit ? ', changé ' + s.ecrit + ' fois' : '') + ' · ' + s.evenements.join(', ') },
+      S.h('input', { type: 'checkbox', coche: !!D.interrupteurs[s.id], onchange: function () { if (this.checked) D.interrupteurs[s.id] = true; else delete D.interrupteurs[s.id]; moment(); } }),
+      S.h('span', { classe: 'n' }, s.id), '🔘 ' + (s.nom || '(sans nom)'), S.h('span', { classe: 'discret' }, (s.lit && s.ecrit ? ' · lu, changé' : s.lit ? ' · lu' : ' · changé'))));
+  });
+  infoCarte.variables.forEach(function (s) {
+    b.appendChild(S.h('label', {}, S.h('span', { classe: 'n' }, s.id), '🔢 ' + (s.nom || '(sans nom)'),
+      S.h('input', { type: 'number', valeur: D.variables[s.id] !== undefined ? D.variables[s.id] : '', placeholder: '—', style: 'width:70px', onchange: function () { if (this.value === '') delete D.variables[s.id]; else D.variables[s.id] = Number(this.value); moment(); } })));
+  });
+}
+
+// ── la carte : sa photo, une case cliquée ──────────────────────────────────
+function chargerCarte(id, x, y) {
+  $('carte').value = id; photo = null; carteJSON = null; infoCarte = null;
+  if (x !== undefined) { $('x').value = x; $('y').value = y; }
+  $('infoApercu').textContent = 'La photo se prend…';
+  return Promise.all([fetch('/jeu/data/Map' + String(id).padStart(3, '0') + '.json').then(function (r) { return r.json(); }), S.api('/api/essayer/carte?id=' + id)]).then(function (r) {
+    carteJSON = r[0]; infoCarte = r[1]; swCarte();
+    return Promise.all([Photo.rendre(carteJSON, { max: 2400 }), Photo.chargerImages(carteJSON)]);
+  }).then(function (r) {
+    var c = document.createElement('canvas'); c.width = r[0].dessous.width; c.height = r[0].dessous.height; var g = c.getContext('2d');
+    g.drawImage(r[0].dessous, 0, 0); Photo.evenements(g, carteJSON, r[0], r[1]); g.drawImage(r[0].dessus, 0, 0);
+    photo = { image: c, rendu: r[0] }; $('infoApercu').textContent = 'Clique sur une case pour y commencer. Rouge : un mur.'; dessinerApercu(); verifierCase();
+    window._carteEssai = id;
+  });
+}
+$('carte').onchange = function () { chargerCarte(Number(this.value), 0, 0); };
+$('x').onchange = $('y').onchange = function () { dessinerApercu(); verifierCase(); };
+function cadre() {
+  var cv = $('apercu'), r = cv.getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
+  var W = carteJSON.width * 48, H = carteJSON.height * 48, z = Math.min(cv.width / W, cv.height / H);
+  return { cv: cv, z: z, ox: (cv.width - W * z) / 2, oy: (cv.height - H * z) / 2 };
+}
+function dessinerApercu() {
+  if (!photo || !$('vueDepart').classList.contains('active')) return;
+  var k = cadre(), g = k.cv.getContext('2d'), s = 48 * k.z, x = Number($('x').value), y = Number($('y').value);
+  g.drawImage(photo.image, k.ox, k.oy, carteJSON.width * s, carteJSON.height * s);
+  var mur = [1, 2, 4, 8].every(function (b) { return Photo.bloque(carteJSON, photo.rendu, x, y, b); });
+  g.strokeStyle = mur ? '#e74c3c' : '#2ecc71'; g.lineWidth = 3; g.strokeRect(k.ox + x * s, k.oy + y * s, s, s);
+  g.fillStyle = mur ? 'rgba(231,76,60,.35)' : 'rgba(46,204,113,.35)'; g.fillRect(k.ox + x * s, k.oy + y * s, s, s);
+}
+function verifierCase() {
+  if (!photo) return; var x = Number($('x').value), y = Number($('y').value), msg = '';
+  if (x < 0 || y < 0 || x >= carteJSON.width || y >= carteJSON.height) msg = 'Hors de la carte (' + carteJSON.width + ' × ' + carteJSON.height + ').';
+  else if ([1, 2, 4, 8].every(function (b) { return Photo.bloque(carteJSON, photo.rendu, x, y, b); })) msg = 'Cette case est un mur : le héros y sera coincé.';
+  else { var e = carteJSON.events.filter(function (v) { return v && v.x === x && v.y === y; })[0]; if (e) msg = 'Un événement est sur cette case (« ' + e.name + ' ») : il peut se déclencher au départ.'; }
+  $('alerteCase').textContent = msg;
+}
+$('apercu').onclick = function (ev) {
+  if (!photo) return; var k = cadre(), r = k.cv.getBoundingClientRect();
+  var x = Math.floor(((ev.clientX - r.left) - k.ox) / (48 * k.z)), y = Math.floor(((ev.clientY - r.top) - k.oy) / (48 * k.z));
+  if (x < 0 || y < 0 || x >= carteJSON.width || y >= carteJSON.height) return;
+  $('x').value = x; $('y').value = y; dessinerApercu(); verifierCase();
+};
+window.addEventListener('resize', dessinerApercu);
+
+// ── le départ ───────────────────────────────────────────────────────────────
+function lireDepart() {
+  return { nom: $('nomDepart').value.trim(), carte: Number($('carte').value), x: Number($('x').value), y: Number($('y').value), direction: Number($('direction').value),
+    equipe: D.equipe.slice(), niveau: Number($('niveau').value), niveauDeChacun: $('niveauDeChacun').checked, or: Number($('or').value),
+    objets: D.objets, armes: D.armes, armures: D.armures, interrupteurs: D.interrupteurs, variables: D.variables, heure: $('heure').value === '' ? null : Number($('heure').value) };
+}
+function poserDepart(d) {
+  $('nomDepart').value = d.nom || ''; $('direction').value = d.direction || 2; $('niveau').value = d.niveau || 1; $('niveauDeChacun').checked = !!d.niveauDeChacun; $('or').value = d.or || 0;
+  $('heure').value = d.heure === null || d.heure === undefined ? '' : d.heure;
+  D.equipe = (d.equipe || []).slice(); D.objets = Object.assign({}, d.objets); D.armes = Object.assign({}, d.armes); D.armures = Object.assign({}, d.armures);
+  D.interrupteurs = Object.assign({}, d.interrupteurs); D.variables = Object.assign({}, d.variables);
+  majHeros(); sac(); moment();
+  return chargerCarte(d.carte, d.x, d.y);
+}
+function departs() {
+  var b = S.vider($('departs'));
+  if (!I.departs.length) { b.appendChild(S.h('div', { classe: 'petit discret' }, 'Aucun encore. Règle un départ, donne-lui un nom, « 💾 Garder ce départ ».')); return; }
+  I.departs.forEach(function (d) {
+    b.appendChild(S.h('div', { classe: 'depart-l' }, S.h('div', { classe: 't' }, S.h('b', {}, d.nom), S.h('div', { classe: 'petit discret' }, nomDe('cartes', d.carte) + ' (' + d.x + ', ' + d.y + ') · ' + d.equipe.map(function (i) { return nomDe('heros', i); }).join(', ') + ' · niveau ' + d.niveau + ' · ' + Object.keys(d.interrupteurs).length + ' interrupteur(s) · ' + d.date)),
+      S.h('button', { onclick: function () { poserDepart(d); } }, 'Reprendre'), S.h('button', { classe: 'principal', onclick: function () { poserDepart(d).then(function () { lancer(lireDepart()); }); } }, '▶'),
+      S.h('button', { title: 'Retirer', onclick: function () { if (confirm('Retirer le départ « ' + d.nom + ' » ?')) S.api('/api/essayer/departs', { action: 'retirer', nom: d.nom }).then(recharger); } }, '🗑')));
+  });
+}
+function recharger() { return S.api('/api/essayer').then(function (i) { I = i; departs(); }); }
+$('btnGarder').onclick = function () {
+  var d = lireDepart(); if (!d.nom) return S.toast('Donne-lui un nom.', true);
+  S.api('/api/essayer/departs', { depart: d }).then(function () { S.toast('Gardé : « ' + d.nom + ' »'); recharger(); }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnLancer').onclick = function () { var d = lireDepart(); d.nom = d.nom || 'essai'; S.api('/api/essayer/verifier', d).then(function (n) { lancer(n); }).catch(function (e) { S.toast(e.message, true); }); };
+
+// ── lancer le vrai jeu ──────────────────────────────────────────────────────
+function attendreQue(f, ms) {
+  return new Promise(function (ok, ko) { var t0 = Date.now(); (function v() { var r = false; try { r = f(); } catch (e) { } if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })(); });
+}
+var Essai = window.Essai = { W: null };
+function demarrer() {
+  var f = $('jeu'), W;
+  $('modaleJeu').className = 'modale ouverte'; $('etatEssai').textContent = 'Le jeu démarre…';
+  f.src = '/jeu/index.html?essai=' + Date.now();
+  return attendreQue(function () { W = f.contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000).then(function () { Essai.W = W; return W; });
+}
+function arrive(W, carte) { return attendreQue(function () { var s = W.SceneManager._scene; return s && s.constructor === W.Scene_Map && s.isActive() && !W.SceneManager.isSceneChanging() && W.$gameMap.mapId() === carte; }, 30000); }
+function lancer(d) {
+  dernierLancer = function () { lancer(d); };
+  var W;
+  demarrer().then(function (w) {
+    W = w;
+    W.DataManager.setupNewGame();
+    W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+    W.$gameParty._actors.slice().forEach(function (id) { W.$gameParty.removeActor(id); });
+    d.equipe.forEach(function (id) { W.$gameParty.addActor(id); });
+    if (!d.niveauDeChacun) d.equipe.forEach(function (id) { var a = W.$gameActors.actor(id); a._level = d.niveau; a._exp[a._classId] = a.expForLevel(d.niveau); a.initSkills(); a.refresh(); a.recoverAll(); });
+    W.$gameParty.loseGold(W.$gameParty.gold()); W.$gameParty.gainGold(d.or);
+    [['objets', W.$dataItems], ['armes', W.$dataWeapons], ['armures', W.$dataArmors]].forEach(function (g) { Object.keys(d[g[0]] || {}).forEach(function (id) { if (g[1][id]) W.$gameParty.gainItem(g[1][id], d[g[0]][id]); }); });
+    Object.keys(d.interrupteurs || {}).forEach(function (id) { W.$gameSwitches.setValue(Number(id), !!d.interrupteurs[id]); });
+    Object.keys(d.variables || {}).forEach(function (id) { W.$gameVariables.setValue(Number(id), Number(d.variables[id])); });
+    if (d.heure !== null && d.heure !== undefined && W.$gameSystem.set_hour) { W.$gameSystem.set_hour(d.heure); if (W.$gameSystem.set_minute) W.$gameSystem.set_minute(0); }
+    W.$gamePlayer.reserveTransfer(d.carte, d.x, d.y, d.direction || 2, 0);
+    W.SceneManager.goto(W.Scene_Map);
+    return arrive(W, d.carte);
+  }).then(function () {
+    window._essaiPret = { carte: W.$gameMap.mapId(), x: W.$gamePlayer.x, y: W.$gamePlayer.y, equipe: W.$gameParty._actors.slice() };
+    $('etatEssai').textContent = '« ' + d.nom + ' » : ' + nomDe('cartes', d.carte) + ' (' + d.x + ', ' + d.y + '), ' + d.equipe.map(function (i) { return nomDe('heros', i); }).join(', ') + '. Clique dans le jeu.';
+    $('jeu').focus();
+  }).catch(function (e) { $('etatEssai').textContent = e.message; });
+}
+$('btnRelancer').onclick = function () { if (dernierLancer) dernierLancer(); };
+$('btnFermerEssai').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; Essai.W = null; window._essaiPret = null; };
+
+// ── les sauvegardes ─────────────────────────────────────────────────────────
+function sauvegardes() {
+  S.api('/api/essayer/sauvegardes').then(function (l) {
+    var b = S.vider($('sauvegardes'));
+    if (!l.length) { b.appendChild(S.h('div', { classe: 'vide' }, 'Aucune sauvegarde dans save/ (joue depuis RPG Maker et sauvegarde : elles apparaissent ici).')); return; }
+    l.forEach(function (s) {
+      if (s.erreur) { b.appendChild(S.h('div', { classe: 'sauv' }, 'Sauvegarde ' + s.n + ' : ' + s.erreur)); return; }
+      var det = S.h('div', { classe: 'petit', style: 'display:none;margin-top:6px' });
+      b.appendChild(S.h('div', { classe: 'sauv', 'data-n': s.n },
+        S.h('div', { classe: 'rangee', style: 'gap:8px;align-items:center;flex-wrap:wrap' }, S.h('b', {}, 'Sauvegarde ' + s.n), S.h('span', {}, s.nomCarte + ' (' + s.x + ', ' + s.y + ')'), S.h('span', { classe: 'discret' }, '⏱ ' + s.temps + ' · ' + new Date(s.date).toLocaleString('fr-FR')),
+          S.h('span', { style: 'margin-left:auto' }), S.h('button', { onclick: function () { voir(s.n, det); } }, 'Détails'), S.h('button', { onclick: function () { versDepart(s.n); } }, '→ Un départ'), S.h('button', { classe: 'principal', onclick: function () { ouvrirSauvegarde(s.n); } }, '▶ Ouvrir')),
+        S.h('div', { classe: 'petit' }, s.equipe.map(function (a) { return a.nom + ' niv. ' + a.niveau; }).join(' · ') + ' · ' + s.or + ' ' + (I.monnaie || '') + ' · ' + s.interrupteurs + ' interrupteur(s) allumé(s) · ' + s.variables + ' variable(s)'), det));
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function voir(n, det) {
+  if (det.style.display === 'block') { det.style.display = 'none'; return; }
+  S.api('/api/essayer/sauvegarde?n=' + n).then(function (r) {
+    S.vider(det); det.style.display = 'block';
+    det.appendChild(S.h('div', {}, S.h('b', {}, 'Interrupteurs allumés : '), r.interrupteurs.length ? r.interrupteurs.map(function (s) { return s.id + ' ' + s.nom; }).join(' · ') : 'aucun'));
+    det.appendChild(S.h('div', {}, S.h('b', {}, 'Variables : '), r.variables.length ? r.variables.map(function (s) { return s.id + ' ' + s.nom + ' = ' + s.valeur; }).join(' · ') : 'aucune'));
+    var o = []; ['objets', 'armes', 'armures'].forEach(function (g) { Object.keys(r[g]).forEach(function (id) { o.push(nomDe(g, id) + ' × ' + r[g][id]); }); });
+    det.appendChild(S.h('div', {}, S.h('b', {}, 'Le sac : '), o.length ? o.join(' · ') : 'vide'));
+  });
+}
+function versDepart(n) { S.api('/api/essayer/sauvegarde?n=' + n).then(function (r) { vue('depart'); poserDepart(r.depart); S.toast('Le départ de la sauvegarde ' + n + ' : retouche-le, puis lance ou garde-le.'); }); }
+function ouvrirSauvegarde(n) {
+  dernierLancer = function () { ouvrirSauvegarde(n); };
+  var texte, W;
+  S.api('/api/essayer/brut?n=' + n).then(function (r) { texte = r.texte; return demarrer(); }).then(function (w) {
+    W = w;
+    W.DataManager.createGameObjects();
+    W.DataManager.extractSaveContents(W.JsonEx.parse(texte));
+    if (W.$gameSystem.onAfterLoad) W.$gameSystem.onAfterLoad();
+    W.$gamePlayer.reserveTransfer(W.$gameMap.mapId(), W.$gamePlayer.x, W.$gamePlayer.y, W.$gamePlayer.direction(), 0);
+    W.$gamePlayer.requestMapReload();
+    W.SceneManager.goto(W.Scene_Map);
+    return arrive(W, W.$gameMap.mapId() || W.$gamePlayer._newMapId);
+  }).then(function () {
+    window._essaiPret = { carte: W.$gameMap.mapId(), x: W.$gamePlayer.x, y: W.$gamePlayer.y, equipe: W.$gameParty._actors.slice(), sauvegarde: n };
+    $('etatEssai').textContent = 'La sauvegarde ' + n + ', ouverte sans y toucher. Clique dans le jeu.'; $('jeu').focus();
+  }).catch(function (e) { $('etatEssai').textContent = e.message; });
+}
+
+$('btnDemander').onclick = function () { S.demander({ outil: 'essayer', depart: lireDepart() }, 'Un départ d\'essai'); };
+
+S.api('/api/essayer').then(function (i) {
+  I = i; remplir();
+  var d0 = I.departs.filter(function (d) { return d.nom === Q.get('depart'); })[0];
+  if (d0) return poserDepart(d0);
+  D.equipe = I.equipeDeDepart.slice(); majHeros();
+  var c = Number(Q.get('carte')) || I.depart.carte;
+  return chargerCarte(c, Q.get('x') !== null ? Number(Q.get('x')) : (c === I.depart.carte ? I.depart.x : 0), Q.get('y') !== null ? Number(Q.get('y')) : (c === I.depart.carte ? I.depart.y : 0));
+}).then(function () { if (Q.get('vue') === 'sauvegardes') vue('sauvegardes'); }).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

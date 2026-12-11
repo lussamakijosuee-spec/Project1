@@ -438,6 +438,20 @@ retirés, déplacés (une flèche), changés (nom, pages, note) ; « voir l'anci
 une phrase que personne ne dit —, les épingles et trois refus, l'avant / après — une case, un ajouté, un déplacé, la version remise : rien —, la page : la photo en couleurs, Mathurin à sa place, le Sol
 décoché, **les murs comparés case par case à `Game_Map.checkPassage` du jeu**, épingler, l'avant / après, trouver, l'atlas et ses vignettes ; le vrai projet intact).
 
+**🧪 Essayer** (`/essayer`, `studio/essayer.js`, `studio/pages/essayer.html`, 2026-12-11 ; JOKO, sur les idées pour les tests : le départ d'essai et les sauvegardes).
+**Rien n'est écrit dans le jeu** (ni `data/`, ni `save/`). **Un départ** : la carte et la case (un clic sur sa photo, celle du moteur — `photo.js` ; une case dans un mur ou sur un événement
+est signalée), la direction, l'heure (MOG, la variable 200), l'équipe (les visages), un niveau pour tous (ou chacun le sien), l'or, le sac (objets, armes, armures par nom ou numéro), et **le
+moment de l'histoire** : les interrupteurs et les variables que la carte lit ou change (ses conditions de page, ses « Si », ses commandes — « lu, changé ») et n'importe quel autre par son nom ou
+son numéro. « ▶ Lancer » ouvre le vrai jeu dans une fenêtre (nouvelle partie, le début de DebutMarques sauté, l'équipe, ses niveaux et ses PV pleins, tout posé, puis le transfert) : on y est
+en ~10 s. « 💾 Garder » le range sous un nom dans **`studio/departs.json`** (le même nom, sans les majuscules, remplace ; « Reprendre », « ▶ », 🗑) ; refusés : sans nom, une case hors de la carte,
+une équipe vide ou d'inconnus, une carte qui n'existe pas ; les nombres sont bornés (niveau 1-99, ce qui n'existe pas est laissé). **Les sauvegardes** (`save/fileN.rpgsave`, celles du test de
+RPG Maker : LZString + JsonEx, lues par le serveur sans rien installer) : la carte, la case, l'équipe et ses niveaux, l'or, le temps de jeu, le sac, les interrupteurs allumés, les variables,
+l'heure ; « → Un départ » en fait un départ (à retoucher), « ▶ Ouvrir » la rouvre dans le jeu de l'essai (`extractSaveContents`, sans passer par `save/`) ; une abîmée est dite (422). Une
+sauvegarde faite dans l'essai reste dans le navigateur. Dans les cartes, « 🧪 Démarrer ici » mène au départ à cette case (`/essayer?carte=29&x=20&y=9`, ou `?depart=nom`, `?vue=sauvegardes`).
+Mesuré au 2026-12-11 : les 7 sauvegardes de `save/` datent d'avant les héros d'aujourd'hui (thylane, lou…). Banc : `navigateur/essayer.js` (31 contrôles, sur une copie avec un `save/` à elle :
+les départs, cinq refus, un départ réglé par la page et lancé — la case, l'équipe au niveau 12, l'or, le sac, l'interrupteur, la variable, 21 h —, gardé et rejoué ; une partie faite par le jeu
+lui-même posée dans `save/`, lue, changée en départ, rouverte, une abîmée, une absente, `save/` intact ; le bouton des cartes ; le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
