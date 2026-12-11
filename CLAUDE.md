@@ -452,6 +452,20 @@ Mesuré au 2026-12-11 : les 7 sauvegardes de `save/` datent d'avant les héros d
 les départs, cinq refus, un départ réglé par la page et lancé — la case, l'équipe au niveau 12, l'or, le sac, l'interrupteur, la variable, 21 h —, gardé et rejoué ; une partie faite par le jeu
 lui-même posée dans `save/`, lue, changée en départ, rouverte, une abîmée, une absente, `save/` intact ; le bouton des cartes ; le vrai projet intact).
 
+**📋 Ce qui t'attend** (`/attend`, `studio/attend.js`, `studio/pages/attend.html`, 2026-12-11 ; JOKO, sur les idées : « ce qui t'attend »). Les décisions que je lui laisse, **lues
+dans ce fichier** : chaque phrase de l'introduction et des parties 7 et 8 (pas les règles 1 à 6) qui dit « à JOKO », « à lui de dire / demander », « pas fait », « pas encore », « reste à
+préciser », « à montrer d'abord » — pas « pas pris » (une idée qu'il a refusée), pas une marque dans une citation de JOKO (« … ») —, coupée autour de la marque (« (noms à JOKO), la
+suite » s'arrête à la marque ; « à JOKO : ce qui suit » garde la suite), sous l'article où elle est, avec ses liens (le plugin `X.js`, la carte n, la troupe n, l'interrupteur, la variable,
+l'événement commun, l'ennemi cités) et « 📚 l'article » (`/manuel?article=n`, le guide ouvert dessus). Quelques phrases sont des **règles**, pas des questions (« les cartes sont à JOKO »,
+« le jeton et le secret sont à JOKO »…) : à part. Ce qu'il en fait (« ✓ Réglé » avec sa réponse, « 💤 Plus tard », « ≠ Pas une question », « ↺ En attente ») va dans
+**`studio/attend.json`**, par l'empreinte de la phrase (une phrase réécrite revient ; une chose réglée dont la phrase a disparu reste dite à part, avec sa réponse) ; « 📝 Demander à Claude »
+l'envoie dans `docs/DEMANDES.md`. À côté : ce qu'il m'a demandé et qui attend (les `- [ ]` de `docs/DEMANDES.md`), les signes du jeu (« Où c'est utilisé ? » : interrupteurs lus jamais
+allumés, variables jamais écrites, objets et armes sans source, troupes jamais combattues) et du carnet (fils ouverts, fuites, dates, arcs). **Quand j'écris dans ce fichier une chose qui
+attend JOKO, je l'écris avec une de ces marques** : elle apparaît alors dans sa page. Mesuré au 2026-12-11 : 27 à trancher, 6 propositions en suspens, 8 règles. Banc :
+`navigateur/ce_qui_tattend.js` (30 contrôles, sur une copie : le vrai fichier — la Chauve-souris, « Relève-toi. », le rang de la faille à trancher, les cartes une règle, « pas pris : I4 » pas
+une chose —, un article planté et sa citation, coupé à la marque, la même phrase dans les règles : rien, réglé / plus tard / remis, trois refus, la phrase retirée, les demandes, les
+signes comme « Où c'est utilisé ? », la page — filtres, chercher, plus tard, réglé et sa réponse, les règles, l'article du guide —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

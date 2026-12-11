@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ce qui t'attend — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  main.attend { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; }
+  .filtres { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 14px; }
+  .filtres button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .filtres input { flex: 1; min-width: 200px; }
+  .chose { border: 1px solid var(--bord); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 6px 0; background: var(--panneau); font-size: 13px; }
+  .chose.pasfait { border-left-color: #c79a1b; }
+  .chose.regle { border-left-color: var(--bord); opacity: .8; }
+  .chose.fait { border-left-color: #2e9e5b; opacity: .75; }
+  .chose .tete { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .chose .art { font-weight: 600; }
+  .chose .sorte { font-size: 11px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--bord); color: var(--discret); }
+  .chose .texte { margin: 4px 0; line-height: 1.45; }
+  .chose .texte mark { background: #ffe58a; color: inherit; border-radius: 2px; }
+  .chose .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chose .actions a { font-size: 12px; }
+  .chose .note { font-size: 12px; color: var(--discret); margin-top: 4px; white-space: pre-wrap; }
+  .groupe h3 { margin: 18px 0 4px; font-size: 14px; color: var(--discret); }
+  .cartes3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .signe { border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; background: var(--panneau); font-size: 13px; }
+  .signe b { font-size: 20px; }
+  .demande { border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; margin: 6px 0; background: var(--panneau); font-size: 13px; }
+  .demande pre { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; max-height: 160px; overflow: auto; }
+  .compte { font-size: 13px; color: var(--discret); }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📋 Ce qui t'attend</h1>
+  <span class="compte" id="resume" style="margin-left:12px"></span>
+</header>
+<main class="attend">
+  <p class="discret">Ce que Claude a laissé à ta décision, lu dans CLAUDE.md (« … : à JOKO », « pas fait », « à lui de dire ») : une chose par phrase, sous le sujet où elle est écrite, avec où aller dans le Studio. Rien n'est écrit dans le jeu. Quand tu as tranché, « ✓ Réglé » (avec ta réponse, si tu veux) ; « 💤 Plus tard » la met de côté ; « ≠ Pas une question » si c'est juste une information. Pour que Claude le fasse : « 📝 Demander à Claude ».</p>
+
+  <h2>Les décisions</h2>
+  <div class="filtres" id="filtres">
+    <button data-f="attente" class="actif">À trancher</button><button data-f="pasfait">Proposé, pas fait</button><button data-f="plustard">💤 Plus tard</button><button data-f="fait">✓ Réglé</button><button data-f="regle">Des règles, pas des questions</button><button data-f="tout">Tout</button>
+    <input id="cherche" placeholder="Chercher (Kevératus, carte 33, noms…)">
+  </div>
+  <div id="liste"></div>
+
+  <h2>Ce que tu as demandé à Claude</h2>
+  <div id="demandes"></div>
+
+  <h2>Les signes du jeu</h2>
+  <p class="discret petit">Lus dans « 🔗 Où c'est utilisé ? ». Un signe n'est pas une certitude : un plugin peut allumer un interrupteur sans le nommer, une troupe peut attendre son chapitre.</p>
+  <div class="cartes3" id="signes"><div class="discret">Je compte…</div></div>
+
+  <h2>Le carnet</h2>
+  <div class="cartes3" id="carnet"><div class="discret">Je lis…</div></div>
+</main>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, T = null, F = 'attente', ouverte = null;
+var SORTE = { decision: 'à trancher', pasfait: 'proposé, pas fait' };
+var ETAT = { regle: '✓ Réglé', plustard: '💤 Plus tard', question: '≠ Pas une question' };
+function classe(d) { return d.etat === 'regle' || d.etat === 'question' ? 'fait' : d.etat === 'plustard' ? 'plustard' : d.regle ? 'regle' : d.sorte; }
+function garde(d) {
+  var c = classe(d);
+  if (F === 'tout') return true;
+  if (F === 'attente') return c === 'decision';
+  return c === F;
+}
+function surligner(t, q) {
+  var span = S.h('div', { classe: 'texte' });
+  if (!q) { span.textContent = t; return span; }
+  var i = 0, low = t.toLowerCase(), k;
+  while ((k = low.indexOf(q, i)) >= 0) { span.appendChild(document.createTextNode(t.slice(i, k))); span.appendChild(S.h('mark', {}, t.slice(k, k + q.length))); i = k + q.length; }
+  span.appendChild(document.createTextNode(t.slice(i)));
+  return span;
+}
+function etat(d, e, note) {
+  return S.api('/api/attend/etat', { id: d.id, etat: e, note: note || '' }).then(function () { S.toast(e ? ETAT[e] + ' : « ' + d.article + ' »' : 'Remis en attente'); return charger(); }).catch(function (x) { S.toast(x.message, true); });
+}
+function dessiner() {
+  var b = S.vider($('liste')), q = $('cherche').value.trim().toLowerCase();
+  var l = T.decisions.filter(garde).filter(function (d) { return !q || (d.texte + ' ' + d.article).toLowerCase().indexOf(q) >= 0; });
+  if (!l.length) { b.appendChild(S.h('div', { classe: 'vide' }, F === 'attente' && !q ? 'Rien à trancher. 🎉' : 'Rien ici.')); return; }
+  var art = null, g = null;
+  l.forEach(function (d) {
+    if (d.article !== art) { art = d.article; g = S.h('div', { classe: 'groupe' }, S.h('h3', {}, art + (d.chapitre && !/^Règles/.test(d.chapitre) ? '' : ''))); b.appendChild(g); }
+    var c = classe(d);
+    var bloc = S.h('div', { classe: 'chose ' + c, 'data-id': d.id },
+      S.h('div', { classe: 'tete' }, S.h('span', { classe: 'sorte' }, d.etat ? ETAT[d.etat] : d.regle ? 'une règle' : SORTE[d.sorte])),
+      surligner(d.texte, q));
+    var act = S.h('div', { classe: 'actions' });
+    d.liens.forEach(function (l) { act.appendChild(S.h('a', { href: l.url }, l.texte)); });
+    act.appendChild(S.h('a', { href: '/manuel?article=' + d.n, title: 'L\'article entier dans le guide' }, '📚 l\'article'));
+    act.appendChild(S.h('span', { style: 'flex:1' }));
+    if (d.etat) act.appendChild(S.h('button', { onclick: function () { etat(d, ''); } }, '↺ En attente'));
+    else {
+      act.appendChild(S.h('button', { classe: 'principal', onclick: function () { var n = prompt('Ta réponse (gardée avec la chose, pour Claude aussi) :', ''); if (n !== null) etat(d, 'regle', n); } }, '✓ Réglé'));
+      act.appendChild(S.h('button', { onclick: function () { etat(d, 'plustard'); } }, '💤 Plus tard'));
+      act.appendChild(S.h('button', { onclick: function () { etat(d, 'question'); } }, '≠ Pas une question'));
+    }
+    act.appendChild(S.h('button', { onclick: function () { S.demander({ outil: 'attend', article: d.article, phrase: d.texte, reponse: d.note || '' }, 'Ce qui m\'attend : ' + d.article); } }, '📝 Demander à Claude'));
+    bloc.appendChild(act);
+    if (d.note) bloc.appendChild(S.h('div', { classe: 'note' }, '↳ ' + d.note + (d.date ? ' (' + d.date + ')' : '')));
+    g.appendChild(bloc);
+  });
+}
+function demandes() {
+  var D = T.demandes, b = S.vider($('demandes'));
+  if (!D.existe || !D.attente.length) { b.appendChild(S.h('div', { classe: 'vide' }, D.existe ? 'Rien en attente (' + D.faites + ' faite(s)).' : 'Aucune encore : « 📝 Demander à Claude », dans chaque outil, les écrit dans docs/DEMANDES.md ; Claude les lit au début de chaque session.')); return; }
+  b.appendChild(S.h('div', { classe: 'petit discret' }, D.attente.length + ' en attente · ' + D.faites + ' faite(s) · ' + D.fichier));
+  D.attente.forEach(function (d) { b.appendChild(S.h('div', { classe: 'demande' }, S.h('b', {}, d.titre), d.details ? S.h('pre', {}, d.details) : '')); });
+}
+function charger() {
+  return S.api('/api/attend').then(function (t) {
+    T = t; var c = t.compte;
+    $('resume').textContent = c.decision + ' à trancher · ' + c.pasfait + ' proposé(s), pas fait(s) · ' + c.plustard + ' plus tard · ' + c.fait + ' réglé(s)';
+    dessiner(); demandes();
+  });
+}
+[].forEach.call(document.querySelectorAll('#filtres button'), function (b) {
+  b.onclick = function () { F = b.getAttribute('data-f'); [].forEach.call(document.querySelectorAll('#filtres button'), function (x) { x.classList.toggle('actif', x === b); }); dessiner(); };
+});
+$('cherche').oninput = dessiner;
+charger().catch(function (e) { S.toast(e.message, true); });
+S.api('/api/attend/signes').then(function (l) {
+  var b = S.vider($('signes'));
+  l.forEach(function (s) {
+    b.appendChild(S.h('a', { classe: 'signe', href: '/references?genre=' + s.genre, style: 'text-decoration:none;color:inherit' }, S.h('div', {}, s.ic + ' ', S.h('b', {}, String(s.n)), ' ' + s.texte),
+      S.h('div', { classe: 'petit discret' }, s.exemples.map(function (x) { return x.id + (x.nom ? ' ' + x.nom : ''); }).join(' · ') + (s.n > s.exemples.length ? ' …' : ''))));
+  });
+}).catch(function (e) { S.vider($('signes')).appendChild(S.h('div', { classe: 'discret' }, e.message)); });
+S.api('/api/attend/carnet').then(function (k) {
+  var b = S.vider($('carnet'));
+  if (k.vide) { b.appendChild(S.h('div', { classe: 'discret' }, 'Le carnet est vide.')); return; }
+  function carte(ic, n, t, url, sous) { b.appendChild(S.h('a', { classe: 'signe', href: url, style: 'text-decoration:none;color:inherit' }, S.h('div', {}, ic + ' ', S.h('b', {}, String(n)), ' ' + t), sous ? S.h('div', { classe: 'petit discret' }, sous) : '')); }
+  carte('🧵', k.fils.length, 'fil(s) ouvert(s)', '/carnet?vue=fils', k.fils.slice(0, 6).map(function (f) { return f.titre; }).join(' · '));
+  carte('🤫', k.fuites, 'fuite(s) de secret dans les répliques', '/carnet?vue=secrets');
+  carte('📅', k.alertes, 'date(s) qui ne vont pas ensemble', '/carnet?vue=frise');
+  carte('🌿', k.arcs, 'arc(s) pas encore écrit(s)', '/carnet?vue=arcs', k.arcsHeros && k.arcsHeros.length ? 'dont les héros : ' + k.arcsHeros.join(', ') : '');
+}).catch(function (e) { S.vider($('carnet')).appendChild(S.h('div', { classe: 'discret' }, e.message)); });
+</script>
+</body>
+</html>

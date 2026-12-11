@@ -181,6 +181,12 @@ function charger() {
     Object.keys(types).sort().forEach(function (k) { sel.appendChild(h('option', { value: k, texte: k })); });
     $('infos').textContent = m.balises.length + ' balises · ' + m.commandes.length + ' commandes · ' + m.guide.length + ' articles · ' + m.plugins.allumes + ' plugins allumés';
     dessiner();
+    var art = new URLSearchParams(location.search).get('article');
+    if (art && !charger._fait) {   // /manuel?article=12 : le guide, ouvert sur cet article
+      charger._fait = true;
+      document.querySelector('#onglets button[data-o="guide"]').click();
+      var el = document.getElementById('a' + art); if (el) { el.scrollIntoView(); el.style.outline = '2px solid var(--accent)'; }
+    }
   }).catch(function (e) { S.toast(e.message, true); });
 }
 window.addEventListener('focus', charger);
