@@ -480,6 +480,21 @@ lance la troupe 830 (« ◈ Donovano, le Mana Parfait »), pas la 92 d'Ardélia 
 — un combat gardé, trois refus, une simulation —, « Simuler » qui lance une tâche, la page — la scène dessinée, le tableau, un vrai combat avec Vesper et Aël au niveau 30, sa victoire puis une
 défaite gardées —, `data/` et le vrai projet intacts).
 
+**🧵 Le fil de l'histoire** (`/fil`, `studio/fil.js`, `studio/pages/fil.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. Les interrupteurs (et les seuils de
+variable, « v889>=2 ») que **les événements** allument et attendent, lus dans toutes les pages des cartes et les événements communs (une page appelée suit l'événement commun qu'elle
+appelle) : les conditions de page (interrupteurs, variable, interrupteur local, objet, héros), « Contrôle des interrupteurs », « Contrôle des variables » (une valeur, ou « peut-être »
+pour une opération), les « Si », le premier texte, le combat, le transfert. **Le fil** : une flèche A → B quand une page qui attend A pose B, ou le pose dans un « Si A » (un « Sinon »
+n'en est pas un) ; rangé en étapes (la plus longue chaîne depuis le départ), dessiné de gauche à droite. **Un nœud** : qui le pose (la page, son texte, ce qu'elle demande),
+qui l'attend, les « Si » qui le regardent, qui l'éteint, **ce qu'il faut d'abord** (en remontant par la page la moins exigeante qui le pose) ; « 🧪 Juste avant » (ce qu'il faut
+d'abord allumé, devant la page qui le pose) et « 🧪 Juste après » (lui aussi, devant une page qui l'attend) ouvrent Essayer à ce moment-là (`/essayer?carte=&x=&y=&sw=27,30&var=889:3`,
+le moment posé d'avance). **Les trous** : attendus jamais posés (la page ne se montre jamais), posés jamais attendus, les boucles ; un interrupteur qu'un plugin allume ou lit dans un
+réglage (« Où c'est utilisé ? ») n'est pas un trou. Les liens mènent aux cartes (`/cartes?carte=&ev=`), aux événements communs et à « Où c'est utilisé ? » ; `/fil?id=s27` ouvre un
+nœud. Mesuré au 2026-12-11 : 3 990 pages, 133 interrupteurs, 40 dans le fil, 8 liens, 2 étapes (le jeu se tient surtout en pages indépendantes) ; **40 attendus jamais posés par un
+événement** (54 « ZK Vision », 116-119 les saisons, 203…) et 30 posés jamais attendus (les « ✎ » des ateliers en tête) — lesquels sont voulus : à JOKO. Banc :
+`navigateur/le_fil_de_lhistoire.js` (21 contrôles, sur une copie : sept événements plantés dans la Ville — A → B, B une étape après, C jamais posé, la boucle D ⇄ E, F dans un « Si B »,
+G hors du « Si » sans lien —, le nœud B, ses deux moments, trois refus, la carte remise sans rien qui reste, la page — le graphe, le détail, les trous, chercher, « Juste après » qui
+ouvre Essayer avec A et B allumés —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier

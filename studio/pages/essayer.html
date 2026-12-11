@@ -337,6 +337,10 @@ S.api('/api/essayer').then(function (i) {
   var d0 = I.departs.filter(function (d) { return d.nom === Q.get('depart'); })[0];
   if (d0) return poserDepart(d0);
   D.equipe = I.equipeDeDepart.slice(); majHeros();
+  // ?sw=27,30&var=889:3 : un moment de l'histoire posé d'avance (le fil de l'histoire y mène)
+  (Q.get('sw') || '').split(',').forEach(function (t) { var n = parseInt(t, 10); if (n > 0) D.interrupteurs[n] = true; });
+  (Q.get('var') || '').split(',').forEach(function (t) { var m = /^(\d+):(-?\d+)$/.exec(t.trim()); if (m && +m[1] > 0) D.variables[m[1]] = Number(m[2]); });
+  moment();
   var c = Number(Q.get('carte')) || I.depart.carte;
   return chargerCarte(c, Q.get('x') !== null ? Number(Q.get('x')) : (c === I.depart.carte ? I.depart.x : 0), Q.get('y') !== null ? Number(Q.get('y')) : (c === I.depart.carte ? I.depart.y : 0));
 }).then(function () { if (Q.get('vue') === 'sauvegardes') vue('sauvegardes'); }).catch(function (e) { S.toast(e.message, true); });
