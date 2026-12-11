@@ -375,6 +375,20 @@ Studio, il pose exactement ce qu'il posait (vérifié : les mêmes cartes, octet
 retoucher et trois refus, l'essai sans rien écrire, poser — RPG Maker ouvert refusé, seule la carte 29 —, annuler à l'octet près, ↺, une retouche périmée, une personne neuve et trois refus, la
 vieille fiche qui lui laisse la place, la page — garder un texte, l'aperçu, Mathurin qui parle dans le vrai jeu ; le vrai projet intact).
 
+**🔗 Où c'est utilisé ?** (`/references`, `studio/references.js`, 2026-12-11 ; JOKO, sur les idées : *« Oui fais 1, 2 et 3 puis le reste »*). En lecture seule. Pour un interrupteur, une variable,
+un objet, une arme, une armure, un état, une compétence, un événement commun, une troupe, un ennemi, un héros, une classe, une carte ou une animation : chaque endroit du jeu qui s'en sert —
+les conditions des pages et les commandes des cartes (allumer, lire, donner, vendre, combattre, transférer, apprendre, poser un état… ; les déplacements, les textes `\V[n]`), les événements communs (leur
+interrupteur de déclenchement), les troupes, la base (classes, effets, butin, actions et conditions des ennemis, équipement de départ, traits), les scripts, formules (`v[n]`) et notes (une balise dont la
+clé nomme un genre : `<… Switch: 12>`), les plugins allumés (leurs réglages par leur `@type`, ou par leur nom pour un nombre — « d'après son nom » —, et leur code : `$gameSwitches.value(27)`…) — avec
+**où cliquer dans RPG Maker** (le format du médecin, `medecin.ouCorriger`). **Les signes** : « lu, jamais allumé » (rouge), « allumé, jamais lu », « allumé, jamais éteint », « écrite, jamais lue »,
+« nommé, servi nulle part », « servi, sans nom », un objet sans source (ni donné, ni vendu, ni butin, ni équipement de départ), une troupe jamais combattue, un événement commun jamais appelé (un
+événement en processus parallèle ou en démarrage automatique se lance seul) ; un plugin qui s'en sert éteint les signes d'un interrupteur ou d'une variable (« un plugin s'en sert ») ; et **les numéros
+libres** (sans nom, servis nulle part). Mesuré au 2026-12-11 : 17 700 références, lues en ~1,3 s, puis gardées tant que `data/` et `js/plugins` ne changent pas ; 37 interrupteurs « lus, jamais allumés »
+et 22 variables « lues, jamais écrites » (beaucoup sont allumés par un plugin qui ne les nomme pas dans un réglage : un signe n'est pas une certitude), 63 objets sans source, 487 troupes jamais
+combattues. `References.resume(genre)`, `detail(genre, id)`, `chercher(q)` ; l'adresse `/references?genre=interrupteur&id=27` ouvre une fiche. Banc : `navigateur/ou_cest_utilise.js` (19 contrôles, sur une
+copie : le vrai jeu — l'interrupteur 27 lu par le réglage de LaBibliothequeDAel, pas « jamais allumé » —, un interrupteur allumé, un lu, une variable écrite par script, un objet vendu, un événement
+commun parallèle plantés et trouvés à leur ligne, puis les contre-épreuves : éteint, lu, vendu, les signes partent ; un numéro libre voisin reste vide ; la page ; le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
