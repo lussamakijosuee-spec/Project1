@@ -1,0 +1,336 @@
+{
+ "voulus": {},
+ "bancs": {
+  "date": "2026-12-11T00:08:24.277Z",
+  "bancs": [
+   {
+    "banc": "1_dons_spirituels.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 150,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "2_evolution_paliers.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 174,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "3_avatar_spirituel.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 146,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "4_un_seul_don.js",
+    "reussi": true,
+    "passes": 78,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 175,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "5_verrou_et_ordres.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 286,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "6_avatar_niveaux.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 157,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "7_trois_sources.js",
+    "reussi": false,
+    "passes": 14,
+    "echecs": 2,
+    "lignes": [
+     "✗ les êtres de Mana Pur échappent au triangle (canon §4)  —  30 êtres · 2 pris dans le cycle",
+     "✗ les éléments repliés sont renommés, pas supprimés  —  5 «  » · 6 «  »"
+    ],
+    "duree": 487,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 2
+   },
+   {
+    "banc": "8_visages_ennemis.js",
+    "reussi": false,
+    "passes": 9,
+    "echecs": 2,
+    "lignes": [
+     "✗ aucun ennemi n'a la tête coupée par le haut de l'écran  —  1 : eviiiii (349x423 à 100% posé à y=418 → 5px hors écran)",
+     "✗ aucun ennemi ne déborde d'un côté de l'écran  —  4 : brennus,le tryan de sang  (32px hors du bord) · lucan, l'étoile déchue  (16px hors du bord) · \"l'avatar de la fille \" ardélia la reine écarlate  (9px hors du bord)"
+    ],
+    "duree": 9797,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 2
+   },
+   {
+    "banc": "9_doctrines.js",
+    "reussi": false,
+    "passes": 20,
+    "echecs": 4,
+    "lignes": [
+     "✗ chaque ennemi porte une dangerosité de 1 à 10  —  595 ennemis · 1 sans note valable : servante du culte blanc",
+     "✗ chaque ennemi porte un <AI Level> tenable (25-100)  —  40 hors bornes : servante du culte blanc  → , Gobelin Rieur → , Gobelin Piégeur →",
+     "✗ chaque ennemi porte un bloc <AI Priority>  —  548 / 595 dotés",
+     "✗ aucun boss ne se bat sur une seule ligne  —  ozias, le sage du néant , l'aile noir, corvina , le capitain des monstres, vike"
+    ],
+    "duree": 656,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 4
+   },
+   {
+    "banc": "10_troupes.js",
+    "reussi": false,
+    "passes": 14,
+    "echecs": 4,
+    "lignes": [
+     "✗ aucune commande ne vise un membre qui n'existe pas  —  1 : l'aile noir, corvina  : Appear 1 sur 1 membres",
+     "✗ aucune boîte de dialogue ne s'ouvre sur du vide  —  1 : \"l'avatar de la fille \" ardélia la reine écarlate  page 0",
+     "✗ aucun membre de troupe ne sort de l'écran  —  4 : eviiiii : eviiiii · brennus,le tryan de sang  : brennus,le tryan de sang  · Rukkha, la tortue continentale : Rukkha, la tortue continentale",
+     "✗ chaque troupe à famille (hors boss ◈) a sa phase deux  —  269 phases deux pour 290 troupes à famille · 20 boss laissés à JOKO"
+    ],
+    "duree": 854,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 4
+   },
+   {
+    "banc": "11_degats_et_voies.js",
+    "reussi": false,
+    "passes": 16,
+    "echecs": 1,
+    "lignes": [
+     "✗ les quatre héros gardent leur VoieDefaut  —  Vesper"
+    ],
+    "duree": 1062,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 1
+   },
+   {
+    "banc": "12_plafond_pourcentage_pv.js",
+    "reussi": false,
+    "passes": 10,
+    "echecs": 1,
+    "lignes": [
+     "✗ sur la vraie base, aucune compétence ne retire plus du quart d'un boss  —  Parole : Debout ! → 3334 % de Donovano, le Second · Parole : Debout ! → 3847 % de Gargal, le Premier Croc · Parole : Debout ! → 3681 % de Vieille Suif, la Mère des"
+    ],
+    "duree": 681,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 1
+   },
+   {
+    "banc": "13_boucle_des_boss.js",
+    "reussi": true,
+    "passes": 12,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 579,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "14_mecaniques_de_boss.js",
+    "reussi": false,
+    "passes": 27,
+    "echecs": 2,
+    "lignes": [
+     "✗ notetags manquants : MecaDime, MecaGueules, MecaRecompile",
+     "✗ La Pondeuse n'a aucun membre caché : « Elle Pond » pondrait dans le vide"
+    ],
+    "duree": 200,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 2
+   },
+   {
+    "banc": "15_autorun_sans_fin.js",
+    "reussi": true,
+    "passes": 6,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 778,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "16_mahoraga.js",
+    "reussi": true,
+    "passes": 15,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 315,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "17_sequences_action.js",
+    "reussi": true,
+    "passes": 13,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 435,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "18_recharges.js",
+    "reussi": false,
+    "passes": 12,
+    "echecs": 1,
+    "lignes": [
+     "✗ toute compétence à plus de 2× la médiane qu'aucune ressource ne freine porte une recharge  —  17 fortes et libres · 1 sans recharge : Parole : Debout !"
+    ],
+    "duree": 603,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 1
+   },
+   {
+    "banc": "19_forge.js",
+    "reussi": true,
+    "passes": 14,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 372,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "20_incantation_et_ciel.js",
+    "reussi": false,
+    "passes": 27,
+    "echecs": 1,
+    "lignes": [
+     "✗ ludwing est le plus rapide, et de loin  —  AGI 397 contre 306 au deuxième"
+    ],
+    "duree": 326,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 1
+   },
+   {
+    "banc": "21_le_retrait_des_dons.js",
+    "reussi": false,
+    "passes": 25,
+    "echecs": 2,
+    "lignes": [
+     "✗ SeiryuLeFamilier est ALLUMÉ (dans Korrah.js)  —  c'est lui qui fait entrer seiryu en cinquième",
+     "✗ AvatarDeKorrah est allumé — sa place derrière elle (dans Korrah.js)"
+    ],
+    "duree": 164,
+    "plante": null,
+    "nouveaux": [
+     "✗ SeiryuLeFamilier est ALLUMÉ (dans Korrah.js)  —  c'est lui qui fait entrer seiryu en cinquième",
+     "✗ AvatarDeKorrah est allumé — sa place derrière elle (dans Korrah.js)"
+    ],
+    "connus": 0
+   },
+   {
+    "banc": "22_animations_coherentes.js",
+    "reussi": false,
+    "passes": 28,
+    "echecs": 2,
+    "lignes": [
+     "✗ aucune compétence élémentaire ne joue l'animation d'un autre élément  —  97 « Valse des Positions » [mana négative] → 22 Frapper Spécial 2 ; 1328 « Tranche-Concept » [mana spirituelle] → 24 Trancher Spécial 2",
+     "✗ aucune compétence qui agit en combat n'est muette, élément ou pas  —  1326 Il Tire sur ses Chaînes"
+    ],
+    "duree": 218,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 2
+   },
+   {
+    "banc": "23_chasse_aux_bugs.js",
+    "reussi": false,
+    "passes": null,
+    "echecs": 3,
+    "lignes": [
+     "✗ BLOQUANT dans le jeu : 1",
+     "✗ bloquant dans les ateliers / démos / recettes ✎ : 6",
+     "❌ 1 défaut(s) bloquant(s) dans le jeu"
+    ],
+    "duree": 2007,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 3
+   },
+   {
+    "banc": "24_ultimes_et_rendements.js",
+    "reussi": false,
+    "passes": 14,
+    "echecs": 1,
+    "lignes": [
+     "✗ B · chaque rendement reste entre ×0,5 et ×2 de la médiane de sa monnaie (niveau 60)  —  Aël : Parole : « Viens. » — l'Attraction 0.46× (PM) · Aël : Parole de la Lumière : Pluie d'Étoiles 0.45× (PM) · Aël : Parole de la Lumière : Pluie Nom"
+    ],
+    "duree": 970,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 1
+   },
+   {
+    "banc": "25_lecrit_est_spirituel.js",
+    "reussi": true,
+    "passes": 18,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 353,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   },
+   {
+    "banc": "26_le_systeme.js",
+    "reussi": true,
+    "passes": null,
+    "echecs": 0,
+    "lignes": [],
+    "duree": 760,
+    "plante": null,
+    "nouveaux": [],
+    "connus": 0
+   }
+  ]
+ }
+}
