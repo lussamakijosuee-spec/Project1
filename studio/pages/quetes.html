@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les quêtes — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+  .gauche { border-right: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .filtres { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--bord); font-size: 12px; }
+  .filtres input[type=search] { width: 100%; }
+  #liste { flex: 1; overflow: auto; }
+  .q { padding: 6px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; }
+  .q:hover { background: var(--accent-doux); } .q.choisi { background: var(--accent-doux); border-left: 3px solid var(--accent); }
+  .q .s { font-size: 11px; color: var(--discret); }
+  .q .al { color: #c0392b; font-weight: 600; }
+  .titreGroupe { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; }
+  .droite { overflow: auto; padding: 14px 20px 60px; font-size: 13px; }
+  .journal { max-width: 620px; border: 2px solid var(--bord); border-radius: 10px; padding: 12px 16px; background: var(--fond); }
+  .journal h2 { margin: 0 0 2px; font-size: 18px; }
+  .journal .type { font-size: 11px; color: var(--discret); text-transform: uppercase; letter-spacing: .05em; }
+  .journal .desc { font-style: italic; margin: 8px 0; }
+  .obj { display: grid; grid-template-columns: 22px 1fr; gap: 4px; padding: 3px 0; border-top: 1px dashed var(--bord); }
+  .obj .qui { font-size: 11px; color: var(--discret); }
+  .obj .qui.rien { color: #d8873b; }
+  .bloc { border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: var(--fond); max-width: 900px; }
+  .bloc .t { font-family: monospace; font-size: 11px; color: var(--discret); white-space: pre-wrap; word-break: break-word; }
+  .signe { padding: 4px 10px; border-radius: 6px; margin: 4px 0; max-width: 900px; }
+  .signe.alerte { background: rgba(192,57,43,.12); border-left: 3px solid #c0392b; }
+  .signe.info { background: var(--panneau); border-left: 3px solid var(--bord); }
+  h3 { font-size: 13px; margin: 16px 0 4px; }
+  .boutons { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .aide { font-size: 12px; color: var(--discret); max-width: 860px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📜 Les quêtes</h1>
+  <span class="discret petit" id="infos" style="margin-left:12px"></span>
+  <span style="margin-left:auto"></span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="filtres">
+      <input type="search" id="cherche" placeholder="Chercher (titre, id, qui la donne, lieu)">
+      <label><input type="checkbox" id="fJeu" checked> du jeu</label>
+      <label><input type="checkbox" id="fAtelier"> ateliers ✎</label>
+      <label><input type="checkbox" id="fSignes"> avec un signe ⚠</label>
+    </div>
+    <div id="liste"></div>
+  </div>
+  <div class="droite" id="detail">
+    <p class="aide">Les quêtes s'écrivent en commandes « QUEST … » dans tes événements (cartes, événements communs, troupes). Ici, chacune rassemblée : comme le journal la montrera, où elle se donne, ce qui coche chaque objectif, où elle finit, qui la lit — et ce qui ne va pas. Rien n'est écrit.</p>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, R = null, choisi = null, Q = new URLSearchParams(location.search);
+var VERBES = { add: 'donnée', de: 'de qui', obj: 'un objectif', prix: 'une récompense', step: 'coche', done: 'finie', fail: 'ratée', track: 'suivie', auto: 'finit seule',
+  chasse: 'compte les ennemis tués', visite: 'compte une carte atteinte', usage: 'compte des techniques', style: 'compte les Styles', commande: 'compte des commandes', achat: 'compte des achats' };
+
+function lienOu(p) {
+  if (p.carte) return S.h('a', { href: '/cartes?carte=' + p.carte + '&ev=' + p.ev, target: '_blank' }, p.ou);
+  if (p.ce) return S.h('a', { href: '/references?genre=evenement&id=' + p.ce, target: '_blank' }, p.ou);
+  if (p.troupe) return S.h('a', { href: '/arene?troupe=' + p.troupe, target: '_blank' }, p.ou);
+  return S.h('span', {}, p.ou || '');
+}
+function blocOu(p, sur) {
+  var b = S.h('div', { classe: 'bloc' }, S.h('div', {}, sur ? S.h('b', {}, sur + ' · ') : '', lienOu(p), ' · ligne ' + p.ligne, p.atelier ? S.h('span', { classe: 'discret' }, ' · atelier ✎') : ''));
+  if (p.besoins) b.appendChild(S.h('div', { classe: 'petit' }, 'la page attend : ', p.besoins.map(function (k) { return S.h('a', { href: '/fil?id=' + encodeURIComponent(k), target: '_blank', style: 'margin-right:6px' }, k); })));
+  if (p.soi) b.appendChild(S.h('div', { classe: 'petit discret' }, 'interrupteur local ' + p.soi));
+  b.appendChild(S.h('div', { classe: 't' }, p.texte));
+  return b;
+}
+
+function filtrer() {
+  var t = $('cherche').value.trim().toLowerCase(), jeu = $('fJeu').checked, at = $('fAtelier').checked, sg = $('fSignes').checked;
+  var l = R.quetes.filter(function (q) {
+    if (q.atelier ? !at : !jeu) return false;
+    if (sg && !q.signes) return false;
+    return !t || [q.id, q.titre, q.de, q.lieu, q.ou].join(' ').toLowerCase().indexOf(t) >= 0;
+  });
+  var b = S.vider($('liste')), groupe = null;
+  if (!l.length) b.appendChild(S.h('div', { classe: 'discret petit', style: 'padding:10px' }, 'Aucune quête.'));
+  l.forEach(function (q) {
+    var g = q.atelier ? 'Ateliers et modèles ✎' : (R.types[q.type] || 'Sans « QUEST add »');
+    if (g !== groupe) { groupe = g; b.appendChild(S.h('div', { classe: 'titreGroupe' }, g)); }
+    b.appendChild(S.h('div', { classe: 'q' + (q.id === choisi ? ' choisi' : ''), 'data-id': q.id, onclick: function () { ouvrir(q.id); } },
+      S.h('div', {}, q.titre, q.signes ? S.h('span', { classe: 'al' }, '  ⚠ ' + q.signes) : ''),
+      S.h('div', { classe: 's' }, q.id + (q.de ? ' · ' + q.de : '') + ' · ' + q.objs + ' objectif(s)' + (q.auto ? ' · finit seule' : q.finie ? ' · finie ' + q.finie + '×' : ''))));
+  });
+}
+
+function ouvrir(id) {
+  choisi = id; filtrer();
+  history.replaceState(null, '', '/quetes?id=' + encodeURIComponent(id));
+  S.api('/api/quetes/quete?id=' + encodeURIComponent(id)).then(function (q) {
+    var d = S.vider($('detail'));
+    // le journal, tel qu'il la montrera
+    var J = S.h('div', { classe: 'journal', id: 'journal' },
+      S.h('div', { classe: 'type' }, q.nomType || '(jamais donnée)'),
+      S.h('h2', {}, q.titre || q.id),
+      q.de || q.lieu ? S.h('div', { classe: 'petit' }, (q.de ? 'De : ' + q.de : '') + (q.lieu ? (q.de ? ' · ' : '') + q.lieu : '')) : '',
+      q.desc ? S.h('div', { classe: 'desc' }, q.desc) : '');
+    q.objs.forEach(function (o, i) {
+      var qui = o.compteur ? '⟳ ' + (R.compteurs[o.compteur.sorte] || o.compteur.sorte) + ' : ' + (o.compteur.cible || '?') + (o.compteur.cles.length ? ' · ' + o.compteur.cles.join(', ') : '')
+        : o.coche.length ? '✓ coché par ' + o.coche.map(function (c) { return c.ou + (c.n === 'next' ? ' (« step next »)' : ''); }).join(' ; ')
+        : q.auto ? '✗ rien ne le coche' : 'coché par la fin (« done »)';
+      J.appendChild(S.h('div', { classe: 'obj' }, S.h('span', {}, (i + 1) + '.'), S.h('div', {}, o.texte.replace('%1', '0').replace('%2', o.compteur ? o.compteur.cible : '?'),
+        S.h('div', { classe: 'qui' + (!o.coche.length && !o.compteur && q.auto ? ' rien' : '') }, qui))));
+    });
+    if (q.prix.length) J.appendChild(S.h('div', { style: 'margin-top:8px' }, S.h('b', {}, 'Récompenses : '), q.prix.join(' · ')));
+    d.appendChild(J);
+
+    var B = S.h('div', { classe: 'boutons' });
+    if (q.donnee.length) B.appendChild(S.h('a', { classe: 'bouton principal', id: 'essaiRecue', href: '/essayer?quete=' + encodeURIComponent(q.id) + '&quand=recue', target: '_blank' }, '🧪 La recevoir'));
+    if (q.finie.length) B.appendChild(S.h('a', { classe: 'bouton', id: 'essaiFinir', href: '/essayer?quete=' + encodeURIComponent(q.id) + '&quand=finir', target: '_blank', title: 'Elle est donnée, chaque objectif coché, devant la page qui la finit' }, '🧪 Juste avant de la finir'));
+    B.appendChild(S.h('button', { onclick: function () { S.demander({ outil: 'quetes', quete: q.id, titre: q.titre, signes: q.signes }, 'La quête « ' + (q.titre || q.id) + ' »'); } }, '📝 Demander à Claude'));
+    d.appendChild(B);
+
+    if (q.signes.length) {
+      d.appendChild(S.h('h3', {}, 'Ce qui ne va pas'));
+      var sg = S.h('div', { id: 'signes' });
+      q.signes.forEach(function (s) { sg.appendChild(S.h('div', { classe: 'signe ' + (s.alerte ? 'alerte' : 'info'), 'data-cle': s.cle }, (s.alerte ? '⚠ ' : 'ℹ ') + s.texte)); });
+      d.appendChild(sg);
+      if (q.atelier) d.appendChild(S.h('p', { classe: 'aide' }, 'Une quête d\'atelier ou de modèle (carte ou événement « ■ ★ ✎ ») : ses signes ne comptent pas.'));
+    }
+    function section(titre, l, sur) { if (!l.length) return; d.appendChild(S.h('h3', {}, titre)); l.forEach(function (p) { d.appendChild(blocOu(p, sur && sur(p))); }); }
+    section('Où elle se donne', q.donnee);
+    section('Où elle finit', q.finie);
+    section('Où elle échoue', q.ratee);
+    var autres = q.toutes.filter(function (c) { return ['add', 'done', 'fail'].indexOf(c.verbe) < 0; });
+    section('Ses autres commandes', autres, function (c) { return VERBES[c.verbe] || c.verbe; });
+    section('Qui la lit (scripts)', q.lue, function (c) { return c.fn; });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+
+['cherche', 'fJeu', 'fAtelier', 'fSignes'].forEach(function (k) { $(k).addEventListener('input', filtrer); });
+$('btnDemander').onclick = function () { S.demander({ outil: 'quetes', quete: choisi }, choisi ? 'La quête « ' + choisi + ' »' : 'Les quêtes'); };
+
+S.api('/api/quetes').then(function (r) {
+  R = r;
+  $('infos').textContent = r.total.duJeu + ' quêtes du jeu · ' + r.total.alertes + ' avec un signe · ' + (r.total.quetes - r.total.duJeu) + ' d\'atelier';
+  if (Q.get('vue') === 'signes') $('fSignes').checked = true;
+  filtrer();
+  if (Q.get('id')) ouvrir(Q.get('id'));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

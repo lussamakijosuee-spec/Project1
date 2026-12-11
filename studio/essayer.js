@@ -84,6 +84,10 @@ function nettoyer(d) {
         or: Math.max(0, Math.min(99999999, Math.round(Number(d.or) || 0))),
         objets: quantites(d.objets, data('Items')), armes: quantites(d.armes, data('Weapons')), armures: quantites(d.armures, data('Armors')),
         interrupteurs: sw, variables: va,
+        // les commandes de plugin rejouées au départ (les quêtes : « QUEST … »), rien d'autre
+        commandes: (Array.isArray(d.commandes) ? d.commandes : []).map(function (c) { return String(c).slice(0, 400); }).filter(function (c) { return /^QUEST\s/.test(c); }).slice(0, 80),
+        // les interrupteurs locaux allumés au départ (« carte,év,A »)
+        soi: (Array.isArray(d.soi) ? d.soi : []).map(String).filter(function (k) { return /^\d+,\d+,[ABCD]$/.test(k); }).slice(0, 40),
         heure: d.heure === null || d.heure === undefined || d.heure === '' ? null : Math.max(0, Math.min(23, Math.round(Number(d.heure)))),
         note: String(d.note || '').slice(0, 1000)
     };

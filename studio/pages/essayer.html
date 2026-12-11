@@ -98,7 +98,7 @@
 <script src="/pages/commun.js"></script>
 <script src="/pages/photo.js"></script>
 <script>
-var I = null, D = { equipe: [], objets: {}, armes: {}, armures: {}, interrupteurs: {}, variables: {} }, Q = new URLSearchParams(location.search), photo = null, carteJSON = null, infoCarte = null, dernierLancer = null;
+var I = null, D = { equipe: [], objets: {}, armes: {}, armures: {}, interrupteurs: {}, variables: {}, commandes: [], soi: [] }, Q = new URLSearchParams(location.search), photo = null, carteJSON = null, infoCarte = null, dernierLancer = null;
 var $ = S.$;
 [].forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.onclick = function () { vue(b.getAttribute('data-vue')); }; });
 function vue(v) {
@@ -157,6 +157,10 @@ function moment() {
   Object.keys(D.variables).forEach(function (id) {
     b.appendChild(S.h('div', { classe: 'ligne-f' }, '🔢 ' + id + ' · ' + nomDe('variables', id), S.h('input', { type: 'number', valeur: D.variables[id], onchange: function () { D.variables[id] = Number(this.value) || 0; swCarte(); } }), S.h('button', { classe: 'petit', onclick: function () { delete D.variables[id]; moment(); swCarte(); } }, '✕')));
   });
+  // les commandes de quête rejouées au départ (Les quêtes y mènent : « juste avant de la finir »)
+  D.soi.forEach(function (k, i) { var t = k.split(','); b.appendChild(S.h('div', { classe: 'ligne-f' }, '🔒 interrupteur local ' + t[2] + ' de l\'événement ' + t[1] + ' (carte ' + t[0] + ')', S.h('button', { classe: 'petit', onclick: function () { D.soi.splice(i, 1); moment(); } }, '✕'))); });
+  if (D.commandes.length) b.appendChild(S.h('div', { classe: 'ligne-f', id: 'commandesQuete' }, S.h('span', { title: D.commandes.join('\n') }, '📜 ' + D.commandes.length + ' commande(s) de quête rejouée(s) au départ'),
+    S.h('button', { classe: 'petit', onclick: function () { D.commandes = []; moment(); } }, '✕')));
 }
 function swCarte() {
   var b = S.vider($('swCarte')); if (!infoCarte) return;
@@ -221,13 +225,13 @@ window.addEventListener('resize', dessinerApercu);
 function lireDepart() {
   return { nom: $('nomDepart').value.trim(), carte: Number($('carte').value), x: Number($('x').value), y: Number($('y').value), direction: Number($('direction').value),
     equipe: D.equipe.slice(), niveau: Number($('niveau').value), niveauDeChacun: $('niveauDeChacun').checked, or: Number($('or').value),
-    objets: D.objets, armes: D.armes, armures: D.armures, interrupteurs: D.interrupteurs, variables: D.variables, heure: $('heure').value === '' ? null : Number($('heure').value) };
+    objets: D.objets, armes: D.armes, armures: D.armures, interrupteurs: D.interrupteurs, variables: D.variables, commandes: D.commandes.slice(), soi: D.soi.slice(), heure: $('heure').value === '' ? null : Number($('heure').value) };
 }
 function poserDepart(d) {
   $('nomDepart').value = d.nom || ''; $('direction').value = d.direction || 2; $('niveau').value = d.niveau || 1; $('niveauDeChacun').checked = !!d.niveauDeChacun; $('or').value = d.or || 0;
   $('heure').value = d.heure === null || d.heure === undefined ? '' : d.heure;
   D.equipe = (d.equipe || []).slice(); D.objets = Object.assign({}, d.objets); D.armes = Object.assign({}, d.armes); D.armures = Object.assign({}, d.armures);
-  D.interrupteurs = Object.assign({}, d.interrupteurs); D.variables = Object.assign({}, d.variables);
+  D.interrupteurs = Object.assign({}, d.interrupteurs); D.variables = Object.assign({}, d.variables); D.commandes = (d.commandes || []).slice(); D.soi = (d.soi || []).slice();
   majHeros(); sac(); moment();
   return chargerCarte(d.carte, d.x, d.y);
 }
@@ -274,6 +278,10 @@ function lancer(d) {
     Object.keys(d.interrupteurs || {}).forEach(function (id) { W.$gameSwitches.setValue(Number(id), !!d.interrupteurs[id]); });
     Object.keys(d.variables || {}).forEach(function (id) { W.$gameVariables.setValue(Number(id), Number(d.variables[id])); });
     if (d.heure !== null && d.heure !== undefined && W.$gameSystem.set_hour) { W.$gameSystem.set_hour(d.heure); if (W.$gameSystem.set_minute) W.$gameSystem.set_minute(0); }
+    (d.soi || []).forEach(function (k) { var t = k.split(','); W.$gameSelfSwitches.setValue([Number(t[0]), Number(t[1]), t[2]], true); });
+    // les commandes de plugin (« QUEST … ») rejouées comme un événement les dirait
+    // (par la commande 356 elle-même : d'autres plugins lisent les paramètres de l'interpréteur ; le tableau est fait par le jeu)
+    (d.commandes || []).forEach(function (c) { try { var it = new W.Game_Interpreter(); it._params = W.JSON.parse(JSON.stringify([String(c).trim()])); it.command356(); } catch (e) { console.warn('Essayer : « ' + c + ' » —', e); } });
     W.$gamePlayer.reserveTransfer(d.carte, d.x, d.y, d.direction || 2, 0);
     W.SceneManager.goto(W.Scene_Map);
     return arrive(W, d.carte);
@@ -341,6 +349,13 @@ S.api('/api/essayer').then(function (i) {
   (Q.get('sw') || '').split(',').forEach(function (t) { var n = parseInt(t, 10); if (n > 0) D.interrupteurs[n] = true; });
   (Q.get('var') || '').split(',').forEach(function (t) { var m = /^(\d+):(-?\d+)$/.exec(t.trim()); if (m && +m[1] > 0) D.variables[m[1]] = Number(m[2]); });
   moment();
+  // ?quete=lait&quand=recue|finir : le moment d'une quête (Les quêtes y mènent)
+  if (Q.get('quete')) return S.api('/api/quetes/moment?id=' + encodeURIComponent(Q.get('quete')) + '&quand=' + encodeURIComponent(Q.get('quand') || 'recue')).then(function (m) {
+    Object.keys(m.interrupteurs).forEach(function (k) { D.interrupteurs[k] = true; });
+    Object.keys(m.variables).forEach(function (k) { D.variables[k] = m.variables[k]; });
+    D.commandes = m.commandes.slice(); D.soi = (m.soi || []).slice(); $('nomDepart').value = m.nom; if (m.direction) $('direction').value = m.direction; moment();
+    return chargerCarte(m.carte || I.depart.carte, m.carte ? m.x : I.depart.x, m.carte ? m.y : I.depart.y);
+  });
   var c = Number(Q.get('carte')) || I.depart.carte;
   return chargerCarte(c, Q.get('x') !== null ? Number(Q.get('x')) : (c === I.depart.carte ? I.depart.x : 0), Q.get('y') !== null ? Number(Q.get('y')) : (c === I.depart.carte ? I.depart.y : 0));
 }).then(function () { if (Q.get('vue') === 'sauvegardes') vue('sauvegardes'); }).catch(function (e) { S.toast(e.message, true); });

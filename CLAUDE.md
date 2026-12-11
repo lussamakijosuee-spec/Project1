@@ -495,6 +495,26 @@ nœud. Mesuré au 2026-12-11 : 3 990 pages, 133 interrupteurs, 40 dans le fil, 8
 G hors du « Si » sans lien —, le nœud B, ses deux moments, trois refus, la carte remise sans rien qui reste, la page — le graphe, le détail, les trous, chercher, « Juste après » qui
 ouvre Essayer avec A et B allumés —, le vrai projet intact).
 
+**📜 Les quêtes** (`/quetes`, `studio/quetes.js`, `studio/pages/quetes.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. Les quêtes du jeu
+s'écrivent en commandes « QUEST … » (`QuetesDuMonde.js`) éparpillées dans les cartes, les événements communs et les troupes : chacune est rassemblée, découpée comme
+le plugin la découpe (les guillemets gardent les espaces, « _ » vaut un espace). **La quête** comme le journal la montrera (son type, de qui, d'où, sa description, ses
+objectifs, ses récompenses), et pour chaque objectif ce qui le coche — une page (« step n », « step next »), un compteur (chasse, visite, usage, style, commande, achat :
+sa cible et ses clés), ou la fin (« done » coche tout) ; où elle se donne, finit, échoue, ses autres commandes, et qui la lit par script (`questStatus`, `questDone`,
+`questObjDone`, `questCompte`) — un lien vers la carte, l'événement commun ou la troupe (l'arène). **Les signes** : jamais donnée, jamais finie (ni « done », ni « fail »,
+ni « auto »), « auto » sans objectif ou avec un objectif que rien ne coche, un objectif coché qui n'existe pas, un ennemi à chasser absent de la base (la chasse compare le
+nom exact), une carte ou une compétence qui n'existe pas, un compteur sans nombre, un type inconnu ; à titre d'information, un objectif coché par la fin seulement et une
+quête donnée à plusieurs endroits ; les ateliers (une carte ou un événement « ■ ★ ✎ », « MAPnnn », « (DÉMO) ») sont rangés à part et leurs signes ne comptent pas.
+**L'essayer** : « 🧪 La recevoir » (Essayer juste sous l'événement qui la donne, tourné vers lui, ce que sa page attend déjà posé — par le fil de l'histoire) et
+« 🧪 Juste avant de la finir » (devant la page qui la finit : ses commandes de définition rejouées, chaque objectif coché, son interrupteur local) ; Essayer prend
+maintenant `?quete=&quand=recue|finir`, rejoue des commandes « QUEST … » au départ (`commandes`, 80 au plus, par la commande 356 elle-même : d'autres plugins lisent les
+paramètres de l'interpréteur) et allume des interrupteurs locaux (`soi`, « carte,év,A »). `/quetes?id=lait` ouvre une quête, `?vue=signes` le filtre. Mesuré au 2026-12-11 :
+29 quêtes, 12 du jeu, 3 avec un signe — **à JOKO** : « Ce qui vole dans la Caverne » (`chauves`, carte 30 év. 25) chasse des « Chauve-souris », or l'ennemi 1 s'appelle
+Murmure depuis le rework : la chasse ne compte jamais rien ; « Les Sept Noms » (`noms`) attend qu'on visite les cartes 52 et 55, qui n'existent plus ; « rumeurs » est
+cochée (33:30, 46:12, 57:6-7) mais jamais donnée. Banc : `navigateur/les_quetes.js` (23 contrôles, sur une copie : les vrais signes, trois quêtes plantées dans la Ville —
+une juste, une mal faite (objectif 3 sur 2, un ennemi inconnu écrit deux fois : un seul signe, la carte 999, un objectif d'« auto » coché par rien), une jamais donnée —,
+ses deux moments et trois refus, les contre-épreuves (corrigée, plus d'alerte ; la carte remise, plus rien), la page, et le vrai jeu par Essayer : la quête au journal, ses
+objectifs cochés, la page 2 là, lancée elle finit la quête ; data/ et le vrai projet intacts).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
