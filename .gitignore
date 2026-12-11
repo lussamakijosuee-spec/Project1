@@ -73,3 +73,6 @@ ressources_internet/PRET_POUR_MV/audio/.fait.json
 
 # ── Le Studio : les mesures brutes du panneau des plugins (gros, refaits à chaque mesure) ──
 studio/mesures/*.brut.json
+
+# ── Le Studio sur le réseau : le code et les jetons des appareils (jamais sur GitHub) ──
+studio/reseau.json
