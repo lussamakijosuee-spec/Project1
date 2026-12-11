@@ -537,6 +537,20 @@ Marché, au BAR, au Manoir et à l'auberge (la refonte n'y est pas encore passé
 événements (rien), le script et deux refus, « lac », voulu / remis / refusé, les contre-épreuves corrigées puis la carte remise, la page — une sorte, le mot surligné, « C'est voulu »
 cliqué, « 📖 Script » —, le vrai projet intact).
 
+**💰 Le butin et les boutiques** (`/butin`, `studio/butin.js`, `studio/pages/butin.html`, 2026-12-11 ; JOKO, dans l'ordre des outils). En lecture seule. **Les boutiques** :
+chaque « Ouvrir la boutique » (cartes, événements communs, troupes) — ses articles, le prix (la fiche, ou ✎ un prix écrit dans la commande), la revente (la moitié de la fiche,
+comme MV ; aucun plugin ne la change ; « — » pour une boutique « achat seulement »), et **combien de combats** pour se l'offrir, d'après un **combat de référence** que la page
+laisse choisir (par défaut, le combat sans boss du jeu dont l'or est la médiane — au 2026-12-11 « Vesper, l'Errant », 1 600 G ; le bandit en rapporte 6). **Les combats** :
+chaque troupe que lance un événement (« Traitement du combat ») ou une rencontre de carte — l'or, l'expérience (la fiche : EquilibreDesCombats ne change que les PV et la force)
+et le butin (1 fois sur n). **Un objet** : où l'acheter, qui le laisse tomber (et la troupe, vers l'arène), quel événement le donne (« Changer les objets », +), les ennemis qui le
+laissent mais qu'aucun combat ne lance, qui peut le porter, la revente. **Les signes** : un objet vendu moins cher qu'il ne se revend dans une boutique qui rachète (de l'or sans
+fin), vendu pour rien, deux fois dans la même boutique, une arme ou une armure d'un type qu'aucun des quatre héros ne porte (traits 51 et 52 de l'acteur et de sa classe), une
+fiche vide vendue ou laissée. Les ateliers sont à part. `/butin?genre=objet&id=7` ouvre un objet, `?reference=3` choisit le combat. Mesuré au 2026-12-11 : 12 boutiques, 33
+combats — **à JOKO** : « ◈ Rune gravée : Entrave » vendue 0 G au Magasin d'Objets (43:3, ses deux pages), « Live Interdit » 0 G au BAR (46:11), « Plat Douteux » deux fois
+dans la boutique du BAR et dans celle de Margot. Banc : `navigateur/le_butin.js` (19 contrôles, sur une copie : les vrais signes, une boutique plantée — 1 G ✎ revendu 25, 0 G,
+deux fois, une arme et une armure que personne ne porte, une fiche vide —, « achat seulement », un don, un butin vers une fiche vide, l'objet et deux refus, les contre-épreuves, la
+page — les articles, « ≈ 17 » combats de bandit, un article cliqué, les signes —, le vrai projet intact).
+
 **Le bouclier et la brisure** (`AstfglSCB.js`, 2026-10-18) : le Shield and Break d'Astfgl (façon
 Octopath), **copie corrigée** pour le jeu — l'original est gardé dans Documents\RPG Maker\3 Systèmes
 et plugins\Plugins du forum ; chaque correction est marquée `[JOKO]`. Un ennemi n'a de bouclier
