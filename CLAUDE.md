@@ -1274,7 +1274,7 @@ chiffre : elle est sous 20 % dans le Flow, 10 % la mettait à moitié ; jamais s
 `Game_Actor.weapons()` — sa famille et son nom (les arts, les Voies, l'image d'arme) ; elle se défait quand le Flow finit (la fin de ses tours, tombée, la fin du combat). Réglages
 `forger`, `nomForger`, `nomForgee`, `coutForger`, `sonForger`, `armesDeSang` (« clé: Style, type d'arme, nom | … » ; type 0 : celui de l'arme tenue). `StylesVesper.formesDeSang / forgee /
 peutForger / montrerForger / forger / coutForger`. **F4, ses capacités** : à mesurer d'abord, le kit Lame en premier, puis la liste à JOKO (pas encore fait). Banc :
-`navigateur/les_armes_de_sang.js` (28 contrôles).
+`navigateur/les_armes_de_sang.js` (28 contrôles). `un_menu_par_art` vérifie maintenant que ses Voies sont les mêmes dans le Flow (et, le sceau d'avant remis, qu'elles partent). Vu en le faisant, **à JOKO** : son commit « 5H » (2026-12-11) a rallumé `LePacteDeSang.js`, alors que `Vesper.js` le contient — le Pacte est chargé deux fois (ses accroches doublées, `window.PacteDeSang` remplacé par l'ancien : `le_pouvoir_de_vesper` plante sur `duDon`) ; pas éteint sans lui.
 
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang
