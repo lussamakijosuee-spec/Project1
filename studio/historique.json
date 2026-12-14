@@ -1,0 +1,55 @@
+{
+ "lots": [
+  {
+   "id": 1,
+   "date": "2026-12-11 13:57",
+   "motif": "👑 \"l'avatar de la fille \" ardélia la reine écarlate : 4 changement(s)",
+   "changements": [
+    {
+     "type": "boss",
+     "genre": "action",
+     "fichier": "Enemies",
+     "ennemi": 824,
+     "index": 8,
+     "champ": "priorite",
+     "nom": "\"l'avatar de la fille \" ardélia la reine écarlate ",
+     "avant": 8,
+     "apres": 3
+    },
+    {
+     "type": "boss",
+     "genre": "action",
+     "fichier": "Enemies",
+     "ennemi": 824,
+     "index": 6,
+     "champ": "priorite",
+     "nom": "\"l'avatar de la fille \" ardélia la reine écarlate ",
+     "avant": 8,
+     "apres": 4
+    },
+    {
+     "type": "boss",
+     "genre": "action",
+     "fichier": "Enemies",
+     "ennemi": 824,
+     "index": 2,
+     "champ": "priorite",
+     "nom": "\"l'avatar de la fille \" ardélia la reine écarlate ",
+     "avant": 9,
+     "apres": 4
+    },
+    {
+     "type": "boss",
+     "genre": "action",
+     "fichier": "Enemies",
+     "ennemi": 824,
+     "index": 3,
+     "champ": "priorite",
+     "nom": "\"l'avatar de la fille \" ardélia la reine écarlate ",
+     "avant": 9,
+     "apres": 2
+    }
+   ]
+  }
+ ]
+}
