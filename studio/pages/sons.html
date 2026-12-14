@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le générateur de sons — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .modeles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .modeles button { font-size: 14px; padding: 6px 12px; }
+  .deux { display: grid; grid-template-columns: 1fr 300px; gap: 14px; align-items: start; }
+  @media (max-width: 1000px) { .deux { grid-template-columns: 1fr; } }
+  .groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+  .r { display: grid; grid-template-columns: 112px 1fr 44px; gap: 6px; align-items: center; font-size: 12.5px; margin: 3px 0; }
+  .r input[type=range] { width: 100%; } .r span.v { text-align: right; font-family: Consolas, monospace; font-size: 11.5px; color: var(--discret); }
+  canvas#onde { width: 100%; height: 90px; background: #1b1a20; border-radius: 8px; display: block; }
+  .ondes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .son { padding: 5px 8px; border-bottom: 1px solid var(--bord); font-size: 13px; cursor: pointer; display: flex; gap: 6px; }
+  .son:hover { background: var(--accent-doux); } .son .d { margin-left: auto; font-size: 11px; color: var(--discret); }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🔊 Le générateur de sons</h1>
+  <span class="pastille" id="ff">…</span>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Fabrique tes propres bruitages rétro (comme sfxr) : un modèle, puis tes réglages. <b>Espace</b> ou « ▶ Écouter » pour l'entendre. Enregistré, il va dans <code>audio/se</code> en .ogg et .m4a — tu le choisis ensuite dans RPG Maker comme n'importe quel son. Jamais par-dessus un son qui existe.</p>
+  <div class="modeles" id="modeles"></div>
+  <div class="deux">
+    <div>
+      <div class="bloc">
+        <div class="rangee" style="margin-bottom:8px">
+          <button class="principal" id="btnEcouter">▶ Écouter</button>
+          <button id="btnMuter" title="Un voisin de ce son">🎲 Muter</button>
+          <span class="ondes rangee" id="ondes"></span>
+          <span class="petit discret" id="duree" style="margin-left:auto"></span>
+        </div>
+        <canvas id="onde" width="900" height="90"></canvas>
+      </div>
+      <div class="groupes" id="groupes"></div>
+    </div>
+    <div>
+      <div class="bloc">
+        <h2>💾 Enregistrer</h2>
+        <input id="nom" placeholder="Nom du son (ex. Piece_Gelee)">
+        <button class="principal" id="btnEnregistrer" style="margin-top:8px;width:100%">Enregistrer dans audio/se</button>
+        <div class="petit" id="resultat" style="margin-top:6px"></div>
+      </div>
+      <div class="bloc">
+        <h2>Faits ici</h2>
+        <div id="faits" class="petit"></div>
+        <p class="petit discret">Un clic : rouvrir ses réglages pour en faire une variante (sous un autre nom).</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script src="/pages/sfxr.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, R = Sfxr.modele('piece'), MODELE = 'piece', ctxAudio = null;
+var MODELES = [['piece', '🪙 Pièce'], ['laser', '🔫 Laser'], ['explosion', '💥 Explosion'], ['bonus', '⭐ Bonus'], ['coup', '👊 Coup'], ['saut', '🦘 Saut'], ['bip', '🔘 Bip'], ['hasard', '🎲 Au hasard']];
+var ONDES = ['Carrée', 'Dents de scie', 'Sinus', 'Bruit'];
+var GROUPES = [
+  ['L\'enveloppe', [['attaque', 'Attaque'], ['maintien', 'Maintien'], ['percussion', 'Percussion'], ['chute', 'Chute']]],
+  ['La hauteur', [['freq', 'Hauteur'], ['freqMin', 'Plancher'], ['glisse', 'Glisse'], ['glisse2', 'Glisse de la glisse']]],
+  ['Le vibrato et l\'arpège', [['vibrato', 'Vibrato'], ['vibratoVitesse', 'Sa vitesse'], ['arpege', 'Arpège'], ['arpegeVitesse', 'Sa vitesse']]],
+  ['Le timbre', [['rapport', 'Rapport (carrée)'], ['rapportGlisse', 'Sa glisse'], ['repetition', 'Répétition'], ['dephasage', 'Déphasage'], ['dephasageGlisse', 'Sa glisse']]],
+  ['Les filtres', [['passeBas', 'Passe-bas'], ['passeBasGlisse', 'Sa glisse'], ['resonance', 'Résonance'], ['passeHaut', 'Passe-haut'], ['passeHautGlisse', 'Sa glisse']]],
+  ['Le volume', [['volume', 'Volume']]]
+];
+MODELES.forEach(function (m) { $('modeles').appendChild(h('button', { texte: m[1], onclick: function () { MODELE = m[0]; R = Sfxr.modele(m[0]); dessiner(); ecouter(); } })); });
+ONDES.forEach(function (o, i) { $('ondes').appendChild(h('button', { texte: o, 'data-o': i, onclick: function () { R.onde = i; dessiner(); ecouter(); } })); });
+function dessiner() {
+  var g = S.vider($('groupes'));
+  GROUPES.forEach(function (gr) {
+    var b = h('div', { classe: 'bloc' }, h('b', { classe: 'petit', texte: gr[0] }));
+    gr[1].forEach(function (p) {
+      var bornes = Sfxr.BORNES[p[0]], v = h('span', { classe: 'v', texte: R[p[0]].toFixed(2) });
+      var e = h('input', { type: 'range', min: bornes[0], max: bornes[1], step: 0.01, value: R[p[0]], 'data-p': p[0] });
+      e.oninput = function () { R[p[0]] = Number(e.value); v.textContent = R[p[0]].toFixed(2); };
+      e.onchange = ecouter;
+      b.appendChild(h('div', { classe: 'r' }, h('span', { texte: p[1] }), e, v));
+    });
+    g.appendChild(b);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#ondes button'), function (b) { b.classList.toggle('on', Number(b.getAttribute('data-o')) === R.onde); });
+  if (!$('nom').value || /^[A-Z][a-z]+_\d+$/.test($('nom').value)) $('nom').value = (MODELE.charAt(0).toUpperCase() + MODELE.slice(1)) + '_' + Math.floor(Math.random() * 900 + 100);
+}
+var DERNIER = null;
+function ecouter() {
+  var w = Sfxr.wav(R); DERNIER = w;
+  $('duree').textContent = w.duree.toFixed(2) + ' s';
+  var cv = $('onde'), c = cv.getContext('2d'), s = w.echantillons;
+  c.clearRect(0, 0, cv.width, cv.height); c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#9d85ff'; c.beginPath();
+  for (var x = 0; x < cv.width; x++) { var a = Math.floor(x / cv.width * s.length), b = Math.floor((x + 1) / cv.width * s.length), mn = 0, mx = 0; for (var k = a; k < b; k++) { if (s[k] < mn) mn = s[k]; if (s[k] > mx) mx = s[k]; } c.moveTo(x + 0.5, 45 - mx * 44); c.lineTo(x + 0.5, 45 - mn * 44 + 1); }
+  c.stroke();
+  try {
+    ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)();
+    var buf = ctxAudio.createBuffer(1, s.length || 1, 44100); buf.copyToChannel(s, 0);
+    var src = ctxAudio.createBufferSource(); src.buffer = buf; src.connect(ctxAudio.destination); src.start();
+    window.__dernierEcoute = { duree: w.duree, quand: Date.now() };
+  } catch (e) {}
+}
+$('btnEcouter').onclick = ecouter;
+$('btnMuter').onclick = function () { R = Sfxr.muter(R); dessiner(); ecouter(); };
+document.addEventListener('keydown', function (e) { if (e.code === 'Space' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); ecouter(); } });
+$('btnEnregistrer').onclick = function () {
+  var w = DERNIER || Sfxr.wav(R);
+  $('resultat').textContent = 'ffmpeg fait le .ogg et le .m4a…';
+  S.api('/api/sons/enregistrer', { nom: $('nom').value, wav: w.data, modele: MODELE, reglages: R }).then(function (r) {
+    $('resultat').textContent = '✓ ' + r.fichiers.join(' et ') + '. Dans RPG Maker : « Jouer un son » → ' + r.nom + '.';
+    S.toast('Enregistré : ' + r.nom); faits();
+  }).catch(function (e) { $('resultat').textContent = '✗ ' + e.message; S.toast(e.message, true); });
+};
+function faits() {
+  S.api('/api/sons').then(function (r) {
+    $('ff').textContent = r.ffmpeg ? 'ffmpeg prêt' : 'ffmpeg introuvable : écouter oui, enregistrer non';
+    $('ff').className = 'pastille ' + (r.ffmpeg ? 'ok' : 'alerte');
+    var d = S.vider($('faits'));
+    if (!r.sons.length) d.appendChild(h('div', { classe: 'discret', texte: 'Aucun encore.' }));
+    r.sons.forEach(function (s) {
+      d.appendChild(h('div', { classe: 'son', onclick: function () {
+        S.api('/api/sons/reglages?nom=' + encodeURIComponent(s.nom)).then(function (j) { R = Sfxr.borner(Object.assign(Sfxr.defaut(), j.reglages)); MODELE = j.modele || 'piece'; $('nom').value = s.nom + '_2'; dessiner(); ecouter(); });
+      } }, (s.present ? '🔊 ' : '⚠ ') + s.nom, h('span', { classe: 'd', texte: s.modele })));
+    });
+  });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'sons', details: JSON.stringify(R) }, 'Un bruitage.'); };
+dessiner(); faits();
+</script>
+</body>
+</html>
