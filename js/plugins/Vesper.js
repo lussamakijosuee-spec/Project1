@@ -2,7 +2,7 @@
 // Vesper.js
 //=============================================================================
 /*:
- * @plugindesc v1.2 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang, le sang versé, la riposte qui inscrit, Manier le sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
+ * @plugindesc v1.4 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang, le sang versé, la riposte qui inscrit, Manier le sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, ses armes de sang et le kit Lame (arts de sang, finition, enchaînements), sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ LePacteDeSang ════
@@ -288,6 +288,89 @@
  * @text Le Flow s'annonce sous (% PV)
  * @type number
  * @default 40
+ *
+ * @param forger
+ * @text 🩸 Forger une arme de sang dans le Flow (v1.3)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc Dans le Flow, l'ordre « Forger » : une forme de sang (une arme de la Lame, le fouet du Sang, le bouclier de la Garde) qui change sa famille d'arme et son Style, sans perdre son tour, une fois par tour.
+ * @default true
+ *
+ * @param nomForger
+ * @text Nom de l'ordre
+ * @default 🩸 Forger
+ *
+ * @param nomForgee
+ * @text Nom de l'ordre, déjà fait ce tour
+ * @default 🩸 Forgée
+ *
+ * @param coutForger
+ * @text Prix de la forge (% PV max)
+ * @type number
+ * @default 5
+ *
+ * @param sonForger
+ * @text Son de la forge
+ * @type file
+ * @dir audio/se/
+ * @default Absorb1
+ *
+ * @param armesDeSang
+ * @text Les formes de sang
+ * @desc « clé: Style, type d'arme, nom | … » — Style : lame, sang ou garde ; type d'arme (Base de données → Types) : 0 = celui de l'arme tenue.
+ * @default epee: lame, 2, Épée de sang | dague: lame, 1, Dague de sang | hache: lame, 4, Hache de sang | lance: lame, 12, Lance de sang | distance: lame, 7, Arc de sang | poings: lame, 11, Poings de sang | fouet: saignee, 5, Fouet de sang | bouclier: garde, 0, Bouclier de sang
+ *
+ * @param artsDeSang
+ * @text 🩸 R1 — Les arts de sang (v1.4)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc Dans le Flow, les arts de l'arme de sang forgée se paient en PV (le tiers de leurs PM, en % de ses PV max) et frappent plus fort.
+ * @default true
+ *
+ * @param artsDeSangForce
+ * @text Force des arts de sang (%)
+ * @type number
+ * @default 130
+ *
+ * @param artsDeSangMin
+ * @text Prix minimum d'un art de sang (% PV max)
+ * @type number
+ * @default 5
+ *
+ * @param finition
+ * @text ⚑ R2 — La finition (v1.4)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc Le 3ᵉ art de chaque arme frappe plus fort quand son flux est assez haut.
+ * @default true
+ *
+ * @param finitions
+ * @text Les finitions (compétences)
+ * @desc Iaï, Sous la Garde, Couperet, Saut du Héron, Tir du Point Mort, Cent Poings.
+ * @default 1283, 1286, 1289, 1292, 1295, 1298
+ *
+ * @param finitionForce
+ * @text Force de la finition (%)
+ * @type number
+ * @default 150
+ *
+ * @param finitionFlux
+ * @text Flux qu'il faut
+ * @type number
+ * @default 2
+ *
+ * @param enchainements
+ * @text ⛓ R3 — Les enchaînements (v1.4)
+ * @desc « compétence: flux en plus | … » — Attaque Consécutive, Double, Triple Attaque.
+ * @default 3: 1 | 4: 1 | 5: 2
+ *
+ * @param enchainementMax
+ * @text Flux maximum par un enchaînement (sous le geste juste)
+ * @type number
+ * @default 2
  *
  * @param === SANG ===
  * @default
@@ -612,6 +695,30 @@
  *      flowAnnonce (40 %), « ☯ FLOW PRÊT » quand elle peut le lancer (et
  *      « ☯ L'État de Flow est prêt » flotte une fois), « ☯ Flow épuisé »
  *      après. (flowSeVoit)
+ *
+ *  v1.3 (JOKO, le 2026-12-14 : « l'état de Flow […] créer avec son don des
+ *  armes de sang […] interchanger les styles », puis « F1 et F2 », « (b) la
+ *  forme fixe le Style ») :
+ *    ☯ LE FLOW NE SCELLE PLUS — l'état 87 n'a plus le sceau des types 1, 2
+ *      et 3 : l'Attaque (et ses deux coups de plus), la Garde, ses capacités
+ *      et ses ultimes restent.
+ *    🩸 FORGER — dans le Flow, sous ses ordres, avant la Garde : une forme de
+ *      sang. Une arme de la Lame (épée, dague, hache, lance, arc, poings : sa
+ *      Voie et ses arts), le fouet (le Sang), le bouclier (la Garde) — la forme
+ *      fixe le Style. L'arme tenue ne bouge pas (ni ses statistiques) : la
+ *      forme est ce que lisent les arts et les Voies. 5 % de ses PV (le sang
+ *      versé entre au Pacte en Sang et en Garde), sans perdre son tour, une
+ *      fois par tour, avant sa 1re action. Elle se défait à la fin du Flow.
+ *      Dans le Flow, « Changer d'arme » s'efface. (forger, armesDeSang)
+ *
+ *  v1.4 (JOKO, le 2026-12-14, sur la mesure du kit Lame : « R1, R2, R3 ») :
+ *    🩸 LES ARTS DE SANG — dans le Flow, les arts de l'arme forgée se paient
+ *      en PV (le tiers de leurs PM en % de ses PV max, 5 % au moins) et
+ *      frappent ×1,3. (artsDeSang)
+ *    ⚑ LA FINITION — le 3ᵉ art de chaque arme frappe ×1,5 à 2 de flux ou
+ *      plus. (finition)
+ *    ⛓ LES ENCHAÎNEMENTS — Attaque Consécutive, Double, Triple Attaque :
+ *      +1, +1, +2 de flux, jamais jusqu'au geste juste. (enchainements)
  *
  *  💢 LA COLÈRE — une jauge de 0 à 100 (elle remplace la « maîtrise de soi »
  *  de l'ancienne santé mentale). +10 par coup reçu ; les interactions la
@@ -2109,6 +2216,250 @@
         _saisieTour.apply(this, arguments);
     };
 
+    // ── v1.3 : 🩸 LES ARMES DE SANG DU FLOW ──────────────────────────────────
+    // JOKO, le 2026-12-14 : « Il y a un problème avec l'état de Flow […] ça lui permet de créer avec son don des
+    // armes de sang ce qui lui permet d'interchanger les styles », puis, sur la proposition : « Oui, F1 et F2 » et
+    // « (b) La forme fixe le Style ». La Bible : « son don le transforme en sang, et son sang se manie par les voies
+    // d'art ». Dans le Flow, « 🩸 Forger » lui fait prendre une forme de sang — une épée, une dague… (la Lame), un
+    // fouet (le Sang), un bouclier (la Garde) : la forme change sa famille d'arme (donc sa Voie et ses arts en Lame)
+    // ET son Style. Sans perdre son tour, une fois par tour, avant sa 1re action ; payé en PV (le sang versé entre au
+    // Pacte en Sang et en Garde). L'arme qu'elle tient ne bouge pas (ses statistiques non plus) : la forme de sang n'est
+    // qu'une apparence que lisent les arts et les Voies, et elle se défait à la fin du Flow.
+    var FORGER = oui('forger');
+    var NOM_FORGER = String(P['nomForger'] || '🩸 Forger'), NOM_FORGEE = String(P['nomForgee'] || '🩸 Forgée');
+    var COUT_FORGER = num('coutForger', 5) / 100;
+    var SON_FORGER = String(P['sonForger'] === undefined ? 'Absorb1' : P['sonForger']);
+    var FORMES_SANG = [];
+    String(P['armesDeSang'] === undefined || P['armesDeSang'] === '' ?
+        'epee: lame, 2, Épée de sang | dague: lame, 1, Dague de sang | hache: lame, 4, Hache de sang | lance: lame, 12, Lance de sang | ' +
+        'distance: lame, 7, Arc de sang | poings: lame, 11, Poings de sang | fouet: saignee, 5, Fouet de sang | bouclier: garde, 0, Bouclier de sang'
+        : P['armesDeSang']).split('|').forEach(function (bloc) {
+            var m = bloc.split(':'); if (m.length < 2) { return; }
+            var r = m.slice(1).join(':').split(',').map(function (x) { return x.trim(); });
+            var cle = m[0].trim().toLowerCase(), st = (r[0] || 'lame').toLowerCase();
+            if (st === 'sang') { st = 'saignee'; }
+            if (!STYLE_DE_CLE[st]) { return; }
+            FORMES_SANG.push({ cle: cle, style: st, wtype: Number(r[1]) || 0, nom: r.slice(2).join(', ') || cle });
+        });
+    function formeDe(cle) { return FORMES_SANG.filter(function (f) { return f.cle === cle; })[0] || null; }
+    function forgee(a) { return a && enCombat() && a.isStateAffected(ETAT_FLOW) ? formeDe(a._armeDeSangForme) : null; }
+    function coutForger(a) { return Math.max(1, Math.floor(COUT_FORGER * a.mhp)); }
+    function montrerForger(a) { return FORGER && enCombat() && estVesper(a) && a.isStateAffected(ETAT_FLOW) && FORMES_SANG.length > 0; }
+    function peutForger(a) {
+        return montrerForger(a) && !a._sangForge && (a._actionInputIndex || 0) === 0 && a.canMove() && a.hp > coutForger(a);
+    }
+    function nomStyle(st) { return st === 'saignee' ? 'Sang' : st === 'garde' ? 'Garde' : 'Lame'; }
+    /** Une arme « de sang » : l'arme tenue vue autrement (sa famille, son nom) ; rien n'est équipé. */
+    var _armesDe = Game_Actor.prototype.weapons;
+    Game_Actor.prototype.weapons = function () {
+        var vraies = _armesDe.call(this);
+        var f = estVesper(this) ? forgee(this) : null;
+        if (!f) { return vraies; }
+        var base = vraies[0] || null;
+        var faux = Object.create(base || { id: 0, params: [0, 0, 0, 0, 0, 0, 0, 0], traits: [], meta: {}, note: '', description: '', iconIndex: 0 });
+        faux.name = f.nom;
+        if (f.wtype > 0) { faux.wtypeId = f.wtype; }
+        if (!base) { faux.animationId = this.bareHandsAnimationId ? this.bareHandsAnimationId() : 1; }
+        faux._deSang = f.cle;
+        return [faux].concat(vraies.slice(1));
+    };
+    /** Elle forge cette forme. Vrai si c'est fait. */
+    function forger(a, cle) {
+        var f = formeDe(cle);
+        if (!f || !peutForger(a) || (forgee(a) && forgee(a).cle === cle)) { return false; }
+        var cout = coutForger(a);
+        a.setHp(Math.max(1, a.hp - cout));
+        a._armeDeSangForme = f.cle;
+        a._sangForge = true;
+        if (STYLE_DE_CLE[(a._styleVesper || 'lame')] !== STYLE_DE_CLE[f.style] && window.PacteDeSang) { PacteDeSang.changerStyle(f.style); }
+        // le sang versé entre au Pacte (P1), en Sang et en Garde
+        if (style(a) !== 'lame' && window.PacteDeSang && PacteDeSang.poser) {
+            var vers = (PacteDeSang.reglages && PacteDeSang.reglages.sangVerse !== undefined) ? PacteDeSang.reglages.sangVerse : 1;
+            PacteDeSang.poser((PacteDeSang.pacte() + cout * vers) / a.mhp);
+        }
+        a.refresh();
+        var v = voieDuStyle(a);
+        annonce(a, '🩸 ' + f.nom + ' · ' + nomStyle(f.style) + (v ? ' → ' + nomVoie(v) : ''), '#ff6070');
+        journal('\\C[2]🩸 Vesper forge ' + f.nom + ' (' + nomStyle(f.style) + ', −' + cout + ' PV).\\C[0]');
+        if (SON_FORGER) { AudioManager.playSe({ name: SON_FORGER, volume: 90, pitch: 100, pan: 0 }); }
+        return true;
+    }
+    /** La forme se défait : le Flow fini, tombée, le combat fini. */
+    function defaire(a) { if (a) { a._armeDeSangForme = null; a._sangForge = false; } }
+    var _retireForge = Game_Battler.prototype.removeState;
+    Game_Battler.prototype.removeState = function (id) {
+        var avait = id === ETAT_FLOW && estVesper(this) && !!this._armeDeSangForme && this.isStateAffected(id);
+        _retireForge.call(this, id);
+        if (avait && !this.isStateAffected(id)) {
+            var f = formeDe(this._armeDeSangForme);
+            defaire(this);
+            if (f && enCombat()) { annonce(this, '🩸 ' + f.nom + ' retombe', '#b0b0b0'); this.refresh(); }
+        }
+    };
+    var _finForge = Game_Actor.prototype.onBattleEnd;
+    Game_Actor.prototype.onBattleEnd = function () { if (estVesper(this)) { defaire(this); } _finForge.call(this); };
+
+    var _ordreForger = Window_ActorCommand.prototype.addGuardCommand;
+    Window_ActorCommand.prototype.addGuardCommand = function () {
+        var a = this._actor;
+        if (a && montrerForger(a)) { this.addCommand(a._sangForge ? NOM_FORGEE : NOM_FORGER, 'forgerVesper', peutForger(a)); }
+        _ordreForger.call(this);
+    };
+    // Dans le Flow, forger remplace « Changer d'arme » : on ne prend pas une arme du sac par-dessus une arme de sang.
+    var _montrerChanger = montrerChanger;
+    montrerChanger = function (a) { return _montrerChanger(a) && !(FORGER && a.isStateAffected(ETAT_FLOW)); };
+    var _ordresForger = Scene_Battle.prototype.createActorCommandWindow;
+    Scene_Battle.prototype.createActorCommandWindow = function () {
+        _ordresForger.call(this);
+        this._actorCommandWindow.setHandler('forgerVesper', this.commandeForgerVesper.bind(this));
+    };
+
+    function Window_ForgerVesper() { this.initialize.apply(this, arguments); }
+    Window_ForgerVesper.prototype = Object.create(Window_Command.prototype);
+    Window_ForgerVesper.prototype.constructor = Window_ForgerVesper;
+    Window_ForgerVesper.prototype.windowWidth = function () { return 600; };
+    Window_ForgerVesper.prototype.numVisibleRows = function () { return Math.max(1, Math.min(6, this.maxItems())); };
+    Window_ForgerVesper.prototype.standardBackOpacity = function () { return 255; };
+    Window_ForgerVesper.prototype.makeCommandList = function () {
+        var a = this._acteur, moi = this;
+        if (!a) { return; }
+        var t = forgee(a);
+        FORMES_SANG.forEach(function (f) { moi.addCommand(f.nom, 'forme', !(t && t.cle === f.cle), f.cle); });
+    };
+    function voieDeForme(a, f) { return f.style === 'lame' ? (VOIE_ARME[f.cle] || '') : voieParDefaut(a); }
+    Window_ForgerVesper.prototype.drawItem = function (index) {
+        var r = this.itemRectForText(index), f = formeDe(this._list[index].ext), a = this._acteur, ok = this.isCommandEnabled(index);
+        if (!f || !a) { return; }
+        var v = voieDeForme(a, f);
+        var droite = nomStyle(f.style) + (v ? ' → ' + nomVoie(v) : '');
+        var large = Math.min(260, this.textWidth(droite) + 8);
+        this.changePaintOpacity(true);
+        this.changeTextColor(ok ? this.normalColor() : this.textColor(17));
+        this.drawText((ok ? '🩸 ' : '✓ ') + f.nom, r.x, r.y, r.width - large);
+        this.changeTextColor(v ? couleurVoie(v) : '#ff8090');
+        this.drawText(droite, r.x + r.width - large, r.y, large, 'right');
+        this.resetTextColor();
+    };
+    Window_ForgerVesper.prototype.ouvrirPour = function (a) {
+        this._acteur = a;
+        this.refresh();
+        this.height = this.fittingHeight(this.numVisibleRows());
+        this.createContents(); this.refresh();
+        var h = this._helpWindow;
+        this.x = (Graphics.boxWidth - this.width) / 2;
+        this.y = h ? h.y + h.height + 8 : (Graphics.boxHeight - this.height) / 2;
+        var i = 0;
+        for (var k = 0; k < this.maxItems(); k++) { if (this.isCommandEnabled(k)) { i = k; break; } }
+        this.select(i); this.show(); this.open(); this.activate();
+    };
+    /** Les arts qu'elle aurait sous cette forme (en Lame). */
+    function artsDeForme(a, f) {
+        if (f.style !== 'lame') { return []; }
+        return artsAvec(a, { wtypeId: f.wtype });
+    }
+    Window_ForgerVesper.prototype.updateHelp = function () {
+        var h = this._helpWindow, a = this._acteur, f = formeDe(this.currentExt());
+        if (!h || !a || !f) { return; }
+        var v = voieDeForme(a, f), arts = artsDeForme(a, f).map(nomCourt);
+        var l1 = '🩸 ' + nomStyle(f.style) + (v ? ' · la Voie ' + nomVoie(v) : '') +
+            (f.style === 'lame' ? (arts.length ? ' · Arts : ' + arts.join(', ') : ' · aucun art') : '') +
+            (forgee(a) && forgee(a).cle === f.cle ? ' · ✓ elle la tient' : '');
+        h.setText(l1 + '\nForger coûte ' + coutForger(a) + ' PV, pas son tour — une fois par tour.' + (f.style === 'lame' && ARTS_SANG ? ' Ses arts : en PV, ×' + chiffre(ARTS_SANG_MULT) + '.' : ' Elle se défait à la fin du Flow.'));
+    };
+    var _fenetresForger = Scene_Battle.prototype.createAllWindows;
+    Scene_Battle.prototype.createAllWindows = function () {
+        _fenetresForger.call(this);
+        var w = this._fenetreForgerVesper = new Window_ForgerVesper(0, 0);
+        w.setHandler('forme', this.forgerVesperOk.bind(this));
+        w.setHandler('cancel', this.forgerVesperFin.bind(this));
+        w.setHelpWindow(this._helpWindow);
+        w.deactivate(); w.hide();
+        this.addWindow(w);
+    };
+    Scene_Battle.prototype.commandeForgerVesper = function () {
+        var a = BattleManager.actor(), w = this._fenetreForgerVesper;
+        if (!a || !w || !peutForger(a)) { this._actorCommandWindow.activate(); return; }
+        this._actorCommandWindow.deactivate();
+        w.ouvrirPour(a);
+        this._helpWindow.show(); w.updateHelp();
+    };
+    Scene_Battle.prototype.forgerVesperOk = function () {
+        var a = BattleManager.actor(), w = this._fenetreForgerVesper;
+        if (a && forger(a, w.currentExt())) { this._statusWindow.refresh(); }
+        this.forgerVesperFin();
+    };
+    Scene_Battle.prototype.forgerVesperFin = function () {
+        var a = BattleManager.actor(), w = this._fenetreForgerVesper, c = this._actorCommandWindow, i = c.index();
+        w.deactivate(); w.hide(); this._helpWindow.hide();
+        // son Style et ses branches ont pu changer : la liste des ordres se refait
+        c.refresh(); c.select(Math.max(0, Math.min(i, c.maxItems() - 1))); c.activate();
+        if (!a) { c.deactivate(); }
+    };
+    var _saisieForger = Scene_Battle.prototype.isAnyInputWindowActive;
+    Scene_Battle.prototype.isAnyInputWindowActive = function () {
+        return !!(this._fenetreForgerVesper && this._fenetreForgerVesper.active) || _saisieForger.call(this);
+    };
+    var _saisieTourForge = BattleManager.startInput;
+    BattleManager.startInput = function () {
+        var a = vesper();
+        if (a) { a._sangForge = false; }
+        _saisieTourForge.apply(this, arguments);
+    };
+
+    // ── v1.4 : LE KIT LAME — R1 LES ARTS DE SANG, R2 LA FINITION, R3 LES ENCHAÎNEMENTS ──
+    // JOKO, le 2026-12-14, sur la mesure du kit Lame (ses 18 arts d'armes ≈ 11 % de ses dégâts) : « R1 Arts de
+    // sang, R2 La finition, R3 Les enchaînements ». La Bible : « le sang se paie en sang ».
+    var ARTS_SANG = oui('artsDeSang'), ARTS_SANG_MULT = num('artsDeSangForce', 130) / 100, ARTS_SANG_MIN = num('artsDeSangMin', 5);
+    var FINITION = oui('finition'), FINITION_MULT = num('finitionForce', 150) / 100, FINITION_FLUX = num('finitionFlux', 2);
+    var FINITIONS = String(P['finitions'] === undefined || P['finitions'] === '' ? '1283, 1286, 1289, 1292, 1295, 1298' : P['finitions'])
+        .split(/[,\s]+/).map(Number).filter(function (x) { return x > 0; });
+    var ENCHAINE = {};
+    String(P['enchainements'] === undefined ? '3: 1 | 4: 1 | 5: 2' : P['enchainements']).split('|').forEach(function (b) {
+        var m = b.split(':'); if (m.length === 2 && Number(m[0]) > 0) { ENCHAINE[Number(m[0])] = Number(m[1]) || 0; }
+    });
+    var ENCHAINE_MAX = num('enchainementMax', 2);
+    /** R1 : un art de l'arme de sang qu'elle a forgée (dans le Flow, une forme de la Lame). */
+    function artDeSang(a, it) {
+        if (!ARTS_SANG || !estVesper(a) || !it || !DataManager.isSkill(it) || !tag(it, 'ArtArme') || !(it.mpCost > 0)) { return false; }
+        var f = forgee(a);
+        return !!(f && f.style === 'lame' && tientArt(a, it));
+    }
+    /** Son prix en sang : le tiers de ses PM, en % de ses PV max (la règle de l'écrit), au moins artsDeSangMin %. */
+    function prixDeSang(a, it) { return Math.max(1, Math.floor(a.mhp * Math.max(ARTS_SANG_MIN, it.mpCost / 3) / 100)); }
+    var _coutPM = Game_BattlerBase.prototype.skillMpCost;
+    Game_BattlerBase.prototype.skillMpCost = function (skill) {
+        return artDeSang(this, skill) ? 0 : _coutPM.call(this, skill);
+    };
+    var _coutPV = Game_BattlerBase.prototype.skillHpCost;
+    Game_BattlerBase.prototype.skillHpCost = function (skill) {
+        var c = _coutPV ? _coutPV.call(this, skill) : 0;
+        return artDeSang(this, skill) ? c + prixDeSang(this, skill) : c;
+    };
+    function estFinition(it) { return FINITION && it && DataManager.isSkill(it) && FINITIONS.indexOf(it.id) >= 0; }
+    var _degatsKit = Game_Action.prototype.makeDamageValue;
+    Game_Action.prototype.makeDamageValue = function (target, critical) {
+        var v = _degatsKit.call(this, target, critical), u = this.subject(), it = this.item();
+        if (!estVesper(u) || !enCombat() || !it) { return v; }
+        var m = 1;
+        if (artDeSang(u, it)) { m *= ARTS_SANG_MULT; if (!this._sangDit) { this._sangDit = true; annonce(u, '🩸 Art de sang ×' + chiffre(ARTS_SANG_MULT), '#ff6070'); } }
+        if (estFinition(it) && (this._fluxAvant || 0) >= FINITION_FLUX) {
+            m *= FINITION_MULT;
+            if (!this._finitionDite) { this._finitionDite = true; annonce(u, '⚑ Finition ×' + chiffre(FINITION_MULT), '#ffd84a'); }
+        }
+        return m === 1 ? v : Math.round(v * m);
+    };
+    // R3 : les enchaînements préparent — +n de flux (jamais jusqu'au geste juste), une fois par action
+    var _appliqueEnchaine = Game_Action.prototype.apply;
+    Game_Action.prototype.apply = function (target) {
+        _appliqueEnchaine.call(this, target);
+        var u = this.subject(), it = this.item();
+        if (this._enchaineFait || !estVesper(u) || !enCombat() || !it || !DataManager.isSkill(it) || !ENCHAINE[it.id]) { return; }
+        this._enchaineFait = true;
+        if (!u._mvtVoie) { return; }                          // pas de posture : rien à préparer
+        var avant = u._mvtFlux || 0, apres = Math.max(avant, Math.min(ENCHAINE_MAX, avant + ENCHAINE[it.id]));
+        if (apres > avant) { u._mvtFlux = apres; annonce(u, '⛓ Enchaîne · flux ' + apres, '#ffd080'); }
+    };
+
     // ── de quoi le mesurer sans deviner ─────────────────────────────────────
     window.StylesVesper = {
         style: function () { return style(vesper()); },
@@ -2147,6 +2498,18 @@
         flow: function () { var a = vesper(); return a ? texteFlow(a) : ''; },
         prevision: function (skillId) { var a = vesper(); var p = a ? prevision(a, $dataSkills[skillId]) : null; return p ? { genre: p.genre, voie: p.voie, flux: p.flux, apres: p.apres, mult: p.mult, signe: SIGNE[p.genre] || '', etiquette: ETIQUETTE[p.genre] || '', phrase: phraseFlux(p) } : null; },
         etats: { rage: ETAT_RAGE, flow: ETAT_FLOW, epuisement: ETAT_EPUISE, berserker: ETAT_BERSERK, brisee: ETAT_BRISEE, convergence: ETAT_CONV },
-        typeArts: TYPE_ARTS
+        typeArts: TYPE_ARTS,
+        /** v1.3 : les armes de sang du Flow. */
+        formesDeSang: function () { return FORMES_SANG.map(function (f) { return { cle: f.cle, style: f.style, wtype: f.wtype, nom: f.nom }; }); },
+        forgee: function () { var a = vesper(); var f = a ? forgee(a) : null; return f ? f.cle : ''; },
+        peutForger: function () { var a = vesper(); return a ? peutForger(a) : false; },
+        montrerForger: function () { var a = vesper(); return a ? montrerForger(a) : false; },
+        forger: function (cle) { var a = vesper(); return a ? forger(a, cle) : false; },
+        coutForger: function () { var a = vesper(); return a ? coutForger(a) : 0; },
+        /** v1.4 : le kit Lame. */
+        artDeSang: function (id) { var a = vesper(); return a ? artDeSang(a, $dataSkills[id]) : false; },
+        prixDeSang: function (id) { var a = vesper(); return a ? prixDeSang(a, $dataSkills[id]) : 0; },
+        finitions: FINITIONS.slice(), enchainements: JSON.parse(JSON.stringify(ENCHAINE)),
+        reglagesKit: { force: ARTS_SANG_MULT, min: ARTS_SANG_MIN, finition: FINITION_MULT, fluxFinition: FINITION_FLUX, enchaineMax: ENCHAINE_MAX }
     };
 })();

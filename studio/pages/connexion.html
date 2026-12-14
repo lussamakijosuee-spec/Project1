@@ -31,6 +31,7 @@
     </form>
   </div>
   <p class="discret petit" style="text-align:center;margin-top:14px">Pas de compte ? Demande-le au chef du projet.</p>
+  <p class="petit" id="code" style="text-align:center;display:none">Un appareil de la maison ? <a href="/code">Entrer avec le code du Studio</a></p>
 </main>
 <script>
 'use strict';
@@ -43,6 +44,11 @@ function retour(role) {
 }
 fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
   if (m.connecte) location.replace(retour(m.role));
+  // STUDIO_RESEAU.bat : tes appareils de la maison entrent aussi avec le code du Studio
+  if (m.reseau) {
+    var a = document.getElementById('code'); a.style.display = '';
+    a.querySelector('a').href = '/code?vers=' + encodeURIComponent(retour('chef'));
+  }
 }).catch(function () {});
 $('formulaire').onsubmit = function (ev) {
   ev.preventDefault();

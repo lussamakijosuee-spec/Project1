@@ -13,7 +13,7 @@
  *      se perd : ce que montraient capacité + Spéciale = Voies + Paroles + Runes
  *      + ce qui reste sans art ;
  *   3. ce qui filtrait avant filtre encore : le kit du Style de Vesper ; l'État
- *      de Flow scelle toujours ses capacités ; la branche Copies de ludwing ;
+ *      de Flow ne scelle plus ses capacités (v1.3 ; le sceau d'avant remis : elles partent) ; la branche Copies de ludwing ;
  *   4. contre-épreuve : seiryu garde ses ordres, et hors combat rien ne change.
  *
  *   node <scratchpad>/serveur_bancs.js . 8899   (ou npx http-server -p 8899 -c-1 .)
@@ -88,12 +88,18 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
             }).map(function (s) { return s.id + ' ' + s.name; });
             out.heros[a.name()] = o;
         });
-        // Vesper : son Style filtre toujours (kit), et le Flow scelle toujours ses capacités
+        // Vesper : son Style filtre toujours (kit) ; depuis Vesper.js v1.3 (JOKO, 2026-12-14 : « F1 »), le Flow ne scelle
+        // plus ses capacités — ses Voies restent les mêmes dans le Flow ; contre-épreuve : le sceau d'avant remis en mémoire
         var ves = $gameActors.actor(1);
         ves.recoverAll(); ves.setTp(100);
-        out.flow = { avant: liste(ves, 901).filter(function (s) { return ves.canUse(s); }).length };
+        function voies() { return liste(ves, 901).filter(function (s) { return ves.canUse(s); }).map(function (s) { return s.id; }).sort().join(','); }
+        out.flow = { avant: voies() };
         ves.addState(87);
-        out.flow.dans = liste(ves, 901).filter(function (s) { return s.stypeId === 1 && ves.canUse(s); }).length;
+        out.flow.dans = voies();
+        var tr = $dataStates[87].traits, sauve = tr.slice();
+        tr.push({ code: 42, dataId: 1, value: 1 }, { code: 42, dataId: 2, value: 1 }, { code: 42, dataId: 3, value: 1 });
+        out.flow.scelle = liste(ves, 901).filter(function (s) { return (s.stypeId === 1 || s.stypeId === 2) && ves.canUse(s); }).length;
+        $dataStates[87].traits = sauve;
         ves.removeState(87);
         // seiryu : rien ne change
         var sei = $gameActors.actor(6);
@@ -122,7 +128,8 @@ var BASE = process.env.ETT_URL || 'http://127.0.0.1:8899';
     v('« ᛟ Activer » est dans les Runes', Object.keys(H).every(function (n) { return H[n].menus.Runes && H[n].menus.Runes.n > 0; }));
 
     console.log('\n3) Ce qui filtrait avant');
-    v('l\'État de Flow scelle toujours les capacités de Vesper (dans ses Voies)', r.flow.avant > 0 && r.flow.dans === 0, JSON.stringify(r.flow));
+    v('dans l\'État de Flow, ses Voies restent les mêmes (le Flow ne scelle plus, v1.3)', r.flow.avant.length > 0 && r.flow.dans === r.flow.avant, JSON.stringify(r.flow));
+    v('contre-épreuve : le sceau d\'avant remis, ses capacités et Spéciales disparaissent', r.flow.scelle === 0, JSON.stringify(r.flow.scelle));
     v('contre-épreuve : seiryu garde ses ordres (aucun menu par art)', !r.seiryu || (r.seiryu.indexOf('Voies') < 0 && r.seiryu.indexOf('Runes') < 0), (r.seiryu || []).join(' · '));
     v('contre-épreuve : hors combat, capacité montre tout ce qu\'elle montrait', hors.t1 === hors.brut && hors.brut > 0, JSON.stringify(hors));
 

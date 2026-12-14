@@ -36,6 +36,7 @@ var PAGES = path.join(__dirname, 'pages');
 var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
+var reseau = require('./reseau.js');   // STUDIO_RESEAU.bat : les autres appareils, avec le code
 var acces = require('./acces.js');   // le portier : les comptes, les rôles, qui est connecté (2026-12-14)
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
 var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js'), boss: require('./boss.js'), dialogues: require('./dialogues.js'), magnetoscope: require('./magnetoscope.js') };
@@ -540,7 +541,7 @@ function routeAcces(req, res, sous, q) {
     function rappel(err, r) { if (err) return ko(err); envoyerJSON(res, 200, r); }
     var port = panneau.C.port, post = req.method === 'POST';
     if (!post && sous === '/moi') return envoyerJSON(res, 200, { connecte: !!q, nom: q ? q.nom : null, role: q ? q.role : null,
-        nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length });
+        nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length, reseau: reseau.actif });
     if (post && sous === '/connexion') return corps(function (d) {
         var r = acces.connexion(req, d);
         var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role, nomRole: acces.NOMS_ROLES[r.role] }));
@@ -568,7 +569,17 @@ function routeAcces(req, res, sous, q) {
 var serveur = http.createServer(function (req, res) {
     var url = new URL(req.url, 'http://localhost'), chemin;
     try { chemin = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
-    var q = acces.qui(req), refus = acces.autoriser(req, chemin, q);
+    // un nom d'adresse piégé (« DNS rebinding ») : refusé, quel que soit le mode (studio/reseau.js)
+    if (!reseau.hoteAccepte(req)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Adresse refusée.'); }
+    var q = acces.qui(req);
+    if (reseau.actif && !q) {
+        // STUDIO_RESEAU.bat : un appareil de la maison qui a tapé le code du Studio entre en chef (comme avant les comptes)
+        q = reseau.appareil(req);
+        // sans compte, ou sur la page du code : le code du Studio, comme avant (/code)
+        if (!q && !acces.estCePC(req) && (chemin === '/code' || !acces.comptesActifs().length) && !reseau.garde(req, res, chemin)) return;
+    }
+    if (chemin === '/api/reseau') return envoyerJSON(res, 200, { reseau: reseau.actif });
+    var refus = acces.autoriser(req, chemin, q);
     if (refus) return refuser(req, res, chemin, url, refus);
     acces.avec(q, function () { traiter(req, res, url, chemin, q); });
 });
@@ -661,14 +672,31 @@ function traiter(req, res, url, chemin, q) {
 if (require.main === module) {
 serveur.on('error', function (e) {
     if (e.code === 'EADDRINUSE') {
-        console.log('Le Studio tourne déjà : ouvre http://localhost:' + PORT + '/');
+        if (reseau.actif) console.log('Un Studio tourne déjà, sans le réseau : ferme sa fenêtre, puis relance STUDIO_RESEAU.bat.');
+        else console.log('Le Studio tourne déjà : ouvre http://localhost:' + PORT + '/');
         process.exit(0);
     }
     throw e;
 });
-serveur.listen(PORT, '127.0.0.1', function () {
+reseau.actif = process.env.STUDIO_RESEAU === '1';
+if (reseau.actif && process.argv.indexOf('nouveau') >= 0) reseau.nouveauCode();
+serveur.listen(PORT, reseau.actif ? '0.0.0.0' : '127.0.0.1', function () {
     panneau.configurer({ port: serveur.address().port });
     console.log('Studio prêt : http://localhost:' + PORT + '/');
+    if (reseau.actif) {
+        var ips = reseau.adresses();
+        console.log('');
+        console.log('  ── Sur le réseau de la maison (téléphone, autre PC, même Wi-Fi) ──');
+        if (!ips.length) console.log('  Aucun réseau trouvé : ton PC est-il connecté au Wi-Fi ou au câble ?');
+        ips.forEach(function (ip) { console.log('     http://' + ip + ':' + PORT + '/'); });
+        console.log('');
+        console.log('     CODE :  ' + reseau.lire().code);
+        console.log('');
+        console.log('  Le code se tape une fois par appareil (il reste entré 30 jours).');
+        console.log('  Un autre code : ferme cette fenêtre et lance  STUDIO_RESEAU.bat nouveau');
+        console.log('  Windows peut demander d\'autoriser Node.js : coche « Réseaux privés ».');
+    }
+    console.log('');
     console.log('Laisse cette fenêtre ouverte tant que tu utilises le Studio.');
 });
 }
