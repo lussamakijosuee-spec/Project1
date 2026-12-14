@@ -41,7 +41,7 @@ var panneau = require('./panneau.js');
 var reseau = require('./reseau.js');   // STUDIO_RESEAU.bat : les autres appareils, avec le code
 var acces = require('./acces.js');   // le portier : les comptes, les rôles, qui est connecté (2026-12-14)
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
-var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js'), boss: require('./boss.js'), dialogues: require('./dialogues.js'), magnetoscope: require('./magnetoscope.js'), salon: require('./salon.js') };   // salon : le multijoueur du jeu (2026-12-14), sans page
+var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js'), boss: require('./boss.js'), dialogues: require('./dialogues.js'), magnetoscope: require('./magnetoscope.js'), salon: require('./salon.js'), direct: require('./direct.js') };   // salon : le multijoueur du jeu (2026-12-14), sans page
 
 var SEPARATEUR = 600;                                   // « ▬▬ 🎬 Studio de cinématiques ▬▬ »
 var PREMIERE = 601, DERNIERE = 699;                     // les scènes
@@ -434,6 +434,7 @@ function envoyerJSON(res, code, objet) {
 }
 var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur chaque page du Studio
 var BADGE = '<script src="/pages/acces.js"></script>';            // qui je suis, qui est connecté (le portier)
+var DIRECT = '<script src="/pages/direct.js"></script>';          // le jeu ouvert par le Studio se relance en gardant la partie (2026-12-14)
 var BARRE = '<script src="/pages/barre.js"></script>';            // ☰ la barre des outils et la personnalisation (2026-12-14)
 var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1 };          // ces deux pages restent nues
 function servirFichier(res, base, relatif) {
@@ -450,6 +451,14 @@ function servirFichier(res, base, relatif) {
             var b = Buffer.from(html, 'utf8');
             res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-store' });
             return res.end(b);
+        }
+        // le jeu servi par le Studio (/jeu/, /essai/) : le changement en direct (studio/direct.js) — jamais la version en ligne
+        if (base === RACINE && relatif.replace(/^[\\\/]+/, '') === 'index.html') {
+            var jeu = fs.readFileSync(f, 'utf8');
+            if (jeu.indexOf('/pages/direct.js') < 0) jeu = /<\/body>/i.test(jeu) ? jeu.replace(/<\/body>/i, DIRECT + '\n</body>') : jeu + DIRECT;
+            var bj = Buffer.from(jeu, 'utf8');
+            res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Content-Length': bj.length, 'Cache-Control': 'no-store' });
+            return res.end(bj);
         }
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store' });
         fs.createReadStream(f).pipe(res);
