@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jouer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 13px "Segoe UI", system-ui, sans-serif; }
+  iframe { border: 0; width: 100%; height: calc(100% - 30px); display: block; }
+  .barre { height: 30px; display: flex; align-items: center; gap: 12px; padding: 0 12px; color: #bbb; background: #111; }
+  .barre a, .barre button { color: #bbb; background: none; border: 1px solid #333; border-radius: 5px; padding: 2px 8px; cursor: pointer; text-decoration: none; font: inherit; }
+  .barre .d { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="barre">
+  <span id="qui">🎮</span>
+  <span>Les sauvegardes restent dans ce navigateur.</span>
+  <a id="studio" href="/" style="display:none">← Le Studio</a>
+  <button class="d" id="sortir">Se déconnecter</button>
+</div>
+<iframe id="jeu" src="/jeu/index.html" allow="autoplay; fullscreen" allowfullscreen title="Le jeu"></iframe>
+<script>
+'use strict';
+fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
+  document.getElementById('qui').textContent = '🎮 ' + (m.nom || '');
+  if (m.role && m.role !== 'joueur') document.getElementById('studio').style.display = '';
+  if (m.local && m.nom === 'Ce PC') document.getElementById('sortir').style.display = 'none';
+}).catch(function () {});
+document.getElementById('sortir').onclick = function () {
+  fetch('/api/acces/deconnexion', { method: 'POST' }).then(function () { location.replace('/connexion'); });
+};
+document.getElementById('jeu').addEventListener('load', function () { try { this.contentWindow.focus(); } catch (e) {} });
+function presence() { fetch('/api/acces/presence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: '/jouer', titre: '🎮 Joue au jeu' }) }).catch(function () {}); }
+presence(); setInterval(presence, 20000);
+</script>
+</body>
+</html>

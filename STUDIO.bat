@@ -11,6 +11,20 @@ if not exist "%NODE%" where node >nul 2>nul || (
   pause
   exit /b 1
 )
+rem STUDIO.bat partager : le Studio, puis Tailscale Funnel (le Studio ouvert a d'autres ordinateurs, avec les comptes)
+if /i "%PAGE%"=="partager" (
+  "%NODE%" -e "require('http').get('http://localhost:8765/',function(){process.exit(0)}).on('error',function(){process.exit(1)})"
+  if errorlevel 1 start "Studio" "%NODE%" "studio\serveur.js"
+  "%NODE%" "studio\partager.js" ouvrir
+  start "" "http://localhost:8765/comptes"
+  pause
+  exit /b 0
+)
+if /i "%PAGE%"=="fermer-partage" (
+  "%NODE%" "studio\partager.js" fermer
+  pause
+  exit /b 0
+)
 rem le Studio tourne deja : on ouvre seulement la page
 "%NODE%" -e "require('http').get('http://localhost:8765/',function(){process.exit(0)}).on('error',function(){process.exit(1)})"
 if not errorlevel 1 (

@@ -86,7 +86,8 @@ function page(list, image) {
         verifier(sansCarte.length === 0, 'chaque outil du serveur qui a une page a sa carte sur l\'accueil' + (sansCarte.length ? ' — manquent : ' + sansCarte.join(', ') : ''));
 
         titre('④ sur chaque page');
-        var pages = fs.readdirSync(path.join(__dirname, '..', '..', 'studio', 'pages')).filter(function (f) { return /\.html$/.test(f); });
+        // la connexion et /jouer restent nues (le portier, 2026-12-14) : pas de recherche avant d'être entré, ni chez un joueur
+        var pages = fs.readdirSync(path.join(__dirname, '..', '..', 'studio', 'pages')).filter(function (f) { return /\.html$/.test(f) && f !== 'connexion.html' && f !== 'jouer.html'; });
         var sans = [];
         for (var i = 0; i < pages.length; i++) { var r = await R('GET', '/pages/' + pages[i]); if (r.texte.indexOf('/pages/recherche.js') < 0) sans.push(pages[i]); }
         verifier(sans.length === 0, 'les ' + pages.length + ' pages du Studio portent la recherche' + (sans.length ? ' — sauf ' + sans.join(', ') : ''));

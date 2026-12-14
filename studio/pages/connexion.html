@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Se connecter — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  main { max-width: 380px; margin: 9vh auto 40px; padding: 0 16px; }
+  .carte { background: var(--panneau); border: 1px solid var(--bord); border-radius: 14px; padding: 22px 22px 18px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  label { display: block; font-size: 13px; margin: 14px 0 4px; }
+  .souvenir { display: flex; gap: 8px; align-items: center; margin: 14px 0 16px; font-size: 13px; }
+  button.principal { width: 100%; padding: 9px; font-size: 15px; }
+  #erreur { color: var(--alerte); min-height: 20px; margin-top: 10px; font-size: 13px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<main>
+  <div class="carte">
+    <h1>🎮 Le Studio</h1>
+    <p class="discret petit" style="margin:0">Connecte-toi avec le compte que le chef t'a donné.</p>
+    <form id="formulaire" autocomplete="on">
+      <label for="nom">Nom</label>
+      <input id="nom" name="username" autocomplete="username" required autofocus>
+      <label for="mdp">Mot de passe</label>
+      <input id="mdp" name="password" type="password" autocomplete="current-password" required>
+      <label class="souvenir"><input type="checkbox" id="souvenir"> Se souvenir de moi 30 jours (sur ton ordinateur à toi seulement)</label>
+      <button class="principal" type="submit" id="entrer">Entrer</button>
+      <div id="erreur"></div>
+    </form>
+  </div>
+  <p class="discret petit" style="text-align:center;margin-top:14px">Pas de compte ? Demande-le au chef du projet.</p>
+</main>
+<script>
+'use strict';
+function $(id) { return document.getElementById(id); }
+// où aller après : seulement une adresse du Studio (« /cartes?carte=29 »), jamais un autre site
+function retour(role) {
+  var r = new URLSearchParams(location.search).get('retour') || '';
+  if (role === 'joueur') return '/jouer';
+  return /^\/(?!\/)/.test(r) && r.indexOf('/connexion') !== 0 ? r : '/';
+}
+fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
+  if (m.connecte) location.replace(retour(m.role));
+}).catch(function () {});
+$('formulaire').onsubmit = function (ev) {
+  ev.preventDefault();
+  $('entrer').disabled = true; $('erreur').textContent = '';
+  fetch('/api/acces/connexion', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nom: $('nom').value, mdp: $('mdp').value, souvenir: $('souvenir').checked }) })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.erreur || ('Erreur ' + r.status)); return d; }); })
+    .then(function (d) { location.replace(retour(d.role)); })
+    .catch(function (e) { $('erreur').textContent = e.message; $('mdp').value = ''; $('mdp').focus(); })
+    .then(function () { $('entrer').disabled = false; });
+};
+</script>
+</body>
+</html>

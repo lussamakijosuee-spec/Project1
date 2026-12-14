@@ -373,6 +373,8 @@ function lireHistorique() {
 function noterHistorique(journal, motif) {
     var h = lireHistorique();
     var lot = { id: (h.lots.length ? h.lots[h.lots.length - 1].id : 0) + 1, date: maintenant(), motif: motif || '', changements: journal };
+    var qui = require('./acces.js').nomCourant();   // qui l'a fait (le portier) : « Ce PC », ou le nom du compte
+    if (qui) lot.qui = qui;
     h.lots.push(lot);
     fs.mkdirSync(F('studio'), { recursive: true });
     fs.writeFileSync(F('studio', 'historique.json'), JSON.stringify(h, null, 1) + '\n');

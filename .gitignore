@@ -73,3 +73,8 @@ ressources_internet/PRET_POUR_MV/audio/.fait.json
 
 # ── Le Studio : les mesures brutes du panneau des plugins (gros, refaits à chaque mesure) ──
 studio/mesures/*.brut.json
+
+# ── Le Studio : les comptes et les connexions (le portier, studio/acces.js) ──
+# Des empreintes de mots de passe : jamais dans git.
+studio/comptes.json
+studio/sessions.json

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les comptes — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 960px) { .deux { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--bord); vertical-align: middle; }
+  th { font-size: 12px; color: var(--discret); font-weight: 600; }
+  td select { width: auto; }
+  tr.ferme td { opacity: .5; }
+  .roles { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; }
+  .roles b { white-space: nowrap; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .adresse { font-family: Consolas, monospace; font-size: 14px; padding: 8px 10px; background: var(--fond); border: 1px solid var(--bord); border-radius: 8px; word-break: break-all; }
+  .console { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; max-height: 180px; overflow: auto; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; }
+  ol.pas li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>👥 Les comptes et le partage</h1>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <p class="discret">Ici, tu donnes un accès au Studio à d'autres personnes, sur d'autres ordinateurs. <b>Ce PC</b> (le navigateur du PC où tourne le Studio) entre toujours sans mot de passe, en chef. Toute autre personne se connecte avec un compte. Les mots de passe ne sont jamais gardés tels quels : seulement leur empreinte, dans <code>studio/comptes.json</code>, qui ne part jamais dans git.</p>
+
+  <div class="deux">
+    <div>
+      <div class="bloc">
+        <h2>Les comptes</h2>
+        <table><thead><tr><th>Nom</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr></thead><tbody id="comptes"></tbody></table>
+        <h2 style="margin-top:18px">＋ Un compte</h2>
+        <div class="grille">
+          <div><label class="petit">Nom</label><input id="nNom" placeholder="Léa"></div>
+          <div><label class="petit">Rôle</label><select id="nRole"></select></div>
+          <div><label class="petit">Mot de passe (8 caractères au moins)</label><input id="nMdp" type="password" autocomplete="new-password"></div>
+          <div style="display:flex;align-items:end"><button class="principal" id="btnCreer">Créer le compte</button></div>
+        </div>
+        <p class="petit discret">Donne le nom et le mot de passe à la personne de vive voix ou par message privé. Ton compte chef à toi sert sur ton 2ᵉ PC.</p>
+      </div>
+      <div class="bloc">
+        <h2>Les rôles</h2>
+        <div class="roles">
+          <b>👑 Chef</b><span>Tout : modifier, publier le jeu, envoyer sur GitHub, revenir en arrière, les comptes et le partage. Pour toi, sur tes deux PC.</span>
+          <b>🛠 Admin</b><span>Modifier le jeu dans tous les outils et enregistrer des versions. Pas : publier, envoyer ou récupérer sur GitHub, revenir en arrière, les comptes.</span>
+          <b>👁 Visiteur</b><span>Tout voir, rien enregistrer. Pour un prof, le jury du bac.</span>
+          <b>🎮 Joueur</b><span>Le jeu seulement (<code>/jouer</code>) : il ne voit pas le Studio, ni les boss ni l'histoire à l'avance.</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="bloc">
+        <h2>🌐 Partager sur internet (Tailscale Funnel)</h2>
+        <div id="partage" class="petit discret">…</div>
+      </div>
+      <div class="bloc">
+        <h2>Connectés maintenant</h2>
+        <div id="connectes" class="petit"></div>
+      </div>
+      <div class="bloc petit">
+        <h2>Pour installer le partage (une fois)</h2>
+        <ol class="pas">
+          <li>Installe Tailscale sur ce PC : <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>, et connecte-toi (un compte gratuit).</li>
+          <li>Crée ici au moins un compte (sinon, le partage refuse de s'ouvrir).</li>
+          <li>Clique « Ouvrir le partage ». La première fois, Tailscale demande d'autoriser Funnel pour ce PC : il donne un lien, ouvre-le et accepte.</li>
+          <li>Donne l'adresse <code>https://….ts.net</code> aux autres. Elle reste la même tant que le PC garde son nom.</li>
+        </ol>
+        <p class="discret">Le partage ne marche que tant que ce PC est allumé et que le Studio tourne (la fenêtre noire). Fermer RPG Maker pendant que d'autres enregistrent : le Studio refuse d'écrire tant qu'il est ouvert. Raccourci : <code>STUDIO.bat partager</code>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, NOMS = {}, ROLES = [];
+var ICONES = { chef: '👑', admin: '🛠', visiteur: '👁', joueur: '🎮' };
+function date(d) { if (!d) return '—'; var x = new Date(d); return x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+function selectRole(valeur, quand) {
+  var s = h('select', { onchange: function () { quand(s.value); } });
+  ROLES.forEach(function (r) { s.appendChild(h('option', { value: r, texte: ICONES[r] + ' ' + NOMS[r] })); });
+  s.value = valeur; return s;
+}
+function poser(d, ok) {
+  return S.api('/api/acces/compte', d).then(function (r) { S.toast(ok || 'Enregistré.'); charger(); return r; }).catch(function (e) { S.toast(e.message, true); charger(); });
+}
+function charger() {
+  S.api('/api/acces/comptes').then(function (c) {
+    NOMS = c.nomsRoles; ROLES = c.roles;
+    var nr = $('nRole'); if (!nr.options.length) { ROLES.forEach(function (r) { nr.appendChild(h('option', { value: r, texte: ICONES[r] + ' ' + NOMS[r] })); }); nr.value = 'admin'; }
+    var tb = S.vider($('comptes'));
+    if (!c.comptes.length) tb.appendChild(h('tr', null, h('td', { colspan: 4, classe: 'discret', texte: 'Aucun compte : personne d\'autre que ce PC ne peut entrer.' })));
+    c.comptes.forEach(function (x) {
+      tb.appendChild(h('tr', { classe: x.actif ? '' : 'ferme' },
+        h('td', null, h('b', { texte: x.nom })),
+        h('td', null, selectRole(x.role, function (v) { poser({ nom: x.nom, role: v }, x.nom + ' : ' + NOMS[v]); })),
+        h('td', { classe: 'petit discret', texte: date(x.derniere) }),
+        h('td', null, h('div', { classe: 'rangee' },
+          h('button', { texte: '🔑 Mot de passe', onclick: function () {
+            var m = prompt('Nouveau mot de passe pour ' + x.nom + ' (8 caractères au moins). Ses connexions en cours seront fermées.');
+            if (m) poser({ nom: x.nom, mdp: m }, 'Mot de passe changé.');
+          } }),
+          h('button', { texte: x.actif ? '⏸ Fermer' : '▶ Rouvrir', title: x.actif ? 'Il ne peut plus entrer (le compte reste, on peut le rouvrir)' : '', onclick: function () { poser({ nom: x.nom, actif: !x.actif }, x.actif ? x.nom + ' ne peut plus entrer.' : x.nom + ' peut de nouveau entrer.'); } })))));
+    });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnCreer').onclick = function () {
+  var nom = $('nNom').value.trim();
+  poser({ nom: nom, role: $('nRole').value, mdp: $('nMdp').value }, 'Compte « ' + nom + ' » créé.').then(function (r) { if (r) { $('nNom').value = ''; $('nMdp').value = ''; } });
+};
+function partage(action) {
+  var div = $('partage'); div.textContent = action ? 'Tailscale répond… (quelques secondes)' : '…';
+  (action ? S.api('/api/acces/partage/' + action, {}) : S.api('/api/acces/partage')).then(function (p) {
+    S.vider(div);
+    if (!p.installe) {
+      div.appendChild(h('p', { html: 'Tailscale n\'est pas installé sur ce PC. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Le télécharger</a>, puis reviens ici.' }));
+      return;
+    }
+    if (p.ouvert) {
+      div.appendChild(h('p', { html: '<span class="pastille ok">Ouvert</span> Le Studio est joignable sur internet, à cette adresse :' }));
+      div.appendChild(h('div', { classe: 'adresse', texte: p.adresse || '(adresse non lue : voir ci-dessous)' }));
+      div.appendChild(h('div', { classe: 'rangee', style: 'margin-top:8px' },
+        p.adresse ? h('button', { texte: '📋 Copier l\'adresse', onclick: function () { navigator.clipboard.writeText(p.adresse).then(function () { S.toast('Copiée.'); }); } }) : null,
+        h('button', { texte: '■ Fermer le partage', onclick: function () { partage('fermer'); } })));
+    } else {
+      div.appendChild(h('p', { html: '<span class="pastille">Fermé</span> Seul ce PC peut ouvrir le Studio.' }));
+      div.appendChild(h('button', { classe: 'principal', texte: '🌐 Ouvrir le partage', onclick: function () { partage('ouvrir'); } }));
+    }
+    if (p.texte) div.appendChild(h('details', { style: 'margin-top:8px' }, h('summary', { texte: 'Ce que dit Tailscale' }), h('div', { classe: 'console', texte: p.texte })));
+  }).catch(function (e) { div.textContent = ''; div.appendChild(h('div', { classe: 'console', texte: e.message })); div.appendChild(h('button', { texte: 'Revoir l\'état', onclick: function () { partage(); } })); });
+}
+function connectes() {
+  S.api('/api/acces/connectes').then(function (r) {
+    var d = S.vider($('connectes'));
+    if (!r.connectes.length) d.appendChild(h('span', { classe: 'discret', texte: 'Personne.' }));
+    r.connectes.forEach(function (p) {
+      d.appendChild(h('div', { style: 'padding:3px 0' }, h('b', { texte: (ICONES[p.role] || '') + ' ' + p.nom }), ' ',
+        h('span', { classe: 'discret', texte: '— ' }), p.page ? h('a', { href: p.page, texte: p.titre || p.page }) : '—'));
+    });
+  }).catch(function () {});
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'comptes' }, 'Les comptes et le partage du Studio.'); };
+charger(); partage(); connectes(); setInterval(connectes, 15000);
+</script>
+</body>
+</html>

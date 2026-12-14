@@ -36,6 +36,7 @@ var PAGES = path.join(__dirname, 'pages');
 var SCENES = path.join(__dirname, 'scenes');
 var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Documents', 'RPG Maker', 'Sauvegardes du Studio');
 var panneau = require('./panneau.js');
+var acces = require('./acces.js');   // le portier : les comptes, les rôles, qui est connecté (2026-12-14)
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
 var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js'), boss: require('./boss.js'), dialogues: require('./dialogues.js'), magnetoscope: require('./magnetoscope.js') };
 
@@ -429,6 +430,8 @@ function envoyerJSON(res, code, objet) {
     res.end(corps);
 }
 var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur chaque page du Studio
+var BADGE = '<script src="/pages/acces.js"></script>';            // qui je suis, qui est connecté (le portier)
+var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1 };          // ces deux pages restent nues
 function servirFichier(res, base, relatif) {
     var f = path.resolve(base, '.' + path.sep + relatif);
     if (f.indexOf(base) !== 0) { res.writeHead(403); return res.end(); }
@@ -436,7 +439,10 @@ function servirFichier(res, base, relatif) {
         if (err || !st.isFile()) { res.writeHead(404); return res.end(); }
         if (base === PAGES && /\.html$/i.test(f)) {
             var html = fs.readFileSync(f, 'utf8');
-            if (html.indexOf('/pages/recherche.js') < 0) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, RECHERCHE + '\n</body>') : html + RECHERCHE;
+            if (!SANS_AJOUT[path.basename(f)]) {
+                var ajout = (html.indexOf('/pages/recherche.js') < 0 ? RECHERCHE : '') + (html.indexOf('/pages/acces.js') < 0 ? BADGE : '');
+                if (ajout) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, ajout + '\n</body>') : html + ajout;
+            }
             var b = Buffer.from(html, 'utf8');
             res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-store' });
             return res.end(b);
@@ -446,6 +452,7 @@ function servirFichier(res, base, relatif) {
     });
 }
 function lireCorps(req, rappel) {
+    rappel = acces.lier(rappel);   // la personne qui envoie suit jusqu'à l'écriture (l'historique dit qui)
     var morceaux = [];
     req.on('data', function (m) { morceaux.push(m); });
     req.on('end', function () {
@@ -509,10 +516,65 @@ function routeOutil(outil, req, res, sous, url) {
     try { outil.route(req, res, sous, url, A); } catch (e) { A.ko(e); }
 }
 
+// ── le portier (studio/acces.js) ────────────────────────────────────────────
+function refuser(req, res, chemin, url, refus) {
+    var accepte = String(req.headers.accept || '');
+    var page = req.method === 'GET' && accepte.indexOf('text/html') >= 0 && chemin.indexOf('/api/') !== 0;
+    if (page && refus.page === 'connexion') {
+        res.writeHead(302, { Location: '/connexion?retour=' + encodeURIComponent(chemin + url.search), 'Cache-Control': 'no-store' });
+        return res.end();
+    }
+    if (page && refus.page === 'jouer') { res.writeHead(302, { Location: '/jouer', 'Cache-Control': 'no-store' }); return res.end(); }
+    if (page) {
+        var html = Buffer.from('<!doctype html><meta charset="utf-8"><title>Le Studio</title><link rel="stylesheet" href="/pages/studio.css">' +
+            '<main style="max-width:560px;margin:60px auto;padding:0 16px"><h1>🔒 Le Studio</h1><p>' + refus.message.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) +
+            '</p><p><a href="/">Revenir à l\'accueil</a> · <a href="/connexion">Se connecter avec un autre compte</a></p></main>', 'utf8');
+        res.writeHead(refus.code, { 'Content-Type': TYPES['.html'], 'Content-Length': html.length, 'Cache-Control': 'no-store' });
+        return res.end(html);
+    }
+    envoyerJSON(res, refus.code, { erreur: refus.message, acces: refus.page || 'refuse' });
+}
+function routeAcces(req, res, sous, q) {
+    function ko(e) { envoyerJSON(res, typeof e.code === 'number' ? e.code : 500, { erreur: e.message }); }
+    function corps(f) { lireCorps(req, function (err, d) { if (err) return envoyerJSON(res, 400, { erreur: 'Demande illisible.' }); try { f(d || {}); } catch (e) { ko(e); } }); }
+    function rappel(err, r) { if (err) return ko(err); envoyerJSON(res, 200, r); }
+    var port = panneau.C.port, post = req.method === 'POST';
+    if (!post && sous === '/moi') return envoyerJSON(res, 200, { connecte: !!q, nom: q ? q.nom : null, role: q ? q.role : null,
+        nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length });
+    if (post && sous === '/connexion') return corps(function (d) {
+        var r = acces.connexion(req, d);
+        var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role, nomRole: acces.NOMS_ROLES[r.role] }));
+        res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Content-Length': b.length, 'Cache-Control': 'no-store', 'Set-Cookie': acces.cookie(req, r.jeton, r.duree) });
+        res.end(b);
+    });
+    if (post && sous === '/deconnexion') {
+        var s = acces.sessionDe(req);
+        if (s) { delete acces._sessions()[s.cle]; delete acces._presences[s.cle]; }
+        res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Set-Cookie': acces.cookie(req, null), 'Cache-Control': 'no-store' });
+        return res.end('{"ok":true}');
+    }
+    if (post && sous === '/presence') return corps(function (d) { acces.presence(q, d); envoyerJSON(res, 200, { connectes: acces.connectes() }); });
+    if (!post && sous === '/connectes') return envoyerJSON(res, 200, { connectes: acces.connectes() });
+    // le chef seulement (le portier l'a déjà vérifié pour l'admin ; on le redit ici)
+    if (!q || q.role !== 'chef') return envoyerJSON(res, 403, { erreur: 'Réservé au chef.' });
+    if (!post && sous === '/comptes') return envoyerJSON(res, 200, { comptes: acces.listeComptes(), roles: acces.ROLES, nomsRoles: acces.NOMS_ROLES, cePC: q.local });
+    if (post && sous === '/compte') return corps(function (d) { envoyerJSON(res, 200, acces.poserCompte(d, q.nom)); });
+    if (!post && sous === '/partage') return acces.partageEtat(port, rappel);
+    if (post && sous === '/partage/ouvrir') return acces.partageOuvrir(port, rappel);
+    if (post && sous === '/partage/fermer') return acces.partageFermer(port, rappel);
+    res.writeHead(404); res.end();
+}
+
 var serveur = http.createServer(function (req, res) {
-    var url = new URL(req.url, 'http://localhost');
-    var chemin = decodeURIComponent(url.pathname);
+    var url = new URL(req.url, 'http://localhost'), chemin;
+    try { chemin = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
+    var q = acces.qui(req), refus = acces.autoriser(req, chemin, q);
+    if (refus) return refuser(req, res, chemin, url, refus);
+    acces.avec(q, function () { traiter(req, res, url, chemin, q); });
+});
+function traiter(req, res, url, chemin, q) {
     try {
+        if (chemin.indexOf('/api/acces/') === 0) return routeAcces(req, res, chemin.slice(10), q);
         if (chemin === '/') return servirFichier(res, PAGES, 'accueil.html');
         if (chemin === '/cinematiques') return servirFichier(res, PAGES, 'cinematiques.html');
         if (chemin === '/ressources') return servirFichier(res, PAGES, 'ressources.html');
@@ -594,7 +656,7 @@ var serveur = http.createServer(function (req, res) {
     } catch (e) {
         envoyerJSON(res, 500, { erreur: e.message });
     }
-});
+}
 
 if (require.main === module) {
 serveur.on('error', function (e) {
@@ -611,4 +673,4 @@ serveur.listen(PORT, '127.0.0.1', function () {
 });
 }
 
-module.exports = { serveur: serveur, panneau: panneau, enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };
+module.exports = { serveur: serveur, panneau: panneau, acces: acces, enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };

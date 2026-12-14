@@ -1071,7 +1071,7 @@ function dessinerHistorique() {
     if (!hs.lots.length) { zone.appendChild(h('div', { classe: 'vide', texte: 'Rien encore.' })); return; }
     hs.lots.slice().reverse().forEach(function (lot) {
       zone.appendChild(h('div', { classe: 'bloc' },
-        h('div', { classe: 'rangee' }, h('b', { texte: 'Lot ' + lot.id }), h('span', { classe: 'discret', texte: lot.date }), lot.motif ? h('span', { texte: '— ' + lot.motif }) : null,
+        h('div', { classe: 'rangee' }, h('b', { texte: 'Lot ' + lot.id }), h('span', { classe: 'discret', texte: lot.date }), lot.qui ? h('span', { classe: 'etiq', texte: '👤 ' + lot.qui }) : null, lot.motif ? h('span', { texte: '— ' + lot.motif }) : null,
           lot.annule ? h('span', { classe: 'etiq', texte: 'annulé par le lot ' + lot.annule }) : h('button', { texte: '↶ Annuler', style: 'margin-left:auto', disabled: editeurOuvert, title: editeurOuvert ? 'Ferme RPG Maker d\'abord' : '', onclick: function () {
             if (!window.confirm('Annuler le lot ' + lot.id + ' ?\n\n' + lot.changements.map(enClair).join('\n'))) return;
             api('/annuler', { lot: lot.id }).then(function (r) { toast('Annulé (nouveau lot ' + r.lot + ').'); DETAILS = {}; ENNEMIS = null; charger(); dessinerHistorique(); }).catch(function (e) { toast(e.message, true); });
