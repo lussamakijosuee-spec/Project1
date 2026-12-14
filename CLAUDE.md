@@ -1261,6 +1261,21 @@ le Fouet n'absorbe pas la Dette ; le Bouclier prend tout le coup. Pas mesuré au
 `vesper_et_ael` (l'inscription ne laisse au Pacte que le sang versé, l'absorption +65 % par-dessus, Rendre le Sang compte le Pacte une fois son prix payé), `un_coup_un_vol`
 (le Pacte brûlé se compte après le prix).
 
+**Les armes de sang du Flow** (`Vesper.js` v1.3, 2026-12-14 ; JOKO : *« Il y a un problème avec l'état de Flow je pense faire un rework ça lui permet de créer avec son don des armes de
+sang se qui lui permet de interchange les style et un rework des capacités beaucoup plus intéressantes »*, puis, sur la proposition : *« Oui, F1 et F2 »*, *« (b) La forme fixe le Style »*,
+*« Kit Lame d'abord »*). **Le problème** : l'état 87 scellait les types 1, 2 et 3 — dans le Flow, elle perdait l'Attaque (et ses « +2 coups », donc sans effet), la Garde, ses 56 capacités,
+ses 17 Spéciales et ses ultimes (Tranche-Néant compris) : il lui restait ses 3 Arts Sereins, les arts de l'arme tenue et les Combos ; et le Flow l'enfermait en Lame (`sansSortie`).
+**F1** : les trois sceaux (42/1, 42/2, 42/3) sont retirés de la fiche 87 (le reste — esquive +50 %, Arts Sereins, Attaque +2, une action de plus, sa note — ne change pas) ; l'Attaque
+frappe donc trois fois dans le Flow (pas mesuré au simulateur, qui ne joue pas l'état). **F2, « 🩸 Forger »** : dans le Flow, sous ses ordres juste avant la Garde (« ⚔ Changer d'arme »
+s'efface), une liste de formes de sang — **la forme fixe le Style** (b) : Épée, Dague, Hache, Lance, Arc, Poings de sang → la Lame (la Voie et les arts de la famille : la dague l'Éclair…),
+le Fouet de sang → le Sang, le Bouclier de sang → la Garde ; **sans perdre son tour, une fois par tour, avant sa 1re action** ; **5 % de ses PV max** (`coutForger` ; JOKO n'a pas dit de
+chiffre : elle est sous 20 % dans le Flow, 10 % la mettait à moitié ; jamais sous 1 PV, grisé sans assez), le sang versé entre au Pacte en Sang et en Garde ; « 🩸 Dague de sang · Lame →
+Éclair » flotte, Absorb1 (`sonForger`), l'ordre devient « 🩸 Forgée », grisé. **Aucune fiche d'arme** : l'arme tenue ne bouge pas (ni ses statistiques) ; la forme est ce que voit
+`Game_Actor.weapons()` — sa famille et son nom (les arts, les Voies, l'image d'arme) ; elle se défait quand le Flow finit (la fin de ses tours, tombée, la fin du combat). Réglages
+`forger`, `nomForger`, `nomForgee`, `coutForger`, `sonForger`, `armesDeSang` (« clé: Style, type d'arme, nom | … » ; type 0 : celui de l'arme tenue). `StylesVesper.formesDeSang / forgee /
+peutForger / montrerForger / forger / coutForger`. **F4, ses capacités** : à mesurer d'abord, le kit Lame en premier, puis la liste à JOKO (pas encore fait). Banc :
+`navigateur/les_armes_de_sang.js` (28 contrôles).
+
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang
 34 %, Garde 21 % ; en Sang, Sang Perçant faisait 74 % de ses dégâts et 25 de ses techniques sont dans la Voie du Sang (le flux ne montait
