@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier d'images — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .onglets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+  .onglets button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .deux { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .liste { max-height: 72vh; overflow: auto; border: 1px solid var(--bord); border-radius: 8px; background: var(--panneau); }
+  .el { padding: 5px 9px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
+  .el:hover, .el.ici { background: var(--accent-doux); } .el .dim { margin-left: auto; font-size: 11px; color: var(--discret); white-space: nowrap; }
+  .el .al { color: var(--alerte); }
+  .scene { background: repeating-conic-gradient(#3a3740 0% 25%, #2c2a33 0% 50%) 50% / 24px 24px; border-radius: 10px; padding: 10px; display: flex; justify-content: center; overflow: auto; }
+  canvas { image-rendering: pixelated; }
+  .reglages { display: grid; grid-template-columns: 110px 1fr 54px; gap: 6px 10px; align-items: center; font-size: 13px; max-width: 560px; }
+  .reglages input[type=range] { width: 100%; }
+  .motions { display: flex; flex-wrap: wrap; gap: 3px; } .motions button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .alerte { color: var(--alerte); font-size: 13px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🎨 L'atelier d'images</h1>
+  <span class="discret petit" id="resume"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <div class="onglets" id="onglets"></div>
+  <div class="deux">
+    <div>
+      <input id="filtre" placeholder="Chercher…" style="margin-bottom:6px">
+      <label class="petit"><input type="checkbox" id="seulAlertes"> seulement les ⚠ (taille inattendue)</label>
+      <div class="liste" id="liste" style="margin-top:6px"></div>
+    </div>
+    <div id="vue"><p class="discret">Choisis une image.</p></div>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, DOSSIER = 'characters', LISTE = null, ANIMS = null, CHOIX = null, boucle = null;
+var MOTIONS = ['marche', 'attente', 'incantation', 'garde', 'blessé', 'esquive', 'estoc', 'taille', 'tir', 'technique', 'magie', 'objet', 'fuite', 'victoire', 'agonie', 'état', 'sommeil', 'mort'];
+var DIRS = [['↓', 0], ['←', 1], ['→', 2], ['↑', 3]];
+function arreter() { cancelAnimationFrame(boucle); boucle = null; }
+function img(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+function src(dossier, nom) { return '/jeu/img/' + dossier + '/' + encodeURIComponent(nom) + '.png'; }
+
+S.api('/api/images').then(function (r) {
+  var o = $('onglets');
+  r.concat([]).forEach(function (d) {
+    o.appendChild(h('button', { 'data-d': d.dossier, texte: d.nom + ' (' + d.n + ')' + (d.alertes ? ' ⚠' + d.alertes : ''), onclick: function () { choisirDossier(d.dossier); } }));
+  });
+  $('resume').textContent = r.reduce(function (s, d) { return s + d.n; }, 0) + ' images · ' + r.reduce(function (s, d) { return s + d.alertes; }, 0) + ' à la taille inattendue';
+  var q = new URLSearchParams(location.search);
+  choisirDossier(q.get('dossier') || 'characters', q.get('nom'));
+});
+function choisirDossier(d, nom) {
+  DOSSIER = d; arreter();
+  Array.prototype.forEach.call(document.querySelectorAll('#onglets button'), function (b) { b.classList.toggle('on', b.getAttribute('data-d') === d); });
+  if (d === 'animations') {
+    (ANIMS ? Promise.resolve(ANIMS) : S.api('/api/images/animations').then(function (r) { ANIMS = r.animations; return ANIMS; })).then(function () { dessinerListe(); if (nom) ouvrirAnimation(ANIMS.filter(function (a) { return String(a.id) === nom; })[0] || ANIMS[0]); });
+    LISTE = null; return;
+  }
+  S.api('/api/images/liste?dossier=' + d).then(function (l) { LISTE = l; dessinerListe(); if (nom) ouvrir(l.images.filter(function (i) { return i.nom === nom; })[0]); });
+}
+function dessinerListe() {
+  var f = $('filtre').value.trim().toLowerCase(), seul = $('seulAlertes').checked, d = S.vider($('liste')), n = 0;
+  if (DOSSIER === 'animations') {
+    (ANIMS || []).forEach(function (a) {
+      if (f && (a.id + ' ' + a.nom).toLowerCase().indexOf(f) < 0) return;
+      if (n++ > 600) return;
+      d.appendChild(h('div', { classe: 'el' + (CHOIX === a ? ' ici' : ''), onclick: function () { ouvrirAnimation(a); } }, h('b', { texte: a.id }), a.nom, h('span', { classe: 'dim', texte: a.images + ' im.' })));
+    });
+    return;
+  }
+  (LISTE ? LISTE.images : []).forEach(function (i) {
+    if (seul && !i.alerte) return;
+    if (f && i.nom.toLowerCase().indexOf(f) < 0) return;
+    if (n++ > 800) return;
+    d.appendChild(h('div', { classe: 'el' + (CHOIX === i ? ' ici' : ''), title: i.alerte || '', onclick: function () { ouvrir(i); } }, i.alerte ? h('span', { classe: 'al', texte: '⚠' }) : null, i.nom, h('span', { classe: 'dim', texte: i.w + ' × ' + i.h })));
+  });
+  if (!d.firstChild) d.appendChild(h('div', { classe: 'el discret', texte: 'Rien.' }));
+}
+$('filtre').oninput = dessinerListe; $('seulAlertes').onchange = dessinerListe;
+
+// ── une image : l'aperçu, et la recoloration ────────────────────────────────
+var R = { teinte: 0, sat: 100, lum: 100 };
+function filtreCSS() { return 'hue-rotate(' + R.teinte + 'deg) saturate(' + R.sat + '%) brightness(' + R.lum + '%)'; }
+function ouvrir(i) {
+  if (!i) return;
+  CHOIX = i; arreter(); dessinerListe();
+  R = { teinte: 0, sat: 100, lum: 100 };
+  history.replaceState(null, '', '/images?dossier=' + DOSSIER + '&nom=' + encodeURIComponent(i.nom));
+  img(src(DOSSIER, i.nom)).then(function (im) {
+    var v = S.vider($('vue'));
+    v.appendChild(h('h2', { style: 'margin:0', texte: i.nom }));
+    v.appendChild(h('div', { classe: 'petit discret', texte: 'img/' + DOSSIER + '/' + i.nom + '.png · ' + i.w + ' × ' + i.h }));
+    if (i.alerte) v.appendChild(h('div', { classe: 'alerte', texte: '⚠ ' + i.alerte + '. MV découpera mal cette image.' }));
+    if (!im) { v.appendChild(h('div', { classe: 'alerte', texte: 'L\'image ne se charge pas.' })); return; }
+    var cv = h('canvas'), scene = h('div', { classe: 'scene' }, cv), commandes = h('div', { classe: 'rangee', style: 'margin:8px 0' });
+    v.appendChild(commandes); v.appendChild(scene);
+    if (DOSSIER === 'characters') apercuPersonnages(im, i, cv, commandes);
+    else if (DOSSIER === 'sv_actors') apercuCombattant(im, cv, commandes);
+    else if (DOSSIER === 'faces') apercuVisages(im, cv);
+    else apercuSimple(im, cv);
+    v.appendChild(reglagesCouleur(im, i));
+  });
+}
+function apercuPersonnages(im, i, cv, commandes) {
+  var seul = /^[!]?\$/.test(i.nom), pw = seul ? im.width / 3 : im.width / 12, ph = seul ? im.height / 4 : im.height / 8, n = seul ? 1 : 8, zoom = 2, dir = 0, vitesse = 1, t0 = performance.now();
+  cv.width = (seul ? 1 : 4) * (pw * zoom + 16); cv.height = (seul ? 1 : 2) * (ph * zoom + 24);
+  DIRS.forEach(function (d) { commandes.appendChild(h('button', { texte: d[0], onclick: function () { dir = d[1]; } })); });
+  commandes.appendChild(h('button', { texte: '🐢 / 🐇', title: 'Plus lent / plus vite', onclick: function () { vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 0.5 : 1; } }));
+  var ctx = cv.getContext('2d');
+  (function frame() {
+    var k = Math.floor((performance.now() - t0) / (180 / vitesse)) % 4, p = [0, 1, 2, 1][k];
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false; ctx.filter = filtreCSS();
+    for (var c = 0; c < n; c++) {
+      var bx = seul ? 0 : (c % 4) * 3 * pw, by = seul ? 0 : Math.floor(c / 4) * 4 * ph;
+      var x = (seul ? 0 : c % 4) * (pw * zoom + 16) + 8, y = (seul ? 0 : Math.floor(c / 4)) * (ph * zoom + 24) + 6;
+      ctx.drawImage(im, bx + p * pw, by + dir * ph, pw, ph, x, y, pw * zoom, ph * zoom);
+      ctx.filter = 'none'; ctx.fillStyle = '#ccc'; ctx.font = '11px sans-serif'; ctx.fillText(seul ? 'seul ($)' : 'n° ' + c, x, y + ph * zoom + 14); ctx.filter = filtreCSS();
+    }
+    ctx.filter = 'none';
+    boucle = requestAnimationFrame(frame);
+  })();
+}
+function apercuCombattant(im, cv, commandes) {
+  var cw = im.width / 9, ch = im.height / 6, m = 1, zoom = 2, t0 = performance.now();
+  cv.width = cw * zoom + 20; cv.height = ch * zoom + 20;
+  var mo = h('div', { classe: 'motions' });
+  MOTIONS.forEach(function (nom, k) { mo.appendChild(h('button', { texte: nom, classe: k === m ? 'on' : '', onclick: function (e) { m = k; Array.prototype.forEach.call(mo.children, function (b, j) { b.classList.toggle('on', j === k); }); } })); });
+  commandes.appendChild(mo);
+  var ctx = cv.getContext('2d');
+  (function frame() {
+    var p = [0, 1, 2, 1][Math.floor((performance.now() - t0) / 200) % 4], bx = Math.floor(m / 6) * 3 * cw, by = (m % 6) * ch;
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false; ctx.filter = filtreCSS();
+    ctx.drawImage(im, bx + p * cw, by, cw, ch, 10, 10, cw * zoom, ch * zoom); ctx.filter = 'none';
+    boucle = requestAnimationFrame(frame);
+  })();
+}
+function apercuVisages(im, cv) {
+  var cw = 144, ch = 144; cv.width = im.width + 8; cv.height = im.height + 8;
+  var ctx = cv.getContext('2d');
+  (function frame() {
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.filter = filtreCSS(); ctx.drawImage(im, 4, 4); ctx.filter = 'none';
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.font = 'bold 13px sans-serif';
+    for (var k = 0; k < (im.width / cw) * (im.height / ch); k++) { var x = (k % (im.width / cw)) * cw + 8, y = Math.floor(k / (im.width / cw)) * ch + 8; ctx.fillRect(x, y, 22, 18); ctx.fillStyle = '#fff'; ctx.fillText(String(k), x + 6, y + 13); ctx.fillStyle = 'rgba(0,0,0,.55)'; }
+    boucle = requestAnimationFrame(frame);
+  })();
+}
+function apercuSimple(im, cv) {
+  var zoom = im.width > 500 ? 1 : 2; cv.width = im.width * zoom; cv.height = im.height * zoom;
+  var ctx = cv.getContext('2d');
+  (function frame() { ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false; ctx.filter = filtreCSS(); ctx.drawImage(im, 0, 0, cv.width, cv.height); ctx.filter = 'none'; boucle = requestAnimationFrame(frame); })();
+}
+function reglagesCouleur(im, i) {
+  var b = h('div', { classe: 'bloc', style: 'margin-top:12px' }, h('h2', { texte: '🎨 Recolorer (dans une image neuve)' }));
+  var g = h('div', { classe: 'reglages' });
+  [['teinte', 'Teinte', -180, 180, '°'], ['sat', 'Saturation', 0, 200, '%'], ['lum', 'Luminosité', 30, 170, '%']].forEach(function (r) {
+    var val = h('span', { texte: R[r[0]] + r[4] });
+    var e = h('input', { type: 'range', min: r[2], max: r[3], value: R[r[0]], oninput: function () { R[r[0]] = Number(e.value); val.textContent = e.value + r[4]; } });
+    g.appendChild(h('span', { texte: r[1] })); g.appendChild(e); g.appendChild(val);
+  });
+  b.appendChild(g);
+  var nom = h('input', { placeholder: 'Nom de la nouvelle image', valeur: i.nom + '_recolore', style: 'max-width:340px' });
+  var res = h('div', { classe: 'petit', style: 'margin-top:6px' });
+  b.appendChild(h('div', { classe: 'rangee', style: 'margin-top:10px' }, nom, h('button', { classe: 'principal', texte: '💾 Enregistrer comme nouvelle image', onclick: function () {
+    var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    var x = c.getContext('2d'); x.filter = filtreCSS(); x.drawImage(im, 0, 0);
+    S.api('/api/images/enregistrer', { dossier: DOSSIER, nom: nom.value, source: i.nom, png: c.toDataURL('image/png') }).then(function (r) {
+      res.textContent = '✓ ' + r.fichier + ' (' + Math.round(r.octets / 1024) + ' Ko). Elle est dans RPG Maker au prochain choix d\'image.';
+      S.toast('Enregistrée : ' + r.fichier);
+    }).catch(function (e) { res.textContent = '✗ ' + e.message; S.toast(e.message, true); });
+  } })));
+  b.appendChild(res);
+  b.appendChild(h('p', { classe: 'petit discret', texte: 'L\'image d\'origine n\'est jamais touchée : la nouvelle a un autre nom (refusé s\'il existe déjà), la même taille. Le « $ » ou le « ! » au début du nom gardent leur sens pour MV.' }));
+  return b;
+}
+
+// ── une animation de combat : jouée comme le moteur (4 images de jeu par image d'animation, 15 / s) ──
+var CIBLE = null;
+function ouvrirAnimation(a) {
+  if (!a) return;
+  CHOIX = a; arreter(); dessinerListe();
+  history.replaceState(null, '', '/images?dossier=animations&nom=' + a.id);
+  function teinte(im, hue) {
+    if (!im || !hue) return im;
+    var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    var x = c.getContext('2d'); x.filter = 'hue-rotate(' + hue + 'deg)'; x.drawImage(im, 0, 0); return c;
+  }
+  Promise.all([a.image1 ? img(src('animations', a.image1)) : null, a.image2 ? img(src('animations', a.image2)) : null, CIBLE ? img(src('sv_enemies', CIBLE)) : null]).then(function (r) {
+    var b1 = teinte(r[0], a.teinte1), b2 = teinte(r[1], a.teinte2), cible = r[2];
+    var v = S.vider($('vue'));
+    v.appendChild(h('h2', { style: 'margin:0', texte: a.id + ' · ' + a.nom }));
+    v.appendChild(h('div', { classe: 'petit discret', texte: [a.image1, a.image2].filter(Boolean).join(' + ') + ' · ' + a.images + ' images · ' + (a.timings.length ? a.timings.length + ' moment(s) : ' + a.timings.filter(function (t) { return t.se && t.se.name; }).map(function (t) { return t.se.name; }).join(', ') : 'aucun son') + ' · position : ' + ['tête', 'centre', 'pieds', 'écran'][a.position] }));
+    var son = h('input', { type: 'checkbox', coche: true }), boucler = h('input', { type: 'checkbox' });
+    var choixCible = h('input', { placeholder: 'une image d\'ennemi (sv_enemies), ex. Slime', valeur: CIBLE || '', style: 'max-width:260px', onchange: function () { CIBLE = choixCible.value.trim() || null; ouvrirAnimation(a); } });
+    var cv = h('canvas', { width: 576, height: 384 });
+    v.appendChild(h('div', { classe: 'rangee', style: 'margin:8px 0' }, h('button', { classe: 'principal', texte: '▶ Jouer', onclick: jouer }), h('label', { classe: 'petit' }, son, ' le son'), h('label', { classe: 'petit' }, boucler, ' en boucle'), choixCible));
+    v.appendChild(h('div', { classe: 'scene' }, cv));
+    var manque = [[a.image1, r[0]], [a.image2, r[1]]].filter(function (x) { return x[0] && !x[1]; }).map(function (x) { return x[0]; });
+    if (manque.length) v.appendChild(h('div', { classe: 'alerte', texte: '⚠ Image introuvable : ' + manque.join(', ') + ' (le jeu planterait en la jouant).' }));
+    var ctx = cv.getContext('2d'), cx = 288, cy = 230, flash = null;
+    function fond(k) {
+      ctx.clearRect(0, 0, 576, 384);
+      var hc = 120;
+      if (cible) { hc = cible.height; ctx.drawImage(cible, cx - cible.width / 2, cy + 60 - cible.height); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(cx, cy, 40, 60, 0, 0, Math.PI * 2); ctx.fill(); }
+      return hc;
+    }
+    function dessinerImage(k) {
+      var hc = fond(k), oy = a.position === 0 ? -hc + 60 : a.position === 2 ? 60 : a.position === 3 ? 0 : -hc / 2 + 60;
+      var bx = a.position === 3 ? 288 : cx, by = a.position === 3 ? 192 : cy + oy;
+      (a.frames[k] || []).forEach(function (c) {
+        var p = c[0]; if (p < 0) return;
+        var src = p < 100 ? b1 : b2; if (!src) return;
+        ctx.save();
+        ctx.translate(bx + c[1], by + c[2]); ctx.rotate(c[4] * Math.PI / 180);
+        var s = c[3] / 100; ctx.scale(c[5] ? -s : s, s);
+        ctx.globalAlpha = c[6] / 255; ctx.globalCompositeOperation = ['source-over', 'lighter', 'multiply', 'screen'][c[7]] || 'source-over';
+        ctx.drawImage(src, p % 5 * 192, Math.floor(p % 100 / 5) * 192, 192, 192, -96, -96, 192, 192);
+        ctx.restore();
+      });
+      if (flash && flash.reste > 0) { ctx.fillStyle = 'rgba(' + flash.c[0] + ',' + flash.c[1] + ',' + flash.c[2] + ',' + (flash.c[3] / 255 * flash.reste / flash.duree) + ')'; ctx.fillRect(0, 0, 576, 384); flash.reste--; }
+    }
+    function jouer() {
+      arreter();
+      var k = 0, t = 0;
+      (function etape() {
+        if (t % 4 === 0) {
+          if (k >= a.frames.length) { if (boucler.checked) { k = 0; } else { fond(); boucle = null; return; } }
+          a.timings.filter(function (x) { return x.frame === k; }).forEach(function (x) {
+            if (son.checked && x.se && x.se.name) { var au = new Audio('/jeu/audio/se/' + encodeURIComponent(x.se.name) + '.ogg'); au.volume = Math.min(1, (x.se.volume || 90) / 100); au.playbackRate = Math.max(0.5, Math.min(2, (x.se.pitch || 100) / 100)); au.play().catch(function () {}); }
+            if (x.flashScope && x.flashDuration) flash = { c: x.flashColor, duree: x.flashDuration * 4, reste: x.flashDuration * 4 };
+          });
+          dessinerImage(k); k++;
+        } else if (flash && flash.reste > 0) dessinerImage(k - 1);
+        t++;
+        boucle = requestAnimationFrame(etape);
+      })();
+    }
+    window.__animation = { jouer: jouer, image: dessinerImage, toile: cv };
+    dessinerImage(0);
+  });
+}
+$('btnDemander').onclick = function () { S.demander({ outil: 'images', details: CHOIX ? DOSSIER + ' : ' + (CHOIX.nom || '') : '' }, 'Une image, une animation.'); };
+</script>
+</body>
+</html>
