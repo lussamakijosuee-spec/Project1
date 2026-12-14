@@ -2,7 +2,7 @@
 // Vesper.js
 //=============================================================================
 /*:
- * @plugindesc v1.3 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang, le sang versé, la riposte qui inscrit, Manier le sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow et ses armes de sang, sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
+ * @plugindesc v1.4 ■ Vesper, tout au même endroit : le Pacte de Sang (la Dette, le Masque Rouge, Rendre le Sang, le sang versé, la riposte qui inscrit, Manier le sang), ses trois Styles et leurs kits (Lame, Sang, Garde), sa Colère, son État de Flow, ses armes de sang et le kit Lame (arts de sang, finition, enchaînements), sa ligne et sa liste. Réunit LePacteDeSang et LesStylesDeVesper (éteints, gardés).
  * @author pour JOKO
  *
  * @param ════ LePacteDeSang ════
@@ -320,6 +320,57 @@
  * @text Les formes de sang
  * @desc « clé: Style, type d'arme, nom | … » — Style : lame, sang ou garde ; type d'arme (Base de données → Types) : 0 = celui de l'arme tenue.
  * @default epee: lame, 2, Épée de sang | dague: lame, 1, Dague de sang | hache: lame, 4, Hache de sang | lance: lame, 12, Lance de sang | distance: lame, 7, Arc de sang | poings: lame, 11, Poings de sang | fouet: saignee, 5, Fouet de sang | bouclier: garde, 0, Bouclier de sang
+ *
+ * @param artsDeSang
+ * @text 🩸 R1 — Les arts de sang (v1.4)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc Dans le Flow, les arts de l'arme de sang forgée se paient en PV (le tiers de leurs PM, en % de ses PV max) et frappent plus fort.
+ * @default true
+ *
+ * @param artsDeSangForce
+ * @text Force des arts de sang (%)
+ * @type number
+ * @default 130
+ *
+ * @param artsDeSangMin
+ * @text Prix minimum d'un art de sang (% PV max)
+ * @type number
+ * @default 5
+ *
+ * @param finition
+ * @text ⚑ R2 — La finition (v1.4)
+ * @type boolean
+ * @on Oui
+ * @off Non
+ * @desc Le 3ᵉ art de chaque arme frappe plus fort quand son flux est assez haut.
+ * @default true
+ *
+ * @param finitions
+ * @text Les finitions (compétences)
+ * @desc Iaï, Sous la Garde, Couperet, Saut du Héron, Tir du Point Mort, Cent Poings.
+ * @default 1283, 1286, 1289, 1292, 1295, 1298
+ *
+ * @param finitionForce
+ * @text Force de la finition (%)
+ * @type number
+ * @default 150
+ *
+ * @param finitionFlux
+ * @text Flux qu'il faut
+ * @type number
+ * @default 2
+ *
+ * @param enchainements
+ * @text ⛓ R3 — Les enchaînements (v1.4)
+ * @desc « compétence: flux en plus | … » — Attaque Consécutive, Double, Triple Attaque.
+ * @default 3: 1 | 4: 1 | 5: 2
+ *
+ * @param enchainementMax
+ * @text Flux maximum par un enchaînement (sous le geste juste)
+ * @type number
+ * @default 2
  *
  * @param === SANG ===
  * @default
@@ -659,6 +710,15 @@
  *      versé entre au Pacte en Sang et en Garde), sans perdre son tour, une
  *      fois par tour, avant sa 1re action. Elle se défait à la fin du Flow.
  *      Dans le Flow, « Changer d'arme » s'efface. (forger, armesDeSang)
+ *
+ *  v1.4 (JOKO, le 2026-12-14, sur la mesure du kit Lame : « R1, R2, R3 ») :
+ *    🩸 LES ARTS DE SANG — dans le Flow, les arts de l'arme forgée se paient
+ *      en PV (le tiers de leurs PM en % de ses PV max, 5 % au moins) et
+ *      frappent ×1,3. (artsDeSang)
+ *    ⚑ LA FINITION — le 3ᵉ art de chaque arme frappe ×1,5 à 2 de flux ou
+ *      plus. (finition)
+ *    ⛓ LES ENCHAÎNEMENTS — Attaque Consécutive, Double, Triple Attaque :
+ *      +1, +1, +2 de flux, jamais jusqu'au geste juste. (enchainements)
  *
  *  💢 LA COLÈRE — une jauge de 0 à 100 (elle remplace la « maîtrise de soi »
  *  de l'ancienne santé mentale). +10 par coup reçu ; les interactions la
@@ -2304,7 +2364,7 @@
         var l1 = '🩸 ' + nomStyle(f.style) + (v ? ' · la Voie ' + nomVoie(v) : '') +
             (f.style === 'lame' ? (arts.length ? ' · Arts : ' + arts.join(', ') : ' · aucun art') : '') +
             (forgee(a) && forgee(a).cle === f.cle ? ' · ✓ elle la tient' : '');
-        h.setText(l1 + '\nForger coûte ' + coutForger(a) + ' PV, pas son tour — une fois par tour. Elle se défait à la fin du Flow.');
+        h.setText(l1 + '\nForger coûte ' + coutForger(a) + ' PV, pas son tour — une fois par tour.' + (f.style === 'lame' && ARTS_SANG ? ' Ses arts : en PV, ×' + chiffre(ARTS_SANG_MULT) + '.' : ' Elle se défait à la fin du Flow.'));
     };
     var _fenetresForger = Scene_Battle.prototype.createAllWindows;
     Scene_Battle.prototype.createAllWindows = function () {
@@ -2344,6 +2404,60 @@
         var a = vesper();
         if (a) { a._sangForge = false; }
         _saisieTourForge.apply(this, arguments);
+    };
+
+    // ── v1.4 : LE KIT LAME — R1 LES ARTS DE SANG, R2 LA FINITION, R3 LES ENCHAÎNEMENTS ──
+    // JOKO, le 2026-12-14, sur la mesure du kit Lame (ses 18 arts d'armes ≈ 11 % de ses dégâts) : « R1 Arts de
+    // sang, R2 La finition, R3 Les enchaînements ». La Bible : « le sang se paie en sang ».
+    var ARTS_SANG = oui('artsDeSang'), ARTS_SANG_MULT = num('artsDeSangForce', 130) / 100, ARTS_SANG_MIN = num('artsDeSangMin', 5);
+    var FINITION = oui('finition'), FINITION_MULT = num('finitionForce', 150) / 100, FINITION_FLUX = num('finitionFlux', 2);
+    var FINITIONS = String(P['finitions'] === undefined || P['finitions'] === '' ? '1283, 1286, 1289, 1292, 1295, 1298' : P['finitions'])
+        .split(/[,\s]+/).map(Number).filter(function (x) { return x > 0; });
+    var ENCHAINE = {};
+    String(P['enchainements'] === undefined ? '3: 1 | 4: 1 | 5: 2' : P['enchainements']).split('|').forEach(function (b) {
+        var m = b.split(':'); if (m.length === 2 && Number(m[0]) > 0) { ENCHAINE[Number(m[0])] = Number(m[1]) || 0; }
+    });
+    var ENCHAINE_MAX = num('enchainementMax', 2);
+    /** R1 : un art de l'arme de sang qu'elle a forgée (dans le Flow, une forme de la Lame). */
+    function artDeSang(a, it) {
+        if (!ARTS_SANG || !estVesper(a) || !it || !DataManager.isSkill(it) || !tag(it, 'ArtArme') || !(it.mpCost > 0)) { return false; }
+        var f = forgee(a);
+        return !!(f && f.style === 'lame' && tientArt(a, it));
+    }
+    /** Son prix en sang : le tiers de ses PM, en % de ses PV max (la règle de l'écrit), au moins artsDeSangMin %. */
+    function prixDeSang(a, it) { return Math.max(1, Math.floor(a.mhp * Math.max(ARTS_SANG_MIN, it.mpCost / 3) / 100)); }
+    var _coutPM = Game_BattlerBase.prototype.skillMpCost;
+    Game_BattlerBase.prototype.skillMpCost = function (skill) {
+        return artDeSang(this, skill) ? 0 : _coutPM.call(this, skill);
+    };
+    var _coutPV = Game_BattlerBase.prototype.skillHpCost;
+    Game_BattlerBase.prototype.skillHpCost = function (skill) {
+        var c = _coutPV ? _coutPV.call(this, skill) : 0;
+        return artDeSang(this, skill) ? c + prixDeSang(this, skill) : c;
+    };
+    function estFinition(it) { return FINITION && it && DataManager.isSkill(it) && FINITIONS.indexOf(it.id) >= 0; }
+    var _degatsKit = Game_Action.prototype.makeDamageValue;
+    Game_Action.prototype.makeDamageValue = function (target, critical) {
+        var v = _degatsKit.call(this, target, critical), u = this.subject(), it = this.item();
+        if (!estVesper(u) || !enCombat() || !it) { return v; }
+        var m = 1;
+        if (artDeSang(u, it)) { m *= ARTS_SANG_MULT; if (!this._sangDit) { this._sangDit = true; annonce(u, '🩸 Art de sang ×' + chiffre(ARTS_SANG_MULT), '#ff6070'); } }
+        if (estFinition(it) && (this._fluxAvant || 0) >= FINITION_FLUX) {
+            m *= FINITION_MULT;
+            if (!this._finitionDite) { this._finitionDite = true; annonce(u, '⚑ Finition ×' + chiffre(FINITION_MULT), '#ffd84a'); }
+        }
+        return m === 1 ? v : Math.round(v * m);
+    };
+    // R3 : les enchaînements préparent — +n de flux (jamais jusqu'au geste juste), une fois par action
+    var _appliqueEnchaine = Game_Action.prototype.apply;
+    Game_Action.prototype.apply = function (target) {
+        _appliqueEnchaine.call(this, target);
+        var u = this.subject(), it = this.item();
+        if (this._enchaineFait || !estVesper(u) || !enCombat() || !it || !DataManager.isSkill(it) || !ENCHAINE[it.id]) { return; }
+        this._enchaineFait = true;
+        if (!u._mvtVoie) { return; }                          // pas de posture : rien à préparer
+        var avant = u._mvtFlux || 0, apres = Math.max(avant, Math.min(ENCHAINE_MAX, avant + ENCHAINE[it.id]));
+        if (apres > avant) { u._mvtFlux = apres; annonce(u, '⛓ Enchaîne · flux ' + apres, '#ffd080'); }
     };
 
     // ── de quoi le mesurer sans deviner ─────────────────────────────────────
@@ -2391,6 +2505,11 @@
         peutForger: function () { var a = vesper(); return a ? peutForger(a) : false; },
         montrerForger: function () { var a = vesper(); return a ? montrerForger(a) : false; },
         forger: function (cle) { var a = vesper(); return a ? forger(a, cle) : false; },
-        coutForger: function () { var a = vesper(); return a ? coutForger(a) : 0; }
+        coutForger: function () { var a = vesper(); return a ? coutForger(a) : 0; },
+        /** v1.4 : le kit Lame. */
+        artDeSang: function (id) { var a = vesper(); return a ? artDeSang(a, $dataSkills[id]) : false; },
+        prixDeSang: function (id) { var a = vesper(); return a ? prixDeSang(a, $dataSkills[id]) : 0; },
+        finitions: FINITIONS.slice(), enchainements: JSON.parse(JSON.stringify(ENCHAINE)),
+        reglagesKit: { force: ARTS_SANG_MULT, min: ARTS_SANG_MIN, finition: FINITION_MULT, fluxFinition: FINITION_FLUX, enchaineMax: ENCHAINE_MAX }
     };
 })();

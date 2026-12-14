@@ -1274,7 +1274,16 @@ chiffre : elle est sous 20 % dans le Flow, 10 % la mettait à moitié ; jamais s
 `Game_Actor.weapons()` — sa famille et son nom (les arts, les Voies, l'image d'arme) ; elle se défait quand le Flow finit (la fin de ses tours, tombée, la fin du combat). Réglages
 `forger`, `nomForger`, `nomForgee`, `coutForger`, `sonForger`, `armesDeSang` (« clé: Style, type d'arme, nom | … » ; type 0 : celui de l'arme tenue). `StylesVesper.formesDeSang / forgee /
 peutForger / montrerForger / forger / coutForger`. **F4, ses capacités** : à mesurer d'abord, le kit Lame en premier, puis la liste à JOKO (pas encore fait). Banc :
-`navigateur/les_armes_de_sang.js` (28 contrôles). `un_menu_par_art` vérifie maintenant que ses Voies sont les mêmes dans le Flow (et, le sceau d'avant remis, qu'elles partent). Vu en le faisant, **à JOKO** : son commit « 5H » (2026-12-11) a rallumé `LePacteDeSang.js`, alors que `Vesper.js` le contient — le Pacte est chargé deux fois (ses accroches doublées, `window.PacteDeSang` remplacé par l'ancien : `le_pouvoir_de_vesper` plante sur `duDon`) ; pas éteint sans lui.
+`navigateur/les_armes_de_sang.js` (36 contrôles, avec le kit Lame). `un_menu_par_art` vérifie maintenant que ses Voies sont les mêmes dans le Flow (et, le sceau d'avant remis, qu'elles partent). Vu en le faisant, **à JOKO** : son commit « 5H » (2026-12-11) a rallumé `LePacteDeSang.js`, alors que `Vesper.js` le contient — le Pacte est chargé deux fois (ses accroches doublées, `window.PacteDeSang` remplacé par l'ancien : `le_pouvoir_de_vesper` plante sur `duDon`) ; éteint le même jour (JOKO : *« Le rééteindre »*).
+**Le kit Lame** (`Vesper.js` v1.4, 2026-12-14 ; mesuré d'abord — simulateur, Vesper en Lame, 216 combats, niveaux 1-99 : ses dégâts viennent à 49 % de Communion des Quatre
+(la rune d'escouade) et à 23 % de Souffle Draconique (15 % des PV de la cible), ses 18 arts d'armes ≈ 11 %, Tranche-Néant 9 %, ses enchaînements dorment, le Flow 13 fois ; puis
+JOKO, sur quatre pistes : *« R1 Arts de sang, R2 La finition, R3 Les enchaînements »* — pas pris : R4, remonter les arts faibles). **R1, les arts de sang** (la Bible : *« le sang se paie
+en sang »*) : dans le Flow, les arts de l'arme de sang qu'elle a forgée (une forme de la Lame) se paient en PV — le tiers de leurs PM en % de ses PV max, 5 % au moins (`artsDeSangMin`),
+la règle de l'écrit — et frappent ×1,3 (`artsDeSangForce`) ; « 🩸 Art de sang ×1,3 » ; l'aide de Forger le dit. **R2, la finition** : le 3ᵉ art de chaque arme (Iaï, Sous la Garde, Couperet,
+Saut du Héron, Tir du Point Mort, Cent Poings — `finitions`) frappe ×1,5 (`finitionForce`) quand son flux est à 2 ou plus avant le coup (`finitionFlux`) ; « ⚑ Finition ×1,5 ». **R3, les
+enchaînements** : Attaque Consécutive +1, Double Attaque +1, Triple Attaque +2 de flux (`enchainements`), en posture seulement, jamais jusqu'au geste juste (`enchainementMax` 2), une fois
+par action ; une ligne de plus à leur description (« ⛓ Enchaîne : … ») — leurs formules ne changent pas. Aucune formule ni aucun coût de fiche ne change : le prix en sang et les ×
+sont dans le plugin. `StylesVesper.artDeSang / prixDeSang / finitions / enchainements / reglagesKit`. Pas mesuré au simulateur (il ne joue ni le Flow forgé ni le flux).
 
 **Le Sang se manie, la riposte rend** (`LesStylesDeVesper.js` v1.3, 2026-12-04 ; JOKO, sur la mesure des trois Styles : *« Le sang se
 manie »* et *« La riposte rend »*). Mesuré avant (64 combats par Style, les troupes du jeu, niveaux 28-89) : part de Vesper Lame 39 %, Sang

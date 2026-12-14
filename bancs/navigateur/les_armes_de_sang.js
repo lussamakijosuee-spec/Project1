@@ -167,6 +167,48 @@ var serveur = http.createServer(function (req, res) {
         v('⑤ le Flow fini : la forme retombe, l\'épée revient, l\'Épuisement est posé', !r.fin.forgee && !r.fin.forme && r.fin.arme === prep.epee && !/sang/i.test(r.fin.nom) && r.fin.epuise, JSON.stringify(r.fin));
         v('⑤ hors du Flow, plus d\'ordre « Forger »', r.apresFin.indexOf('forgerVesper') < 0 && r.apresFin.indexOf('forgerVesper(gris)') < 0);
 
+        // ⑧ le kit Lame (v1.4) : R1 les arts de sang, R2 la finition, R3 les enchaînements
+        var kit = await page.evaluate(function () {
+            var ves = $gameActors.actor(1), SV = StylesVesper, e = $gameTroop.aliveMembers()[0], o = {};
+            var rnd = Math.random; Math.random = function () { return 0.5; };
+            function degats(id, fluxAvant) { var a = new Game_Action(ves); a.setSkill(id); a._fluxAvant = fluxAvant || 0; a._sangDit = a._finitionDite = true; return a.makeDamageValue(e, false); }
+            // R1 : forgée en dague (dans le Flow)
+            o.forgee = SV.forgee();
+            o.r1 = { art: SV.artDeSang(1285), pm: ves.skillMpCost($dataSkills[1285]), pv: ves.skillHpCost($dataSkills[1285]), prix: SV.prixDeSang(1285),
+                attendu: Math.floor(ves.mhp * Math.max(5, $dataSkills[1285].mpCost / 3) / 100), epee: SV.artDeSang(1281) };
+            var forge = degats(1285);
+            var garde = ves._armeDeSangForme; ves._armeDeSangForme = null;
+            o.r1.horsForge = { art: SV.artDeSang(1285), pm: ves.skillMpCost($dataSkills[1285]) };
+            var sans = degats(1285);
+            ves._armeDeSangForme = 'fouet'; o.r1.fouet = SV.artDeSang(1285);
+            ves._armeDeSangForme = garde;
+            o.r1.ratio = forge / sans;
+            // R2 : la finition (Sous la Garde, 3ᵉ art de la dague)
+            ves._armeDeSangForme = null;
+            o.r2 = { deux: degats(1286, 2) / degats(1286, 1), trois: degats(1286, 3) / degats(1286, 0), pasFinition: degats(1285, 2) / degats(1285, 0) };
+            ves._armeDeSangForme = garde;
+            // R3 : les enchaînements
+            function enchaine(id, voie, flux) {
+                ves._mvtVoie = voie; ves._mvtFlux = flux;
+                var a = new Game_Action(ves); a.setSkill(id); ves.clearResult(); a.apply(e); a.apply(e);   // deux coups : une seule fois
+                return ves._mvtFlux;
+            }
+            o.r3 = { triple: enchaine(5, 'miroir', 0), double: enchaine(4, 'miroir', 0), consecutive: enchaine(3, 'miroir', 1),
+                     plafond: enchaine(5, 'miroir', 2), sansPosture: enchaine(5, '', 0), autre: enchaine(1281, 'miroir', 0) };
+            ves._mvtVoie = ''; ves._mvtFlux = 0;
+            Math.random = rnd;
+            e.recoverAll();
+            return o;
+        });
+        v('⑧ R1 : forgée en dague, son art de la dague est un art de sang (pas celui de l\'épée)', kit.forgee === 'dague' && kit.r1.art && !kit.r1.epee);
+        v('⑧ R1 : il coûte 0 PM et le tiers de ses PM en % de ses PV (5 % au moins)', kit.r1.pm === 0 && kit.r1.prix === kit.r1.attendu && kit.r1.pv >= kit.r1.prix, JSON.stringify(kit.r1));
+        v('⑧ R1 : il frappe ×1,3', Math.abs(kit.r1.ratio - 1.3) < 0.01, kit.r1.ratio.toFixed(3));
+        v('⑧ R1 contre-épreuves : sans forme, ses PM d\'avant ; en fouet (le Sang), pas un art de sang', !kit.r1.horsForge.art && kit.r1.horsForge.pm > 0 && !kit.r1.fouet, JSON.stringify(kit.r1.horsForge));
+        v('⑧ R2 : la finition frappe ×1,5 à 2 de flux, pas à 1', Math.abs(kit.r2.deux - 1.5) < 0.01 && Math.abs(kit.r2.trois - 1.5) < 0.01, JSON.stringify(kit.r2));
+        v('⑧ R2 contre-épreuve : un art qui n\'est pas une finition, rien', Math.abs(kit.r2.pasFinition - 1) < 0.001);
+        v('⑧ R3 : Triple +2, Double +1, Consécutive +1 (une fois par action)', kit.r3.triple === 2 && kit.r3.double === 1 && kit.r3.consecutive === 2, JSON.stringify(kit.r3));
+        v('⑧ R3 contre-épreuves : jamais au-delà de 2 (le geste juste), rien sans posture, rien pour un autre art', kit.r3.plafond === 2 && kit.r3.sansPosture === 0 && kit.r3.autre === 0);
+
         // ⑥ un vrai tour : forgée en dague, l'art de la dague part, puis l'Attaque
         var art = await page.evaluate(function () {
             var sc = SceneManager._scene, ves = $gameActors.actor(1);
