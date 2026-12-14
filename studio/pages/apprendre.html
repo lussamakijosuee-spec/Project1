@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apprendre — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  .deux { display: grid; grid-template-columns: 290px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  .lecon { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 9px; margin-bottom: 6px; cursor: pointer; background: var(--panneau); }
+  .lecon:hover { border-color: var(--accent); } .lecon.ici { border-color: var(--accent); background: var(--accent-doux); }
+  .lecon .t { flex: 1; } .lecon .m { font-size: 11.5px; color: var(--discret); }
+  .rond { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bord); display: grid; place-items: center; font-size: 12px; flex: none; }
+  .rond.lu { border-color: var(--accent); } .rond.fini { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .barre-prog { height: 8px; border-radius: 4px; background: var(--fond); border: 1px solid var(--bord); overflow: hidden; margin: 6px 0 10px; }
+  .barre-prog div { height: 100%; background: var(--accent); }
+  article h1 { font-size: 22px; margin-bottom: 4px; } article h2 { font-size: 15px; margin: 22px 0 8px; color: var(--accent); }
+  article p { font-size: 15px; line-height: 1.6; margin: 8px 0; max-width: 760px; }
+  pre.code { background: #1b1a20; color: #e6e3ee; border-radius: 9px; padding: 10px 0; overflow: auto; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; margin: 6px 0 4px; }
+  pre.code .ln { display: inline-block; width: 52px; padding-right: 12px; text-align: right; color: #6f6a7c; user-select: none; }
+  pre.code .vise { background: #3a2f63; display: block; } pre.code span.lg { display: block; padding-right: 12px; }
+  .ext { margin-bottom: 14px; } .ext .f { font-size: 12px; color: var(--discret); font-family: Consolas, monospace; }
+  .ext .absent { color: var(--alerte); font-size: 13px; }
+  ul.retenir li { margin: 4px 0; font-size: 14.5px; }
+  .q { border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--panneau); }
+  .q .qq { font-weight: 600; font-size: 14.5px; } .q .r { display: none; margin-top: 8px; font-size: 14px; line-height: 1.55; border-left: 3px solid var(--accent); padding-left: 10px; }
+  .q.vue .r { display: block; } .q .etat { font-size: 12px; margin-left: 6px; }
+  .points div { font-size: 13.5px; padding: 2px 0; } .points .ok { color: var(--ok); } .points .ko { color: var(--alerte); }
+  .carte-rev { max-width: 720px; margin: 20px auto; border: 1px solid var(--bord); border-radius: 14px; padding: 22px; background: var(--panneau); }
+  .carte-rev .qq { font-size: 18px; font-weight: 600; margin: 8px 0 14px; } .carte-rev .r { display: none; font-size: 15px; line-height: 1.6; border-left: 3px solid var(--accent); padding-left: 12px; }
+  .carte-rev.vue .r { display: block; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>📘 Apprendre</h1>
+  <span class="discret petit" id="qui"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="page">
+  <div class="deux">
+    <aside>
+      <p class="petit discret" style="margin-top:0">Pour ton oral : comment marchent ton jeu et ton Studio, avec <b>ton vrai code</b> (les extraits sont lus dans tes fichiers, à jour), et les <b>questions qu'un jury peut poser</b>.</p>
+      <div class="petit" id="avancement"></div>
+      <div class="barre-prog"><div id="barreProg" style="width:0"></div></div>
+      <button class="principal" id="btnRevision" style="width:100%;margin-bottom:10px">🎓 Réviser les questions de jury</button>
+      <div id="liste"></div>
+    </aside>
+    <main id="contenu"><p class="discret">…</p></main>
+  </div>
+</div>
+<script src="/pages/commun.js"></script>
+<script>
+'use strict';
+var $ = S.$, h = S.h, ETAT = null, ICI = null;
+function charger(puis) {
+  return S.api('/api/apprendre').then(function (e) { ETAT = e; $('qui').textContent = 'la progression de ' + e.qui; liste(); if (puis) puis(); }).catch(function (e) { S.toast(e.message, true); });
+}
+function etatLecon(l) {
+  var p = ETAT.progression, lu = !!(p.lecons[l.id] && p.lecons[l.id].lu), su = 0;
+  for (var i = 0; i < l.questions; i++) { var q = p.questions[l.id + ':' + i]; if (q && q.etat === 'su') su++; }
+  return { lu: lu, su: su, fini: lu && su === l.questions && (!l.exercice || !!(p.lecons[l.id] && p.lecons[l.id].exercice)) };
+}
+function liste() {
+  var d = S.vider($('liste')), total = 0, faits = 0;
+  ETAT.lecons.forEach(function (l, i) {
+    var e = etatLecon(l); total += l.questions; faits += e.su;
+    d.appendChild(h('div', { classe: 'lecon' + (ICI === l.id ? ' ici' : ''), onclick: function () { ouvrir(l.id); } },
+      h('span', { classe: 'rond' + (e.fini ? ' fini' : e.lu ? ' lu' : ''), texte: e.fini ? '✓' : String(i + 1) }),
+      h('div', { classe: 't' }, h('div', { texte: l.titre }), h('div', { classe: 'm', texte: '★'.repeat(l.niveau) + ' · ' + l.duree + ' · ' + e.su + '/' + l.questions + ' questions' + (l.exercice ? ' · exercice' : '') }))));
+  });
+  $('avancement').textContent = faits + ' questions sues sur ' + total;
+  $('barreProg').style.width = (total ? Math.round(100 * faits / total) : 0) + '%';
+}
+function code(x) {
+  var pre = h('pre', { classe: 'code' });
+  x.lignes.forEach(function (l, i) {
+    var n = x.debut + i;
+    pre.appendChild(h('span', { classe: 'lg' + (i === 0 && x.lignes.length > 1 ? '' : '') }, h('span', { classe: 'ln', texte: String(n) }), l));
+  });
+  return pre;
+}
+function ouvrir(id) {
+  ICI = id; liste();
+  S.api('/api/apprendre/lecon?id=' + encodeURIComponent(id)).then(function (l) {
+    var a = h('article');
+    a.appendChild(h('h1', { texte: l.titre }));
+    a.appendChild(h('div', { classe: 'discret petit', texte: '★'.repeat(l.niveau) + ' · ' + l.duree }));
+    a.appendChild(h('h2', { texte: '💡 L\'idée' }));
+    l.idee.forEach(function (p) { a.appendChild(h('p', { html: S.md(p) })); });
+    a.appendChild(h('h2', { texte: '🔍 Dans ton projet' }));
+    l.extraits.forEach(function (x) {
+      var b = h('div', { classe: 'ext' }, h('b', { texte: x.titre }), ' ', h('span', { classe: 'f', texte: x.fichier + (x.debut ? ', ligne ' + x.debut : '') }));
+      if (x.absent) b.appendChild(h('div', { classe: 'absent', texte: '⚠ ' + x.absent }));
+      else b.appendChild(code(x));
+      if (x.note) b.appendChild(h('div', { classe: 'petit', html: S.md(x.note) }));
+      a.appendChild(b);
+    });
+    a.appendChild(h('h2', { texte: '📌 À retenir' }));
+    a.appendChild(h('ul', { classe: 'retenir' }, l.retenir.map(function (r) { return h('li', { html: S.md(r) }); })));
+    a.appendChild(h('h2', { texte: '🎤 Les questions du jury' }));
+    a.appendChild(h('p', { classe: 'petit discret', texte: 'Réponds d\'abord à voix haute, avec tes mots. Puis regarde la réponse, et dis honnêtement si tu savais.' }));
+    l.questions.forEach(function (q, i) { a.appendChild(question(l.id, i, q)); });
+    if (l.exercice) {
+      a.appendChild(h('h2', { texte: '🛠 À toi' }));
+      a.appendChild(h('p', { html: S.md(l.exercice.texte) }));
+      var res = h('div', { classe: 'points' });
+      if (l.exercice.verifier) a.appendChild(h('button', { classe: 'principal', texte: '✓ Vérifier', onclick: function () {
+        S.vider(res).appendChild(h('div', { texte: '…' }));
+        S.api('/api/apprendre/verifier', { nom: l.exercice.verifier, lecon: l.id }).then(function (r) {
+          S.vider(res);
+          r.points.forEach(function (p) { res.appendChild(h('div', { classe: p.ok ? 'ok' : 'ko', texte: (p.ok ? '✓ ' : '✗ ') + p.texte })); });
+          res.appendChild(h('div', { style: 'margin-top:6px;font-weight:600', texte: r.reussi ? '🎉 Réussi.' : 'Pas encore : regarde les ✗.' }));
+          charger();
+        }).catch(function (e) { S.vider(res).appendChild(h('div', { classe: 'ko', texte: e.message })); });
+      } }));
+      a.appendChild(res);
+    }
+    var c = S.vider($('contenu')); c.appendChild(a);
+    window.scrollTo(0, 0);
+    S.api('/api/apprendre/noter', { lecon: l.id, lu: true }).then(function (p) { ETAT.progression = p; liste(); }).catch(function () {});
+    history.replaceState(null, '', '/apprendre?lecon=' + l.id);
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function question(lecon, i, q) {
+  var p = ETAT.progression.questions[lecon + ':' + i], etat = h('span', { classe: 'etat', texte: p ? (p.etat === 'su' ? '✓ su' : '↺ à revoir') : '' });
+  var b = h('div', { classe: 'q' }, h('div', { classe: 'qq' }, q.q, etat), h('div', { classe: 'r', texte: q.r }));
+  var boutons = h('div', { classe: 'rangee', style: 'margin-top:8px' },
+    h('button', { texte: '👁 Voir la réponse', onclick: function () { b.classList.add('vue'); } }),
+    h('button', { texte: '✓ Je savais', onclick: function () { b.classList.add('vue'); marquer(lecon, i, 'su', etat); } }),
+    h('button', { texte: '↺ À revoir', onclick: function () { b.classList.add('vue'); marquer(lecon, i, 'revoir', etat); } }));
+  b.appendChild(boutons);
+  return b;
+}
+function marquer(lecon, i, e, el) {
+  S.api('/api/apprendre/noter', { lecon: lecon, question: i, etat: e }).then(function (p) { ETAT.progression = p; if (el) el.textContent = e === 'su' ? '✓ su' : '↺ à revoir'; liste(); }).catch(function (x) { S.toast(x.message, true); });
+}
+// ── la révision : une question à la fois, « à revoir » et jamais vues d'abord ──
+function revision() {
+  ICI = null; liste();
+  S.api('/api/apprendre/revision').then(function (r) {
+    var l = r.questions, k = 0, c = S.vider($('contenu'));
+    var carte = h('div', { classe: 'carte-rev' }); c.appendChild(h('h1', { texte: '🎓 Révision' })); c.appendChild(h('p', { classe: 'discret', texte: 'Comme à l\'oral : lis la question, réponds à voix haute, puis retourne la carte.' })); c.appendChild(carte);
+    function montrer() {
+      if (k >= l.length) { S.vider(carte).appendChild(h('div', { classe: 'qq', texte: '🎉 Fini : toutes les questions passées.' })); return; }
+      var q = l[k]; carte.className = 'carte-rev';
+      S.vider(carte);
+      carte.appendChild(h('div', { classe: 'petit discret', texte: (k + 1) + ' / ' + l.length + ' · ' + q.titre + (q.etat === 'revoir' ? ' · ↺ à revoir' : q.etat === 'su' ? ' · ✓ déjà su' : '') }));
+      carte.appendChild(h('div', { classe: 'qq', texte: q.q }));
+      carte.appendChild(h('div', { classe: 'r', texte: q.r }));
+      carte.appendChild(h('div', { classe: 'rangee', style: 'margin-top:14px' },
+        h('button', { classe: 'principal', texte: '👁 Retourner', onclick: function () { carte.classList.add('vue'); } }),
+        h('button', { texte: '✓ Je savais', onclick: function () { marquer(q.lecon, q.i, 'su'); k++; montrer(); } }),
+        h('button', { texte: '↺ À revoir', onclick: function () { marquer(q.lecon, q.i, 'revoir'); k++; montrer(); } })));
+    }
+    montrer();
+  });
+}
+$('btnRevision').onclick = revision;
+$('btnDemander').onclick = function () { S.demander({ outil: 'apprendre', details: ICI ? 'Leçon : ' + ICI : '' }, 'Une question sur une leçon, ou une leçon de plus.'); };
+charger(function () {
+  var id = new URLSearchParams(location.search).get('lecon');
+  ouvrir(id && ETAT.lecons.some(function (l) { return l.id === id; }) ? id : ETAT.lecons[0].id);
+});
+</script>
+</body>
+</html>
