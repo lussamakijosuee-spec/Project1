@@ -434,7 +434,7 @@ function envoyerJSON(res, code, objet) {
 }
 var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur chaque page du Studio
 var BADGE = '<script src="/pages/acces.js"></script>';            // qui je suis, qui est connecté (le portier)
-var DIRECT = '<script src="/pages/direct.js"></script>';          // le jeu ouvert par le Studio se relance en gardant la partie (2026-12-14)
+var DIRECT = '<script src="/pages/direct.js"></script><script src="/pages/debogueur.js"></script>';   // + 🐞 le débogueur en direct (F10)          // le jeu ouvert par le Studio se relance en gardant la partie (2026-12-14)
 var BARRE = '<script src="/pages/barre.js"></script>';            // ☰ la barre des outils et la personnalisation (2026-12-14)
 var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1 };          // ces deux pages restent nues
 function servirFichier(res, base, relatif) {

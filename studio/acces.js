@@ -291,6 +291,7 @@ function autoriser(req, chemin, q) {
     if (q.role === 'joueur') {
         if (chemin === '/jouer' || DOSSIERS_DU_JEU.test(chemin) || /^\/api\/acces\/(moi|deconnexion|presence)$/.test(chemin)) return null;
         if (/^\/api\/salon\//.test(chemin)) return null;   // le salon : le multijoueur du jeu (studio/salon.js)
+        if (/^\/pages\/(direct|debogueur)\.js$/.test(chemin)) return null;   // le jeu servi les demande ; pour un joueur, ils se taisent
         return { code: 403, message: 'Un compte joueur ouvre le jeu seulement.', page: 'jouer' };
     }
     if (/^\/api\/acces\/(connectes|presence|deconnexion|moi)$/.test(chemin)) return null;
