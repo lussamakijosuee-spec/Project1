@@ -191,7 +191,21 @@ var serveur = http.createServer(function (req, res) {
         var etat = await page.evaluate(function () { return { tour: $gameTroop.turnCount(), phase: BattleManager._phase, flow: $gameActors.actor(1).isStateAffected(87), forgee: StylesVesper.forgee(), actions: $gameActors.actor(1)._actions.map(function (a) { return a.item() ? a.item().id : 0; }), sujet: BattleManager._subject ? BattleManager._subject.name() : '', log: SceneManager._scene._logWindow.isBusy(), occ: SceneManager._scene._spriteset.isBusy(), anim: SceneManager._scene._spriteset.isAnimationPlaying(), ev: $gameTroop.isEventRunning(), msg: $gameMessage.isBusy(), seq: BattleManager._phase, ordre: (BattleManager._actionBattlers||[]).map(function(b){return b.name();}), err: SceneManager._scene._logWindow._waitMode }; });
         console.log('      (après le tour : ' + JSON.stringify(etat) + ')');
         v('⑥ un vrai tour forgée en dague : l\'art de la dague part (famille dague)', art.forgee === 'dague' && parti.indexOf(art.id + '/1') >= 0, 'art ' + art.id + ' · ' + parti.join(', '));
-        v('⑥ puis l\'Attaque, dans le Flow', parti.indexOf('1/1') >= 0, parti.join(', '));
+        // au tour suivant (ses actions refaites dans le Flow) : l'Attaque, toujours forgée en dague
+        try {
+            await page.waitForFunction(function () { var s = SceneManager._scene; return BattleManager._phase === 'input' && BattleManager.actor() === $gameActors.actor(1) && s._actorCommandWindow.active; }, null, { timeout: 240000 });
+            await page.evaluate(function () {
+                var sc = SceneManager._scene, ves = $gameActors.actor(1);
+                window.__tour2 = $gameTroop.turnCount();
+                BattleManager.inputtingAction().setAttack(); BattleManager.inputtingAction().setTarget(0);
+                sc._actorCommandWindow.deactivate(); sc.selectNextCommand();
+                var garde = 0;
+                while (BattleManager.actor() && garde++ < 10) { BattleManager.inputtingAction().setGuard(); sc._actorCommandWindow.deactivate(); sc.selectNextCommand(); }
+            });
+            await page.waitForFunction(function () { return (window.__parti || []).indexOf('1/1') >= 0 || $gameTroop.turnCount() > window.__tour2 + 1 || BattleManager._phase === 'battleEnd'; }, null, { timeout: 240000 });
+        } catch (e) { /* jugé ci-dessous */ }
+        parti = await page.evaluate(function () { return window.__parti || []; });
+        v('⑥ puis l\'Attaque, dans le Flow (forgée en dague)', parti.indexOf('1/1') >= 0, parti.join(', '));
         // la fin du combat
         var fin = await page.evaluate(function () {
             var ves = $gameActors.actor(1);
