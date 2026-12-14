@@ -37,7 +37,7 @@ var fs = require('fs'), path = require('path'), os = require('os'), http = requi
 var Copie = require('./_copie_du_projet.js');
 var T = Copie.compteur(), verifier = T.verifier, titre = T.titre;
 
-var copie = Copie({ nom: 'banc_a_plusieurs', ouvrir: ['js', 'studio'], copier: ['js/plugins.js'], sauf: ['studio/historique.json', 'studio/comptes.json', 'studio/sessions.json'] });
+var copie = Copie({ nom: 'banc_a_plusieurs', ouvrir: ['js', 'studio', 'docs'], copier: ['js/plugins.js', 'docs/DEMANDES.md'], sauf: ['studio/historique.json', 'studio/comptes.json', 'studio/sessions.json'] });
 var F = copie.F;
 var SECRETS = fs.mkdtempSync(path.join(os.tmpdir(), 'banc_comptes_'));
 process.env.STUDIO_COMPTES = path.join(SECRETS, 'comptes.json');
@@ -70,7 +70,7 @@ async function entrer(nom, mdp) { var r = await req('POST', '/api/acces/connexio
 
 (async function () {
     var srv = null, navigateur = null;
-    var vraiComptes = hache(copie.vrai('studio', 'comptes.json')), vraiPlugins = hache(copie.vrai('js', 'plugins.js'));
+    var vraiComptes = hache(copie.vrai('studio', 'comptes.json')), vraiPlugins = hache(copie.vrai('js', 'plugins.js')), vraiDemandes = hache(copie.vrai('docs', 'DEMANDES.md'));
     try {
         srv = await copie.serveur(); port = srv.port;
 
@@ -197,6 +197,89 @@ async function entrer(nom, mdp) { var r = await req('POST', '/api/acces/connexio
         verifier(pe.code === 200 && pe.json.installe === false && po.code === 409 && /pas installé/.test(po.json.erreur), 'Tailscale absent : l\'état le dit, « ouvrir » répond 409 sans planter');
         verifier((await req('GET', '/api/acces/partage', { cookie: (await entrer('JOKO', 'motdepasse-JOKO')).cookie })).code === 200, 'le chef le voit aussi par Funnel');
 
+        titre('⑬ les deux portes : la privée (Tailscale) et la publique (internet)');
+        await new Promise(function (ok) { srv.S.serveurPrive.listen(0, '127.0.0.1', ok); });
+        var portPrive = srv.S.serveurPrive.address().port;
+        function prive(methode, chemin, o) {
+            o = o || {};
+            var h = Object.assign({ Host: 'mon-pc.tail0.ts.net:8443', 'X-Forwarded-For': '100.64.0.5', 'X-Forwarded-Proto': 'https' }, o.entetes || {});
+            var sauve = port; port = portPrive;
+            var r = req(methode, chemin, { dehors: false, entetes: h, corps: o.corps, cookie: o.cookie, html: o.html });
+            port = sauve; return r;
+        }
+        var JOKO_TS = { 'Tailscale-User-Login': 'Joko@Gmail.com', 'Tailscale-User-Name': '=?utf-8?q?J=C3=B4ko?=' };
+        var i1 = await prive('GET', '/api/projet', { entetes: JOKO_TS }), m1 = (await prive('GET', '/api/acces/moi', { entetes: JOKO_TS })).json;
+        var vus = (await cePC('GET', '/api/acces/comptes')).json.inconnus;
+        verifier(i1.code === 401 && m1.tailscale === 'joko@gmail.com' && m1.porte === 'privee' && vus.some(function (u) { return u.login === 'joko@gmail.com' && u.nom === 'Jôko'; }),
+            'porte privée, un membre Tailscale pas encore relié : 401, la connexion le reconnaît, le chef le voit (« Jôko », le nom décodé)');
+        await cePC('POST', '/api/acces/compte', { nom: 'JOKO', tailscale: 'joko@gmail.com' });
+        var m2 = (await prive('GET', '/api/acces/moi', { entetes: JOKO_TS })).json, p2r = await prive('GET', '/api/projet', { entetes: JOKO_TS });
+        verifier(p2r.code === 200 && m2.nom === 'JOKO' && m2.role === 'chef' && m2.via === 'tailscale' && m2.porte === 'privee' && !(await cePC('GET', '/api/acces/comptes')).json.inconnus.length,
+            'relié : JOKO entre par la porte privée sans mot de passe ni cookie, en chef (via Tailscale) ; il n\'est plus « inconnu »');
+        var pub = await req('GET', '/api/projet', { entetes: JOKO_TS }), pubMoi = (await req('GET', '/api/acces/moi', { entetes: JOKO_TS })).json;
+        verifier(pub.code === 401 && !pubMoi.connecte && !pubMoi.tailscale, 'contre-épreuve : les MÊMES en-têtes par la porte publique → 401 (l\'identité Tailscale n\'y est jamais lue)');
+        await cePC('POST', '/api/acces/compte', { nom: 'Zoé', role: 'admin', tailscale: 'zoe@exemple.fr' });
+        var z1 = await entrer('Zoé', 'nimportequoi'), z2 = (await prive('GET', '/api/acces/moi', { entetes: { 'Tailscale-User-Login': 'zoe@exemple.fr' } })).json;
+        var z3 = await cePC('POST', '/api/acces/compte', { nom: 'Yann', role: 'admin', tailscale: 'zoe@exemple.fr' });
+        verifier(z1.r.code === 401 && z2.nom === 'Zoé' && z2.role === 'admin' && z3.code === 400 && /déjà relié/.test(z3.json.erreur),
+            'Zoé, un compte Tailscale sans mot de passe : la porte publique ne la laisse pas entrer, la privée oui ; un même Tailscale pour deux comptes : refusé');
+        await cePC('POST', '/api/acces/compte', { nom: 'Léa', role: 'admin' });
+        var Lp = (await prive('POST', '/api/acces/connexion', { corps: { nom: 'Léa', mdp: 'motdepasse-Léa' } }));
+        verifier(Lp.code === 200 && (await prive('GET', '/api/acces/moi', { cookie: jeton(Lp) })).json.nom === 'Léa', 'à la porte privée, un mot de passe marche aussi (Léa n\'est pas reliée)');
+
+        titre('⑭ la clé de Claude');
+        var k = (await cePC('POST', '/api/acces/cle', { nom: 'Claude' })).json;
+        var KC = { Authorization: 'Bearer ' + k.cle };
+        var km = (await req('GET', '/api/acces/moi', { entetes: KC })).json;
+        verifier(/^studio_[a-f0-9]{48}$/.test(k.cle) && km.nom === 'Claude' && km.role === 'assistant' && km.via === 'cle' && fs.readFileSync(process.env.STUDIO_COMPTES, 'utf8').indexOf(k.cle) < 0,
+            'une clé, montrée une fois (gardée en empreinte) : par la porte publique, « Claude, assistant »');
+        var kv = [await req('GET', '/api/projet', { entetes: KC }), await req('GET', '/api/panneau/demandes', { entetes: KC }), await req('GET', '/api/medecin?leger=1', { entetes: KC })];
+        verifier(kv[0].code === 200 && kv[1].code === 200, 'il lit : le projet, les demandes du groupe');
+        var kp = [await req('POST', '/api/panneau/verifier', { entetes: KC, corps: { banc: '../../etc/passwd' } }),
+                  await req('POST', '/api/panneau/enregistrer', { entetes: KC, corps: { changements: [] } }),
+                  await req('POST', '/api/medecin/voulu', { entetes: KC, corps: { id: 'x', voulu: true } }),
+                  await req('POST', '/api/acces/cle', { entetes: KC, corps: { nom: 'Claude' } })];
+        verifier(kp[0].code === 404 && kp.slice(1).every(function (r) { return r.code === 403; }),
+            'il lance une vérification (le portier le laisse passer : le banc demandé n\'existe pas → 404), mais enregistrer, « c\'est voulu », se faire une clé : 403');
+        var faux = await req('GET', '/api/projet', { entetes: { Authorization: 'Bearer studio_' + '0'.repeat(48) } });
+        await cePC('POST', '/api/acces/cle/retirer', { nom: 'Claude' });
+        verifier(faux.code === 401 && (await req('GET', '/api/projet', { entetes: KC })).code === 401, 'une fausse clé : 401 ; la clé retirée ne marche plus');
+        await req('POST', '/api/panneau/demander', { cookie: (await entrer('JOKO', 'motdepasse-JOKO')).cookie, corps: { texte: 'essai du banc, une demande' } });
+        var dm = fs.readFileSync(F('docs', 'DEMANDES.md'), 'utf8');
+        verifier(/\*\*Ce que JOKO veut\*\* : essai du banc, une demande/.test(dm), 'une demande dit qui l\'a faite (« Ce que JOKO veut »)');
+
+        titre('⑮ ouvrir les portes (un faux Tailscale, qui répond comme le vrai)');
+        var ETAT_TS = path.join(SECRETS, 'faux_tailscale.json'), FAUX = path.join(SECRETS, 'faux_tailscale.js');
+        fs.writeFileSync(ETAT_TS, JSON.stringify({ serve: false, funnel: false, web: {}, allow: {} }));
+        fs.writeFileSync(FAUX, [
+            "var fs = require('fs'), F = " + JSON.stringify(ETAT_TS) + ", e = JSON.parse(fs.readFileSync(F, 'utf8')), a = process.argv.slice(2), H = 'mon-pc.tail0.ts.net';",
+            "function ecrire() { fs.writeFileSync(F, JSON.stringify(e)); }",
+            "if (a[0] === 'status') { console.log(JSON.stringify({ BackendState: 'Running', Self: { DNSName: H + '.' }, CurrentTailnet: { Name: 'joko@gmail.com' } })); process.exit(0); }",
+            "if (a[0] === 'serve' && a[1] === 'status') { console.log(JSON.stringify(Object.keys(e.web).length ? { Web: e.web, AllowFunnel: e.allow } : {})); process.exit(0); }",
+            "var https = (a.filter(function (x) { return /^--https=/.test(x); })[0] || '--https=443').slice(8), cle = H + ':' + https;",
+            "if (a[a.length - 1] === 'off') { delete e.web[cle]; delete e.allow[cle]; ecrire(); process.exit(0); }",
+            "var quoi = a[0], cible = a[a.length - 1];",
+            "if (!e[quoi]) { console.log((quoi === 'serve' ? 'Serve' : 'Funnel') + ' is not enabled on your tailnet.\\nTo enable, visit:\\n\\n         https://login.tailscale.com/f/' + quoi + '?node=abc123\\n'); process.exit(1); }",
+            "e.web[cle] = { Handlers: { '/': { Proxy: cible } } }; if (quoi === 'funnel') e.allow[cle] = true; ecrire();",
+            "console.log('Available ' + (quoi === 'funnel' ? 'on the internet' : 'within your tailnet') + ':\\n\\nhttps://' + H + (https === '443' ? '' : ':' + https) + '/\\n|-- proxy ' + cible);"
+        ].join('\n'));
+        process.env.STUDIO_TAILSCALE = FAUX;
+        var e0 = (await cePC('GET', '/api/acces/partage')).json;
+        verifier(e0.installe && e0.connecte && e0.dns === 'mon-pc.tail0.ts.net' && !e0.privee.ouverte && !e0.publique.ouverte && e0.privee.adresse === 'https://mon-pc.tail0.ts.net:8443/',
+            'l\'état : connecté, les deux portes fermées, l\'adresse de la privée (…:8443)');
+        var o1 = await cePC('POST', '/api/acces/partage/ouvrir/privee', {});
+        verifier(o1.code === 409 && o1.json.lien === 'https://login.tailscale.com/f/serve?node=abc123' && /pas encore activé/.test(o1.json.erreur), 'Serve pas encore activé : 409, avec le lien à ouvrir (' + o1.json.lien + ')');
+        var ef = JSON.parse(fs.readFileSync(ETAT_TS, 'utf8')); ef.serve = true; ef.funnel = true; fs.writeFileSync(ETAT_TS, JSON.stringify(ef));
+        var o2 = (await cePC('POST', '/api/acces/partage/ouvrir/privee', {})).json;
+        var o3 = (await cePC('POST', '/api/acces/partage/ouvrir/publique', {})).json;
+        var cfg = JSON.parse(fs.readFileSync(ETAT_TS, 'utf8')).web;
+        verifier(o2.privee.ouverte && o3.publique.ouverte && o3.privee.ouverte && cfg['mon-pc.tail0.ts.net:8443'].Handlers['/'].Proxy === 'http://127.0.0.1:' + portPrive && cfg['mon-pc.tail0.ts.net:443'].Handlers['/'].Proxy === 'http://127.0.0.1:' + port,
+            'activé : la privée relaie (:8443) vers le second écouteur, la publique (443, Funnel) vers le premier — chaque porte la sienne');
+        var o4 = (await cePC('POST', '/api/acces/partage/fermer/publique', {})).json, o5 = await prive('POST', '/api/acces/partage/ouvrir/publique', { cookie: jeton(Lp), corps: {} });
+        verifier(!o4.publique.ouverte && o4.privee.ouverte && o5.code === 403, 'fermer la publique laisse la privée ; un admin n\'ouvre pas une porte (403)');
+        await cePC('POST', '/api/acces/partage/fermer/privee', {});
+        process.env.STUDIO_TAILSCALE = path.join(SECRETS, 'pas_de_tailscale.exe');
+
         titre('⑫ la page, dans un vrai navigateur');
         await cePC('POST', '/api/acces/compte', { nom: 'Léa', role: 'admin' });
         await cePC('POST', '/api/acces/compte', { nom: 'Jury', actif: true });
@@ -230,17 +313,21 @@ async function entrer(nom, mdp) { var r = await req('POST', '/api/acces/connexio
         verifier(true, 'le jury arrive à l\'accueil, son badge dit « 👁 Lecture seule »');
         var p2 = await (await navigateur.newContext()).newPage();   // ce PC
         await p2.goto('http://localhost:' + port + '/comptes');
-        await p2.waitForFunction(function () { return document.querySelectorAll('#comptes tr').length >= 4 && /pas installé/.test(document.getElementById('partage').textContent); }, null, { timeout: 20000 });
+        await p2.waitForFunction(function () { return document.querySelectorAll('#comptes tr').length >= 4 && /pas installé/.test(document.getElementById('portes').textContent); }, null, { timeout: 20000 });
         await p2.fill('#nNom', 'Noé'); await p2.selectOption('#nRole', 'joueur'); await p2.fill('#nMdp', 'un-joueur-de-plus'); await p2.click('#btnCreer');
         await p2.waitForFunction(function () { return /Noé/.test(document.getElementById('comptes').textContent); }, null, { timeout: 15000 });
-        verifier(require(path.join(copie.vrai('studio'), 'acces.js')).listeComptes().some(function (x) { return x.nom === 'Noé' && x.role === 'joueur'; }),
-            'ce PC : la page des comptes (les quatre, Tailscale « pas installé »), Noé créé par la page');
+        p2.on('dialog', function (d) { d.accept(); });
+        await p2.click('#btnCle');
+        await p2.waitForFunction(function () { return /^studio_[a-f0-9]{48}$/.test(document.getElementById('cleTexte').textContent) && /Bearer/.test(document.getElementById('cleMessage').value); }, null, { timeout: 15000 });
+        verifier(require(path.join(copie.vrai('studio'), 'acces.js')).listeComptes().some(function (x) { return x.nom === 'Noé' && x.role === 'joueur'; }) && (await p2.$$('#portes .porte')).length === 0,
+            'ce PC : la page des comptes (Tailscale « pas installé » : elle le dit, sans portes à ouvrir), Noé créé par la page, « 🔑 Une clé pour Claude » montre la clé et le message');
     } catch (e) {
         verifier(false, 'le banc a planté', e.stack);
     } finally {
         if (navigateur) await navigateur.close();
         if (srv) srv.fermer();
-        verifier(hache(copie.vrai('studio', 'comptes.json')) === vraiComptes && hache(copie.vrai('js', 'plugins.js')) === vraiPlugins, 'le vrai projet : intact (aucun comptes.json, plugins.js comme avant)');
+        verifier(hache(copie.vrai('studio', 'comptes.json')) === vraiComptes && hache(copie.vrai('js', 'plugins.js')) === vraiPlugins && hache(copie.vrai('docs', 'DEMANDES.md')) === vraiDemandes, 'le vrai projet : intact (aucun comptes.json, plugins.js et DEMANDES.md comme avant)');
+        try { srv.S.serveurPrive.close(); } catch (e) {}
         copie.nettoyer(); try { fs.rmSync(SECRETS, { recursive: true, force: true }); } catch (e) {}
         T.fin();
     }

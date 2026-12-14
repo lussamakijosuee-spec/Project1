@@ -30,6 +30,8 @@ var execFile = require('child_process').execFile;
 var os = require('os');
 
 var PORT = Number(process.env.STUDIO_PORT) || 8765;
+// la porte privée (Tailscale Serve, le réseau Tailscale) : un second écouteur, sur ce PC seulement (studio/acces.js)
+var PORT_PRIVE = Number(process.env.STUDIO_PORT_PRIVE) || PORT + 1;
 var RACINE = process.env.STUDIO_RACINE ? path.resolve(process.env.STUDIO_RACINE) : path.resolve(__dirname, '..');   // le projet
 var DATA = path.join(RACINE, 'data');
 var PAGES = path.join(__dirname, 'pages');
@@ -536,12 +538,14 @@ function refuser(req, res, chemin, url, refus) {
     envoyerJSON(res, refus.code, { erreur: refus.message, acces: refus.page || 'refuse' });
 }
 function routeAcces(req, res, sous, q) {
-    function ko(e) { envoyerJSON(res, typeof e.code === 'number' ? e.code : 500, { erreur: e.message }); }
+    function ko(e) { envoyerJSON(res, typeof e.code === 'number' ? e.code : 500, { erreur: e.message, lien: e.lien || null, texte: e.texte || null }); }
     function corps(f) { lireCorps(req, function (err, d) { if (err) return envoyerJSON(res, 400, { erreur: 'Demande illisible.' }); try { f(d || {}); } catch (e) { ko(e); } }); }
     function rappel(err, r) { if (err) return ko(err); envoyerJSON(res, 200, r); }
-    var port = panneau.C.port, post = req.method === 'POST';
+    var ports = lesPorts(), post = req.method === 'POST';
     if (!post && sous === '/moi') return envoyerJSON(res, 200, { connecte: !!q, nom: q ? q.nom : null, role: q ? q.role : null,
-        nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length, reseau: reseau.actif });
+        nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length, reseau: reseau.actif,
+        porte: q ? q.porte : (req.porte || 'publique'), via: q ? q.via : null,
+        tailscale: (function () { var id = acces.identiteTailscale(req); return id ? id.login : null; })() });
     if (post && sous === '/connexion') return corps(function (d) {
         var r = acces.connexion(req, d);
         var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role, nomRole: acces.NOMS_ROLES[r.role] }));
@@ -558,15 +562,26 @@ function routeAcces(req, res, sous, q) {
     if (!post && sous === '/connectes') return envoyerJSON(res, 200, { connectes: acces.connectes() });
     // le chef seulement (le portier l'a déjà vérifié pour l'admin ; on le redit ici)
     if (!q || q.role !== 'chef') return envoyerJSON(res, 403, { erreur: 'Réservé au chef.' });
-    if (!post && sous === '/comptes') return envoyerJSON(res, 200, { comptes: acces.listeComptes(), roles: acces.ROLES, nomsRoles: acces.NOMS_ROLES, cePC: q.local });
+    if (!post && sous === '/comptes') return envoyerJSON(res, 200, { comptes: acces.listeComptes(), roles: acces.ROLES, nomsRoles: acces.NOMS_ROLES, cePC: q.local, inconnus: acces.lesInconnus() });
     if (post && sous === '/compte') return corps(function (d) { envoyerJSON(res, 200, acces.poserCompte(d, q.nom)); });
-    if (!post && sous === '/partage') return acces.partageEtat(port, rappel);
-    if (post && sous === '/partage/ouvrir') return acces.partageOuvrir(port, rappel);
-    if (post && sous === '/partage/fermer') return acces.partageFermer(port, rappel);
+    if (post && sous === '/cle') return corps(function (d) { envoyerJSON(res, 200, acces.nouvelleCle(d, q.nom)); });
+    if (post && sous === '/cle/retirer') return corps(function (d) { envoyerJSON(res, 200, acces.retirerCle(d.nom)); });
+    if (!post && sous === '/partage') return acces.partageEtat(ports, rappel);
+    // les deux portes : /partage/ouvrir/privee, /partage/fermer/publique (sans porte : la publique, comme avant)
+    var mp = /^\/partage\/(ouvrir|fermer)(?:\/(privee|publique))?$/.exec(sous);
+    if (post && mp) return acces[mp[1] === 'ouvrir' ? 'ouvrirPorte' : 'fermerPorte'](ports, mp[2] || 'publique', rappel);
     res.writeHead(404); res.end();
 }
 
-var serveur = http.createServer(function (req, res) {
+function lesPorts() {
+    var a = serveurPrive.address();
+    return { publique: panneau.C.port || PORT, privee: a ? a.port : PORT_PRIVE };
+}
+// les deux portes, un seul Studio : chacune dit au portier par où la requête est arrivée
+var serveur = http.createServer(accueillir('publique'));
+var serveurPrive = http.createServer(accueillir('privee'));
+function accueillir(porte) { return function (req, res) { req.porte = porte; recevoir(req, res); }; }
+function recevoir(req, res) {
     var url = new URL(req.url, 'http://localhost'), chemin;
     try { chemin = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
     // un nom d'adresse piégé (« DNS rebinding ») : refusé, quel que soit le mode (studio/reseau.js)
@@ -582,7 +597,7 @@ var serveur = http.createServer(function (req, res) {
     var refus = acces.autoriser(req, chemin, q);
     if (refus) return refuser(req, res, chemin, url, refus);
     acces.avec(q, function () { traiter(req, res, url, chemin, q); });
-});
+}
 function traiter(req, res, url, chemin, q) {
     try {
         if (chemin.indexOf('/api/acces/') === 0) return routeAcces(req, res, chemin.slice(10), q);
@@ -680,8 +695,10 @@ serveur.on('error', function (e) {
 });
 reseau.actif = process.env.STUDIO_RESEAU === '1';
 if (reseau.actif && process.argv.indexOf('nouveau') >= 0) reseau.nouveauCode();
+serveurPrive.on('error', function (e) { console.log('(La porte privée ' + PORT_PRIVE + ' ne s\'ouvre pas : ' + e.code + '. Le Studio marche, sans elle.)'); });
 serveur.listen(PORT, reseau.actif ? '0.0.0.0' : '127.0.0.1', function () {
     panneau.configurer({ port: serveur.address().port });
+    serveurPrive.listen(PORT_PRIVE, '127.0.0.1');   // jamais le réseau : seul tailscaled (Tailscale Serve) y relaie
     console.log('Studio prêt : http://localhost:' + PORT + '/');
     if (reseau.actif) {
         var ips = reseau.adresses();
@@ -701,4 +718,4 @@ serveur.listen(PORT, reseau.actif ? '0.0.0.0' : '127.0.0.1', function () {
 });
 }
 
-module.exports = { serveur: serveur, panneau: panneau, acces: acces, enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };
+module.exports = { serveur: serveur, serveurPrive: serveurPrive, panneau: panneau, acces: acces, enregistrer: enregistrer, ecrireCE: ecrireCE, projet: projet, carte: carte, ressources: ressources, copier: copier, categorieProposee: categorieProposee, ecrirePlanche: ecrirePlanche, ecrirePartition: ecrirePartition, partitions: partitions };

@@ -679,7 +679,9 @@ function demander(d) {
     var titre = [c.fiche, c.plugin, c.param].filter(Boolean).join(' · ') || 'Le jeu';
     lignes.push('## ' + maintenant() + ' · ' + titre);
     lignes.push('');
-    lignes.push('- [ ] **Ce que JOKO veut** : ' + texte.replace(/\r?\n/g, ' '));
+    var auteur = require('./acces.js').nomCourant();   // qui demande (le portier) : ce PC, c'est JOKO
+    if (!auteur || auteur === 'Ce PC' || auteur === 'Appareil de la maison') auteur = 'JOKO';
+    lignes.push('- [ ] **Ce que ' + auteur + ' veut** : ' + texte.replace(/\r?\n/g, ' '));
     if (c.plugin) lignes.push('- Plugin : `' + c.plugin + '.js`' + (c.version ? ' v' + c.version : ''));
     if (c.param) lignes.push('- Réglage : « ' + (c.texteParam || c.param) + ' » (`' + c.param + '`) = `' + (c.valeur === undefined ? '' : c.valeur) + '`');
     if (c.ennemi) lignes.push('- Ennemi : ' + c.ennemi);

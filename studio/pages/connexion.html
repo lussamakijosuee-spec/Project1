@@ -20,6 +20,7 @@
   <div class="carte">
     <h1>🎮 Le Studio</h1>
     <p class="discret petit" style="margin:0">Connecte-toi avec le compte que le chef t'a donné.</p>
+    <p class="petit" id="tailscale" style="display:none;background:var(--accent-doux);border-radius:8px;padding:8px 10px">🔐 Tailscale te reconnaît (<b></b>), mais ce compte Tailscale n'est relié à aucun compte du Studio. Demande au chef de le relier : tu entreras alors sans mot de passe. En attendant, ton mot de passe marche aussi.</p>
     <form id="formulaire" autocomplete="on">
       <label for="nom">Nom</label>
       <input id="nom" name="username" autocomplete="username" required autofocus>
@@ -44,6 +45,11 @@ function retour(role) {
 }
 fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
   if (m.connecte) location.replace(retour(m.role));
+  // la porte privée : Tailscale sait qui c'est, mais son compte n'est relié à aucun compte du Studio
+  if (m.tailscale) {
+    var t = document.getElementById('tailscale'); t.style.display = '';
+    t.querySelector('b').textContent = m.tailscale;
+  }
   // STUDIO_RESEAU.bat : tes appareils de la maison entrent aussi avec le code du Studio
   if (m.reseau) {
     var a = document.getElementById('code'); a.style.display = '';

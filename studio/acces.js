@@ -10,6 +10,20 @@
 //                sur GitHub, pas les comptes
 //    visiteur  — le jury, un prof : tout voir, rien enregistrer
 //    joueur    — les joueurs : le jeu seulement (/jouer), pas le Studio
+//    assistant — Claude, par une clé : tout voir, et lancer le médecin et les
+//                bancs (qui travaillent sur des copies) ; rien d'autre
+//
+//  LES DEUX PORTES (JOKO, 2026-12-14 : « avoir les deux […] ou un truc vraiment
+//  fusionné mais bien trouvé ») — un seul Studio, les mêmes comptes :
+//    🔐 la porte privée  — Tailscale Serve (https://<pc>.ts.net:8443), seulement
+//                          les appareils de son réseau Tailscale ; le Studio y
+//                          écoute sur PORT+1 (8766). Tailscale dit QUI arrive
+//                          (Tailscale-User-Login) : relié à un compte, il entre
+//                          sans mot de passe.
+//    🌐 la porte publique — Tailscale Funnel (https://<pc>.ts.net), internet ;
+//                          le Studio y écoute sur PORT (8765) : mot de passe ou
+//                          clé. L'identité Tailscale n'y est JAMAIS lue : personne
+//                          d'internet ne peut se faire passer pour un membre.
 //
 //  CE PC (le navigateur du PC où tourne le Studio, http://localhost:8765) entre
 //  sans mot de passe, en chef : c'est le cas d'avant. Tout ce qui arrive par un
@@ -31,8 +45,9 @@ var AsyncLocalStorage = require('async_hooks').AsyncLocalStorage;
 var COMPTES = process.env.STUDIO_COMPTES || path.join(__dirname, 'comptes.json');
 var SESSIONS = process.env.STUDIO_SESSIONS || path.join(__dirname, 'sessions.json');
 var COOKIE = 'studio_session';
-var ROLES = ['chef', 'admin', 'visiteur', 'joueur'];
-var NOMS_ROLES = { chef: 'Chef', admin: 'Admin', visiteur: 'Visiteur', joueur: 'Joueur' };
+var ROLES = ['chef', 'admin', 'visiteur', 'joueur', 'assistant'];
+var NOMS_ROLES = { chef: 'Chef', admin: 'Admin', visiteur: 'Visiteur', joueur: 'Joueur', assistant: 'Assistant' };
+var PORTE_PRIVEE = 8443;   // https://<pc>.ts.net:8443 (Tailscale Serve) ; la publique est 443 (Funnel)
 var DUREE_COURTE = 12 * 3600 * 1000;          // sans « se souvenir de moi »
 var DUREE_LONGUE = 30 * 24 * 3600 * 1000;     // avec
 var PRESENT = 60 * 1000;                      // « connecté » = vu dans la dernière minute
@@ -74,7 +89,8 @@ function erreur(message, code) { var e = new Error(message); e.code = code || 40
 function comptesActifs() { return lireComptes().comptes.filter(function (x) { return x.actif !== false; }); }
 function listeComptes() {
     return lireComptes().comptes.map(function (x) {
-        return { nom: x.nom, role: x.role, actif: x.actif !== false, cree: x.cree, derniere: x.derniere || null, par: x.par || null };
+        return { nom: x.nom, role: x.role, actif: x.actif !== false, cree: x.cree, derniere: x.derniere || null, par: x.par || null,
+                 mdp: !!x.sel, tailscale: x.tailscale || null, cle: !!x.cleEmpreinte, cleDebut: x.cleDebut || null };
     });
 }
 // créer un compte, ou changer son rôle / son mot de passe
@@ -85,11 +101,15 @@ function poserCompte(d, par) {
     if (role !== null && ROLES.indexOf(role) < 0) throw erreur('Rôle inconnu : ' + role + '.');
     var c = lireComptes(), x = trouver(c, nom);
     if (!x && !role) throw erreur('Choisis un rôle.');
-    if (!x && !d.mdp) throw erreur('Un compte neuf a besoin d\'un mot de passe.');
+    var ts = d.tailscale === undefined ? undefined : String(d.tailscale || '').trim().toLowerCase();
+    if (ts && !/^[^\s<>"']{3,120}$/.test(ts)) throw erreur('Un compte Tailscale : son adresse de connexion (par exemple lea@gmail.com).');
+    if (ts && c.comptes.some(function (y) { return y !== x && (y.tailscale || '') === ts; })) throw erreur('Ce compte Tailscale est déjà relié à un autre compte.');
+    if (!x && !d.mdp && !ts && !d.machine) throw erreur('Un compte neuf a besoin d\'un mot de passe ou d\'un compte Tailscale.');
     if (d.mdp !== undefined && d.mdp !== '' && String(d.mdp).length < 8) throw erreur('Le mot de passe : 8 caractères au moins.');
     if (x && x.role === 'chef' && role && role !== 'chef' && c.comptes.filter(function (y) { return y.role === 'chef' && y.actif !== false; }).length <= 1)
         throw erreur('C\'est le dernier compte chef : il le reste.');
     if (!x) { x = { nom: nom, role: role, cree: new Date().toISOString(), par: par || null }; c.comptes.push(x); }
+    if (ts !== undefined) { if (ts) { x.tailscale = ts; delete inconnus[ts]; } else delete x.tailscale; }
     if (role) x.role = role;
     if (d.mdp) { x.sel = crypto.randomBytes(16).toString('hex'); x.empreinte = empreinte(d.mdp, x.sel); oublierSessionsDe(x.nom); }
     if (d.actif !== undefined) {
@@ -100,7 +120,24 @@ function poserCompte(d, par) {
     }
     if (role) oublierSessionsDe(x.nom, true);
     ecrireComptes(c);
-    return { nom: x.nom, role: x.role, actif: x.actif !== false };
+    return { nom: x.nom, role: x.role, actif: x.actif !== false, tailscale: x.tailscale || null };
+}
+// une clé d'accès (pour Claude, ou un script) : montrée UNE fois, gardée en empreinte
+function hacheCle(k) { return crypto.createHash('sha256').update(String(k)).digest('hex'); }
+function nouvelleCle(d, par) {
+    var nom = String(d.nom || 'Claude').trim(), c = lireComptes(), x = trouver(c, nom);
+    if (!x) { poserCompte({ nom: nom, role: d.role || 'assistant', machine: true }, par); c = lireComptes(); x = trouver(c, nom); }
+    var cle = 'studio_' + crypto.randomBytes(24).toString('hex');
+    x.cleEmpreinte = hacheCle(cle); x.cleDebut = cle.slice(0, 11); x.cleCree = new Date().toISOString();
+    ecrireComptes(c);
+    return { nom: x.nom, role: x.role, cle: cle };
+}
+function retirerCle(nom) {
+    var c = lireComptes(), x = trouver(c, nom);
+    if (!x) throw erreur('Compte introuvable.', 404);
+    delete x.cleEmpreinte; delete x.cleDebut; delete x.cleCree;
+    ecrireComptes(c);
+    return { nom: x.nom };
 }
 
 // ── les sessions ────────────────────────────────────────────────────────────
@@ -172,15 +209,57 @@ function estCePC(req) {
 }
 function cePCSansMotDePasse() { var c = lireComptes(); return c.cePCSansMotDePasse !== false; }
 
-// qui est-ce ? { nom, role, local, cle } ou null
+// les membres du réseau Tailscale vus à la porte privée sans compte relié (le chef peut les relier)
+var inconnus = {};
+function decoder(v) {
+    // Tailscale encode un nom à accents en « =?utf-8?q?L=C3=A9a?= » (RFC 2047)
+    var m = /^=\?utf-8\?([qb])\?(.*)\?=$/i.exec(String(v || ''));
+    if (!m) return String(v || '');
+    try {
+        if (m[1].toLowerCase() === 'b') return Buffer.from(m[2], 'base64').toString('utf8');
+        return decodeURIComponent(m[2].replace(/_/g, ' ').replace(/=([0-9a-f]{2})/gi, '%$1'));
+    } catch (e) { return String(v); }
+}
+// l'identité que Tailscale donne : seulement à la porte privée, et seulement si la connexion vient de cette machine
+// (c'est tailscaled qui relaie) ; à la porte publique, ces en-têtes ne sont jamais lus
+function identiteTailscale(req) {
+    if (req.porte !== 'privee') return null;
+    var a = (req.socket && req.socket.remoteAddress) || '';
+    if (!/^(127\.|::1$|::ffff:127\.)/.test(a)) return null;
+    var login = String(req.headers['tailscale-user-login'] || '').trim().toLowerCase();
+    return login ? { login: login, nom: decoder(req.headers['tailscale-user-name']) || login } : null;
+}
+function parCle(req) {
+    var m = /^Bearer\s+(studio_[a-f0-9]{48})$/.exec(String(req.headers.authorization || '').trim());
+    if (!m) return null;
+    var h = hacheCle(m[1]);
+    var x = lireComptes().comptes.filter(function (y) { return y.cleEmpreinte && y.actif !== false && y.cleEmpreinte === h; })[0];
+    return x ? { nom: x.nom, role: x.role, local: false, cle: 'cle-' + h.slice(0, 16), via: 'cle' } : null;
+}
+// qui est-ce ? { nom, role, local, cle, via, porte } ou null
 function qui(req) {
+    var porte = req.porte || 'publique', q = quiSans(req);
+    if (q) q.porte = q.local ? 'ce-pc' : porte;
+    return q;
+}
+function quiSans(req) {
     if (estCePC(req) && cePCSansMotDePasse()) {
         var sl = sessionDe(req);   // connecté avec un compte sur ce PC : c'est lui
-        if (sl) return { nom: sl.s.nom, role: sl.s.role, local: true, cle: sl.cle };
-        return { nom: 'Ce PC', role: 'chef', local: true, cle: 'ce-pc' };
+        if (sl) return { nom: sl.s.nom, role: sl.s.role, local: true, cle: sl.cle, via: 'mdp' };
+        return { nom: 'Ce PC', role: 'chef', local: true, cle: 'ce-pc', via: 'ce-pc' };
+    }
+    var k = parCle(req); if (k) return k;
+    var id = identiteTailscale(req);
+    if (id) {
+        var x = lireComptes().comptes.filter(function (y) { return y.tailscale === id.login; })[0];
+        if (x && x.actif !== false) return { nom: x.nom, role: x.role, local: false, cle: 'ts-' + hacheJeton(id.login).slice(0, 16), via: 'tailscale', tailscale: id.login };
+        if (!x) inconnus[id.login] = { login: id.login, nom: id.nom, vu: Date.now() };
     }
     var s = sessionDe(req);
-    return s ? { nom: s.s.nom, role: s.s.role, local: estCePC(req), cle: s.cle } : null;
+    return s ? { nom: s.s.nom, role: s.s.role, local: estCePC(req), cle: s.cle, via: 'mdp' } : null;
+}
+function lesInconnus() {
+    return Object.keys(inconnus).map(function (k) { return inconnus[k]; }).sort(function (a, b) { return b.vu - a.vu; });
 }
 
 // ── le portier : ce chemin, cette méthode, pour cette personne ──────────────
@@ -195,8 +274,10 @@ function interdit(chemin) {
 }
 var REFUS_ADMIN = [
     /^\/api\/publier\//, /^\/api\/versions\/(envoyer|recuperer|revenir|defaire)$/,
-    /^\/api\/acces\/(compte|partage)/
+    /^\/api\/acces\/(compte|cle|partage)/
 ];
+// Claude (assistant) : lancer ce qui VÉRIFIE sans écrire dans le projet (le médecin, les bancs — sur des copies)
+var PERMIS_ASSISTANT = [/^\/api\/medecin\/(bancs|chasse)$/, /^\/api\/panneau\/(verifier|arreter)$/];
 // rend null (on laisse passer) ou { code, message, page }
 function autoriser(req, chemin, q) {
     var methode = req.method;
@@ -212,14 +293,15 @@ function autoriser(req, chemin, q) {
         return { code: 403, message: 'Un compte joueur ouvre le jeu seulement.', page: 'jouer' };
     }
     if (/^\/api\/acces\/(connectes|presence|deconnexion|moi)$/.test(chemin)) return null;
-    if (q.role === 'visiteur') {
+    if (q.role === 'visiteur' || q.role === 'assistant') {
         if (methode === 'GET' || methode === 'HEAD') return null;
+        if (q.role === 'assistant' && PERMIS_ASSISTANT.some(function (r) { return r.test(chemin); })) return null;
         return { code: 403, message: '👁 Lecture seule : un compte visiteur ne peut rien enregistrer.' };
     }
     if (q.role === 'admin') {
         if (methode !== 'GET' && methode !== 'HEAD' && REFUS_ADMIN.some(function (r) { return r.test(chemin); }))
             return { code: 403, message: 'Réservé au chef : publier, envoyer sur GitHub, revenir en arrière, les comptes et le partage.' };
-        if (/^\/api\/acces\/(comptes|partage)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
+        if (/^\/api\/acces\/(comptes|cle|partage)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
         return null;
     }
     return { code: 403, message: 'Rôle inconnu.' };
@@ -251,7 +333,7 @@ function cookie(req, jeton, duree) {
 // ── qui est connecté, et sur quelle page ────────────────────────────────────
 var presences = {};   // cle → { nom, role, page, titre, vu, local }
 function presence(q, d) {
-    presences[q.cle] = { nom: q.nom, role: q.role, local: !!q.local,
+    presences[q.cle] = { nom: q.nom, role: q.role, local: !!q.local, porte: q.porte || null, via: q.via || null,
                          page: String(d.page || '').slice(0, 200), titre: String(d.titre || '').slice(0, 80), vu: Date.now(),
                          depuis: (presences[q.cle] && presences[q.cle].depuis) || Date.now() };
     if (sessions && sessions[q.cle]) { sessions[q.cle].vu = Date.now(); sauverSessions(); }
@@ -259,7 +341,7 @@ function presence(q, d) {
 function connectes() {
     var t = Date.now();
     return Object.keys(presences).filter(function (k) { return t - presences[k].vu < PRESENT; }).map(function (k) {
-        var p = presences[k]; return { cle: k.slice(0, 8), nom: p.nom, role: p.role, local: p.local, page: p.page, titre: p.titre, depuis: p.depuis };
+        var p = presences[k]; return { cle: k.slice(0, 8), nom: p.nom, role: p.role, local: p.local, porte: p.porte, via: p.via, page: p.page, titre: p.titre, depuis: p.depuis };
     }).sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
 }
 
@@ -271,35 +353,72 @@ function tailscale() {
     return 'tailscale';
 }
 function lancerTS(args, rappel) {
-    execFile(tailscale(), args, { windowsHide: true, timeout: 30000 }, function (err, sortie, erreurs) {
+    var ts = tailscale();
+    if (/\.js$/i.test(ts)) { args = [ts].concat(args); ts = process.execPath; }   // un faux Tailscale (les bancs)
+    execFile(ts, args, { windowsHide: true, timeout: 30000 }, function (err, sortie, erreurs) {
         rappel(err, String(sortie || ''), String(erreurs || ''));
     });
 }
-function adresseDe(texte) { var m = /https:\/\/[a-z0-9.-]+\.ts\.net\S*/i.exec(texte || ''); return m ? m[0].replace(/[)\],.]+$/, '') : null; }
-function partageEtat(port, rappel) {
-    lancerTS(['funnel', 'status'], function (err, s, e) {
-        if (err && err.code === 'ENOENT') return rappel(null, { installe: false, ouvert: false, texte: 'Tailscale n\'est pas installé sur ce PC.' });
-        var t = (s + '\n' + e).trim();
-        var ouvert = /Funnel on/i.test(t) && new RegExp('127\\.0\\.0\\.1:' + port + '|localhost:' + port).test(t);
-        rappel(null, { installe: true, ouvert: ouvert, adresse: ouvert ? adresseDe(t) : null, texte: t || (err ? err.message : '') });
+function lienDe(texte) { var m = /https:\/\/login\.tailscale\.com\/\S+/.exec(texte || ''); return m ? m[0] : null; }
+function json(texte) { try { return JSON.parse(texte); } catch (e) { return null; } }
+// l'état des deux portes, lu dans « tailscale serve status --json » (et le nom du PC dans « tailscale status --json »)
+function partageEtat(ports, rappel) {
+    ports = typeof ports === 'number' ? { publique: ports, privee: ports + 1 } : ports;
+    lancerTS(['status', '--json'], function (err, s) {
+        if (err && err.code === 'ENOENT') return rappel(null, { installe: false, texte: 'Tailscale n\'est pas installé sur ce PC.', privee: { ouverte: false }, publique: { ouverte: false } });
+        var st = json(s) || {}, dns = String((st.Self && st.Self.DNSName) || '').replace(/\.$/, '');
+        var connecte = st.BackendState === 'Running';
+        lancerTS(['serve', 'status', '--json'], function (err2, s2, e2) {
+            var cfg = json(s2) || {}, web = cfg.Web || {}, funnel = cfg.AllowFunnel || {};
+            function porte(port, cible) {
+                var cles = Object.keys(web).filter(function (k) { return new RegExp(':' + port + '$').test(k); });
+                var ok = cles.some(function (k) {
+                    var h = (web[k] && web[k].Handlers) || {};
+                    return Object.keys(h).some(function (p) { return new RegExp('127\\.0\\.0\\.1:' + cible + '\\/?$|localhost:' + cible + '\\/?$').test(String(h[p].Proxy || '')); });
+                });
+                return { ouverte: ok, funnel: cles.some(function (k) { return !!funnel[k]; }) };
+            }
+            var pu = porte(443, ports.publique), pr = porte(PORTE_PRIVEE, ports.privee);
+            rappel(null, {
+                installe: true, connecte: connecte, dns: dns || null, compte: (st.CurrentTailnet && st.CurrentTailnet.Name) || null,
+                publique: { ouverte: pu.ouverte && pu.funnel, adresse: dns ? 'https://' + dns + '/' : null },
+                privee: { ouverte: pr.ouverte, adresse: dns ? 'https://' + dns + ':' + PORTE_PRIVEE + '/' : null },
+                texte: ((s2 || '') + (e2 || '')).trim().slice(0, 2000)
+            });
+        });
     });
 }
-function partageOuvrir(port, rappel) {
-    if (!comptesActifs().length) return rappel(erreur('Crée au moins un compte avant d\'ouvrir le Studio à internet.'));
-    lancerTS(['funnel', '--bg', String(port)], function (err, s, e) {
+function ouvrirPorte(ports, laquelle, rappel) {
+    ports = typeof ports === 'number' ? { publique: ports, privee: ports + 1 } : ports;
+    if (laquelle === 'publique' && !comptesActifs().some(function (x) { return x.sel || x.cleEmpreinte; }))
+        return rappel(erreur('La porte publique demande au moins un compte avec un mot de passe : crée-le d\'abord.'));
+    var args = laquelle === 'privee'
+        ? ['serve', '--bg', '--https=' + PORTE_PRIVEE, 'http://127.0.0.1:' + ports.privee]
+        : ['funnel', '--bg', '--https=443', 'http://127.0.0.1:' + ports.publique];
+    lancerTS(args, function (err, s, e) {
         var t = (s + '\n' + e).trim();
         if (err && err.code === 'ENOENT') return rappel(erreur('Tailscale n\'est pas installé : https://tailscale.com/download', 409));
-        if (err) return rappel(erreur('Tailscale a refusé : ' + (t || err.message) + (/funnel.*not.*enabled|nodeAttr|admin/i.test(t) ? '\n→ Autorise Funnel pour ce PC dans la console de Tailscale (le lien est dans le message).' : ''), 409));
-        partageEtat(port, rappel);
+        var lien = lienDe(t);
+        if (err || lien) {
+            var x = erreur((lien ? (laquelle === 'privee' ? 'Tailscale Serve' : 'Tailscale Funnel') + ' n\'est pas encore activé sur ton réseau Tailscale : ouvre ce lien, accepte, puis réessaie.'
+                : 'Tailscale a refusé : ' + (t || (err && err.message))), 409);
+            x.lien = lien; x.texte = t;
+            return rappel(x);
+        }
+        partageEtat(ports, rappel);
     });
 }
-function partageFermer(port, rappel) {
-    lancerTS(['funnel', '--bg', String(port), 'off'], function (err, s, e) {
+function fermerPorte(ports, laquelle, rappel) {
+    ports = typeof ports === 'number' ? { publique: ports, privee: ports + 1 } : ports;
+    var args = laquelle === 'privee' ? ['serve', '--https=' + PORTE_PRIVEE, 'off'] : ['funnel', '--https=443', 'off'];
+    lancerTS(args, function (err) {
         if (err && err.code === 'ENOENT') return rappel(erreur('Tailscale n\'est pas installé.', 409));
-        if (err) return lancerTS(['funnel', 'reset'], function () { partageEtat(port, rappel); });
-        partageEtat(port, rappel);
+        partageEtat(ports, rappel);
     });
 }
+// (anciens noms, gardés pour partager.js et les bancs)
+function partageOuvrir(ports, rappel) { ouvrirPorte(ports, 'publique', rappel); }
+function partageFermer(ports, rappel) { fermerPorte(ports, 'publique', rappel); }
 
 module.exports = {
     ROLES: ROLES, NOMS_ROLES: NOMS_ROLES, COOKIE: COOKIE,
@@ -308,7 +427,9 @@ module.exports = {
     connexion: connexion, cookie: cookie, sessionDe: sessionDe, ouvrirSession: ouvrirSession,
     lireComptes: lireComptes, listeComptes: listeComptes, poserCompte: poserCompte, comptesActifs: comptesActifs,
     presence: presence, connectes: connectes,
-    partageEtat: partageEtat, partageOuvrir: partageOuvrir, partageFermer: partageFermer, adresseDe: adresseDe,
+    partageEtat: partageEtat, partageOuvrir: partageOuvrir, partageFermer: partageFermer, ouvrirPorte: ouvrirPorte, fermerPorte: fermerPorte,
+    nouvelleCle: nouvelleCle, retirerCle: retirerCle, lesInconnus: lesInconnus, identiteTailscale: identiteTailscale, decoder: decoder,
+    PORTE_PRIVEE: PORTE_PRIVEE, _inconnus: inconnus,
     _sessions: function () { return chargerSessions(); }, _presences: presences, _echecs: echecs,
     _fichiers: { comptes: COMPTES, sessions: SESSIONS }
 };

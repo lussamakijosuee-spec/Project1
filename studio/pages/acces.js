@@ -8,7 +8,10 @@
     'use strict';
     if (window.__badgeAcces) return; window.__badgeAcces = true;
     var moi = null, autres = [], ouvert = false;
-    var NOMS = { chef: 'Chef', admin: 'Admin', visiteur: 'Visiteur', joueur: 'Joueur' };
+    var NOMS = { chef: 'Chef', admin: 'Admin', visiteur: 'Visiteur', joueur: 'Joueur', assistant: 'Assistant' };
+    // par où chacun est entré : ce PC (ou la maison), la porte privée (Tailscale), la porte publique (internet)
+    var PORTES = { 'ce-pc': ['🏠', 'sur le PC du Studio'], privee: ['🔐', 'porte privée (Tailscale)'], publique: ['🌐', 'porte publique (internet)'] };
+    function porte(p) { var x = PORTES[p.porte]; return x ? '<span title="' + x[1] + '">' + x[0] + '</span> ' : ''; }
 
     // une page que le portier refuse parce qu'on n'est plus connecté : retour à la connexion
     var fetchDuNavigateur = window.fetch;
@@ -45,7 +48,7 @@
         // une même personne peut avoir deux onglets : on compte des noms, et « les autres » ne sont jamais moi
         var autresIci = autres.filter(function (p) { return p.nom !== moi.nom && memePage(p); });
         var nb = autres.map(function (p) { return p.nom; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).length;
-        var h = '<div class="pilule" title="Qui est connecté">👤 <b>' + txt(moi.nom) + '</b>' +
+        var h = '<div class="pilule" title="Qui est connecté">' + (porte(moi) || '👤 ') + '<b>' + txt(moi.nom) + '</b>' +
             (moi.role !== 'chef' ? ' <span class="discret">' + txt(NOMS[moi.role] || moi.role) + '</span>' : '') +
             (moi.role === 'visiteur' ? ' <span class="lecture">👁 Lecture seule</span>' : '') +
             (nb > 1 ? ' · 👥 ' + nb : '') +
@@ -53,12 +56,12 @@
         if (ouvert) {
             h += '<div class="liste"><b>Connectés maintenant</b>';
             autres.forEach(function (p) {
-                h += '<div class="p' + (memePage(p) ? ' ici' : '') + '"><b>' + txt(p.nom) + '</b> <span class="discret">' + txt(NOMS[p.role] || p.role) + (p.local ? ' · le PC du Studio' : '') + '</span>' +
+                h += '<div class="p' + (memePage(p) ? ' ici' : '') + '">' + porte(p) + '<b>' + txt(p.nom) + '</b> <span class="discret">' + txt(NOMS[p.role] || p.role) + (PORTES[p.porte] ? ' · ' + PORTES[p.porte][1] : '') + '</span>' +
                     '<small>' + (p.page ? '<a href="' + txt(p.page) + '">' + txt(p.titre || p.page) + '</a>' : '—') + '</small></div>';
             });
             if (!autres.length) h += '<div class="p"><small>Personne d\'autre.</small></div>';
             h += '<div class="bas">' + (moi.role === 'chef' ? '<a href="/comptes">👥 Les comptes</a>' : '') +
-                (moi.nom === 'Ce PC' ? '' : '<button data-sortir>Se déconnecter</button>') + '</div></div>';
+                (moi.via !== 'mdp' ? '' : '<button data-sortir>Se déconnecter</button>') + '</div></div>';
         }
         boite.innerHTML = h;
         var pil = boite.querySelector('.pilule'); pil.onclick = function () { ouvert = !ouvert; dessiner(); };

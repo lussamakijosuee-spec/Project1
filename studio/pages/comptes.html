@@ -6,71 +6,93 @@
 <title>Les comptes — Le Studio</title>
 <link rel="stylesheet" href="/pages/studio.css">
 <style>
-  .deux { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
-  @media (max-width: 960px) { .deux { grid-template-columns: 1fr; } }
+  .deux { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 1000px) { .deux { grid-template-columns: 1fr; } }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--bord); vertical-align: middle; }
   th { font-size: 12px; color: var(--discret); font-weight: 600; }
   td select { width: auto; }
   tr.ferme td { opacity: .5; }
+  .par { display: flex; flex-wrap: wrap; gap: 4px; }
+  .par span { font-size: 11.5px; border: 1px solid var(--bord); border-radius: 10px; padding: 0 7px; white-space: nowrap; }
   .roles { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; }
   .roles b { white-space: nowrap; }
   .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .adresse { font-family: Consolas, monospace; font-size: 14px; padding: 8px 10px; background: var(--fond); border: 1px solid var(--bord); border-radius: 8px; word-break: break-all; }
-  .console { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; max-height: 180px; overflow: auto; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; }
+  .porte { border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .porte h3 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  .porte h3 .pastille { margin-left: auto; }
+  .adresse { font-family: Consolas, monospace; font-size: 13.5px; padding: 6px 9px; background: var(--fond); border: 1px solid var(--bord); border-radius: 8px; word-break: break-all; margin: 6px 0; }
+  .console { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; max-height: 160px; overflow: auto; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; }
+  .lien-ts { display: block; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-doux); }
+  .cle { font-family: Consolas, monospace; font-size: 13px; padding: 8px 10px; background: var(--fond); border: 2px dashed var(--accent); border-radius: 8px; word-break: break-all; }
   ol.pas li { margin: 4px 0; }
 </style>
 </head>
 <body>
 <header class="barre-studio">
-  <a class="retour" href="/">← Studio</a><h1>👥 Les comptes et le partage</h1>
+  <a class="retour" href="/">← Studio</a><h1>👥 Les comptes et les deux portes</h1>
   <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
 </header>
 <div class="page">
-  <p class="discret">Ici, tu donnes un accès au Studio à d'autres personnes, sur d'autres ordinateurs. <b>Ce PC</b> (le navigateur du PC où tourne le Studio) entre toujours sans mot de passe, en chef. Toute autre personne se connecte avec un compte. Les mots de passe ne sont jamais gardés tels quels : seulement leur empreinte, dans <code>studio/comptes.json</code>, qui ne part jamais dans git.</p>
+  <p class="discret">Un seul Studio, <b>deux portes</b>, les mêmes comptes. <b>🔐 La porte privée</b> (Tailscale) : tes PC, ton téléphone et le groupe qui a Tailscale — ils entrent <b>sans mot de passe</b> quand leur compte Tailscale est relié à un compte d'ici. <b>🌐 La porte publique</b> (Funnel) : n'importe qui sur internet, avec un <b>mot de passe</b> — le jury, les joueurs, un pote sans Tailscale. <b>Ce PC</b> entre toujours, en chef. Les mots de passe et les clés ne sont gardés qu'en empreinte, dans <code>studio/comptes.json</code>, jamais dans git.</p>
 
   <div class="deux">
     <div>
       <div class="bloc">
         <h2>Les comptes</h2>
-        <table><thead><tr><th>Nom</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr></thead><tbody id="comptes"></tbody></table>
+        <table><thead><tr><th>Nom</th><th>Rôle</th><th>Entre par</th><th>Vu</th><th></th></tr></thead><tbody id="comptes"></tbody></table>
+        <div id="inconnus"></div>
         <h2 style="margin-top:18px">＋ Un compte</h2>
         <div class="grille">
           <div><label class="petit">Nom</label><input id="nNom" placeholder="Léa"></div>
           <div><label class="petit">Rôle</label><select id="nRole"></select></div>
-          <div><label class="petit">Mot de passe (8 caractères au moins)</label><input id="nMdp" type="password" autocomplete="new-password"></div>
-          <div style="display:flex;align-items:end"><button class="principal" id="btnCreer">Créer le compte</button></div>
+          <div><label class="petit">Mot de passe (8 caractères au moins) — pour la porte publique</label><input id="nMdp" type="password" autocomplete="new-password"></div>
+          <div><label class="petit">Et / ou son compte Tailscale — pour la porte privée</label><input id="nTs" placeholder="lea@gmail.com"></div>
         </div>
-        <p class="petit discret">Donne le nom et le mot de passe à la personne de vive voix ou par message privé. Ton compte chef à toi sert sur ton 2ᵉ PC.</p>
+        <div class="rangee" style="margin-top:8px"><button class="principal" id="btnCreer">Créer le compte</button>
+          <span class="petit discret">L'un, l'autre, ou les deux. Ton compte chef à toi : relie-le à ton Tailscale (<span id="monTs">…</span>), et tes PC entrent tout seuls.</span></div>
+      </div>
+      <div class="bloc">
+        <h2>🤖 Le compte de Claude</h2>
+        <p class="petit">Une <b>clé</b> au lieu d'un mot de passe : donne-la à Claude dans une session (sur ton téléphone, dans le cloud…), et il peut regarder le Studio de ton PC par la porte publique — les demandes du groupe, le médecin, les erreurs du jeu, les cartes, la base — et lancer le médecin et les bancs (ils travaillent sur des copies). Rôle <b>🤖 Assistant</b> : il ne peut rien enregistrer, sauf si tu le passes admin. La clé ne se montre qu'une fois ; « Retirer la clé » la rend inutile tout de suite.</p>
+        <div class="rangee"><button class="principal" id="btnCle">🔑 Une clé pour Claude</button><button id="btnRetirerCle">Retirer la clé</button></div>
+        <div id="cleMontree" style="display:none;margin-top:10px">
+          <p class="petit"><b>Copie-la maintenant</b> (elle ne sera plus montrée) et donne-la à Claude avec ce message :</p>
+          <div class="cle" id="cleTexte"></div>
+          <textarea id="cleMessage" rows="4" readonly style="margin-top:6px"></textarea>
+          <button id="btnCopierCle">📋 Copier le message</button>
+        </div>
       </div>
       <div class="bloc">
         <h2>Les rôles</h2>
         <div class="roles">
-          <b>👑 Chef</b><span>Tout : modifier, publier le jeu, envoyer sur GitHub, revenir en arrière, les comptes et le partage. Pour toi, sur tes deux PC.</span>
-          <b>🛠 Admin</b><span>Modifier le jeu dans tous les outils et enregistrer des versions. Pas : publier, envoyer ou récupérer sur GitHub, revenir en arrière, les comptes.</span>
-          <b>👁 Visiteur</b><span>Tout voir, rien enregistrer. Pour un prof, le jury du bac.</span>
-          <b>🎮 Joueur</b><span>Le jeu seulement (<code>/jouer</code>) : il ne voit pas le Studio, ni les boss ni l'histoire à l'avance.</span>
+          <b>👑 Chef</b><span>Tout : modifier, publier le jeu, GitHub, revenir en arrière, les comptes et les portes. Toi, sur tes deux PC.</span>
+          <b>🛠 Admin</b><span>Modifier le jeu dans tous les outils, enregistrer des versions. Pas : publier, envoyer ou récupérer sur GitHub, revenir en arrière, les comptes.</span>
+          <b>👁 Visiteur</b><span>Tout voir, rien enregistrer. Le jury du bac, un prof.</span>
+          <b>🎮 Joueur</b><span>Le jeu seulement (<code>/jouer</code>) : ni le Studio, ni les boss, ni l'histoire à l'avance.</span>
+          <b>🤖 Assistant</b><span>Claude : tout voir, lancer le médecin et les bancs. Rien enregistrer.</span>
         </div>
       </div>
     </div>
     <div>
       <div class="bloc">
-        <h2>🌐 Partager sur internet (Tailscale Funnel)</h2>
-        <div id="partage" class="petit discret">…</div>
+        <h2>Les deux portes</h2>
+        <div id="portes" class="petit discret">…</div>
       </div>
       <div class="bloc">
         <h2>Connectés maintenant</h2>
         <div id="connectes" class="petit"></div>
       </div>
       <div class="bloc petit">
-        <h2>Pour installer le partage (une fois)</h2>
+        <h2>La première fois</h2>
         <ol class="pas">
-          <li>Installe Tailscale sur ce PC : <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>, et connecte-toi (un compte gratuit).</li>
-          <li>Crée ici au moins un compte (sinon, le partage refuse de s'ouvrir).</li>
-          <li>Clique « Ouvrir le partage ». La première fois, Tailscale demande d'autoriser Funnel pour ce PC : il donne un lien, ouvre-le et accepte.</li>
-          <li>Donne l'adresse <code>https://….ts.net</code> aux autres. Elle reste la même tant que le PC garde son nom.</li>
+          <li>Tailscale installé et connecté sur ce PC (c'est fait si la porte dit ton adresse <code>….ts.net</code>).</li>
+          <li><b>🔐 Ouvrir la porte privée</b>. La première fois, Tailscale donne un lien pour activer <b>Serve</b> (et HTTPS) sur ton réseau : ouvre-le, accepte, recommence.</li>
+          <li>Installe Tailscale sur ton 2ᵉ PC et ton téléphone avec le même compte ; pour le groupe : invite-les dans ton réseau Tailscale, ou partage-leur seulement ce PC (console Tailscale → la machine → « Share »).</li>
+          <li>Relie chaque personne à son compte Tailscale (ci-contre). Quelqu'un qui passe par la porte privée sans être relié apparaît dans « Vus à la porte privée » : un clic le relie.</li>
+          <li><b>🌐 La porte publique</b>, seulement quand il le faut (un oral, des joueurs) : des comptes avec mot de passe d'abord ; Tailscale demande d'activer <b>Funnel</b> une fois, avec un lien.</li>
         </ol>
-        <p class="discret">Le partage ne marche que tant que ce PC est allumé et que le Studio tourne (la fenêtre noire). Fermer RPG Maker pendant que d'autres enregistrent : le Studio refuse d'écrire tant qu'il est ouvert. Raccourci : <code>STUDIO.bat partager</code>.</p>
+        <p class="discret">Les portes ne vivent que tant que ce PC est allumé et que le Studio tourne. Raccourci : <code>STUDIO.bat partager</code> (ouvre la privée, et la publique s'il y a des mots de passe), <code>STUDIO.bat fermer-partage</code>.</p>
       </div>
     </div>
   </div>
@@ -78,8 +100,8 @@
 <script src="/pages/commun.js"></script>
 <script>
 'use strict';
-var $ = S.$, h = S.h, NOMS = {}, ROLES = [];
-var ICONES = { chef: '👑', admin: '🛠', visiteur: '👁', joueur: '🎮' };
+var $ = S.$, h = S.h, NOMS = {}, ROLES = [], MOI = null;
+var ICONES = { chef: '👑', admin: '🛠', visiteur: '👁', joueur: '🎮', assistant: '🤖' };
 function date(d) { if (!d) return '—'; var x = new Date(d); return x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
 function selectRole(valeur, quand) {
   var s = h('select', { onchange: function () { quand(s.value); } });
@@ -92,60 +114,128 @@ function poser(d, ok) {
 function charger() {
   S.api('/api/acces/comptes').then(function (c) {
     NOMS = c.nomsRoles; ROLES = c.roles;
-    var nr = $('nRole'); if (!nr.options.length) { ROLES.forEach(function (r) { nr.appendChild(h('option', { value: r, texte: ICONES[r] + ' ' + NOMS[r] })); }); nr.value = 'admin'; }
+    var nr = $('nRole'); if (!nr.options.length) { ROLES.filter(function (r) { return r !== 'assistant'; }).forEach(function (r) { nr.appendChild(h('option', { value: r, texte: ICONES[r] + ' ' + NOMS[r] })); }); nr.value = 'admin'; }
     var tb = S.vider($('comptes'));
-    if (!c.comptes.length) tb.appendChild(h('tr', null, h('td', { colspan: 4, classe: 'discret', texte: 'Aucun compte : personne d\'autre que ce PC ne peut entrer.' })));
+    if (!c.comptes.length) tb.appendChild(h('tr', null, h('td', { colspan: 5, classe: 'discret', texte: 'Aucun compte : personne d\'autre que ce PC ne peut entrer.' })));
     c.comptes.forEach(function (x) {
+      var par = h('div', { classe: 'par' },
+        x.mdp ? h('span', { texte: '🌐 mot de passe' }) : null,
+        x.tailscale ? h('span', { texte: '🔐 ' + x.tailscale }) : null,
+        x.cle ? h('span', { texte: '🤖 clé ' + (x.cleDebut || '') + '…' }) : null,
+        !x.mdp && !x.tailscale && !x.cle ? h('span', { texte: 'rien : il ne peut pas entrer' }) : null);
       tb.appendChild(h('tr', { classe: x.actif ? '' : 'ferme' },
         h('td', null, h('b', { texte: x.nom })),
         h('td', null, selectRole(x.role, function (v) { poser({ nom: x.nom, role: v }, x.nom + ' : ' + NOMS[v]); })),
+        h('td', null, par),
         h('td', { classe: 'petit discret', texte: date(x.derniere) }),
         h('td', null, h('div', { classe: 'rangee' },
-          h('button', { texte: '🔑 Mot de passe', onclick: function () {
-            var m = prompt('Nouveau mot de passe pour ' + x.nom + ' (8 caractères au moins). Ses connexions en cours seront fermées.');
+          h('button', { texte: '🔑', title: 'Mot de passe (porte publique)', onclick: function () {
+            var m = prompt('Mot de passe pour ' + x.nom + ' (8 caractères au moins). Ses connexions en cours seront fermées.');
             if (m) poser({ nom: x.nom, mdp: m }, 'Mot de passe changé.');
           } }),
-          h('button', { texte: x.actif ? '⏸ Fermer' : '▶ Rouvrir', title: x.actif ? 'Il ne peut plus entrer (le compte reste, on peut le rouvrir)' : '', onclick: function () { poser({ nom: x.nom, actif: !x.actif }, x.actif ? x.nom + ' ne peut plus entrer.' : x.nom + ' peut de nouveau entrer.'); } })))));
+          h('button', { texte: '🔐', title: 'Son compte Tailscale (porte privée)', onclick: function () {
+            var t = prompt('Le compte Tailscale de ' + x.nom + ' (son adresse de connexion, par exemple lea@gmail.com). Vide : délier.', x.tailscale || '');
+            if (t !== null) poser({ nom: x.nom, tailscale: t }, t ? x.nom + ' entre par la porte privée sans mot de passe.' : x.nom + ' n\'est plus relié à Tailscale.');
+          } }),
+          h('button', { texte: x.actif ? '⏸' : '▶', title: x.actif ? 'Fermer : il ne peut plus entrer (rouvrable)' : 'Rouvrir', onclick: function () { poser({ nom: x.nom, actif: !x.actif }, x.actif ? x.nom + ' ne peut plus entrer.' : x.nom + ' peut de nouveau entrer.'); } })))));
     });
+    // les membres du réseau Tailscale passés par la porte privée sans compte relié
+    var inc = S.vider($('inconnus'));
+    if (c.inconnus && c.inconnus.length) {
+      inc.appendChild(h('h2', { style: 'margin-top:16px', texte: '🔐 Vus à la porte privée, sans compte' }));
+      c.inconnus.forEach(function (u) {
+        var choix = h('select', null, h('option', { value: '', texte: '— le relier à… —' }));
+        c.comptes.filter(function (x) { return !x.tailscale; }).forEach(function (x) { choix.appendChild(h('option', { value: x.nom, texte: x.nom })); });
+        choix.appendChild(h('option', { value: '+', texte: '＋ un compte neuf à son nom' }));
+        choix.onchange = function () {
+          if (choix.value === '+') { var r = prompt('Son rôle : chef, admin, visiteur ou joueur ?', 'admin'); if (r) poser({ nom: (u.nom || u.login).slice(0, 30), role: r.trim(), tailscale: u.login }, 'Compte créé.'); }
+          else if (choix.value) poser({ nom: choix.value, tailscale: u.login }, choix.value + ' : relié à ' + u.login + '.');
+        };
+        inc.appendChild(h('div', { classe: 'rangee', style: 'padding:4px 0' }, h('b', { texte: u.nom }), h('span', { classe: 'discret petit', texte: u.login + ' · ' + date(u.vu) }), choix));
+      });
+    }
   }).catch(function (e) { S.toast(e.message, true); });
 }
 $('btnCreer').onclick = function () {
-  var nom = $('nNom').value.trim();
-  poser({ nom: nom, role: $('nRole').value, mdp: $('nMdp').value }, 'Compte « ' + nom + ' » créé.').then(function (r) { if (r) { $('nNom').value = ''; $('nMdp').value = ''; } });
+  var nom = $('nNom').value.trim(), d = { nom: nom, role: $('nRole').value };
+  if ($('nMdp').value) d.mdp = $('nMdp').value;
+  if ($('nTs').value.trim()) d.tailscale = $('nTs').value.trim();
+  poser(d, 'Compte « ' + nom + ' » créé.').then(function (r) { if (r) { $('nNom').value = ''; $('nMdp').value = ''; $('nTs').value = ''; } });
 };
-function partage(action) {
-  var div = $('partage'); div.textContent = action ? 'Tailscale répond… (quelques secondes)' : '…';
-  (action ? S.api('/api/acces/partage/' + action, {}) : S.api('/api/acces/partage')).then(function (p) {
-    S.vider(div);
-    if (!p.installe) {
-      div.appendChild(h('p', { html: 'Tailscale n\'est pas installé sur ce PC. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Le télécharger</a>, puis reviens ici.' }));
-      return;
-    }
-    if (p.ouvert) {
-      div.appendChild(h('p', { html: '<span class="pastille ok">Ouvert</span> Le Studio est joignable sur internet, à cette adresse :' }));
-      div.appendChild(h('div', { classe: 'adresse', texte: p.adresse || '(adresse non lue : voir ci-dessous)' }));
-      div.appendChild(h('div', { classe: 'rangee', style: 'margin-top:8px' },
-        p.adresse ? h('button', { texte: '📋 Copier l\'adresse', onclick: function () { navigator.clipboard.writeText(p.adresse).then(function () { S.toast('Copiée.'); }); } }) : null,
-        h('button', { texte: '■ Fermer le partage', onclick: function () { partage('fermer'); } })));
-    } else {
-      div.appendChild(h('p', { html: '<span class="pastille">Fermé</span> Seul ce PC peut ouvrir le Studio.' }));
-      div.appendChild(h('button', { classe: 'principal', texte: '🌐 Ouvrir le partage', onclick: function () { partage('ouvrir'); } }));
-    }
-    if (p.texte) div.appendChild(h('details', { style: 'margin-top:8px' }, h('summary', { texte: 'Ce que dit Tailscale' }), h('div', { classe: 'console', texte: p.texte })));
-  }).catch(function (e) { div.textContent = ''; div.appendChild(h('div', { classe: 'console', texte: e.message })); div.appendChild(h('button', { texte: 'Revoir l\'état', onclick: function () { partage(); } })); });
+// ── la clé de Claude
+var ETAT = null;
+$('btnCle').onclick = function () {
+  if (!confirm('Une nouvelle clé pour le compte « Claude » ? Une ancienne clé ne marchera plus.')) return;
+  S.api('/api/acces/cle', { nom: 'Claude' }).then(function (r) {
+    $('cleMontree').style.display = ''; $('cleTexte').textContent = r.cle;
+    var adr = (ETAT && ETAT.publique && ETAT.publique.adresse) || 'https://<ton-pc>.ts.net/';
+    $('cleMessage').value = 'Le Studio de mon PC est ouvert pour toi (compte « ' + r.nom + ' », rôle ' + (NOMS[r.role] || r.role) + ').\n' +
+      'Adresse : ' + adr + (ETAT && ETAT.publique && ETAT.publique.ouverte ? '' : '  (j\'ouvre la porte publique quand tu en as besoin)') + '\n' +
+      'Clé : ' + r.cle + '\nEn-tête à envoyer : Authorization: Bearer <la clé>. Ne l\'écris dans aucun fichier.';
+    charger();
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnRetirerCle').onclick = function () {
+  S.api('/api/acces/cle/retirer', { nom: 'Claude' }).then(function () { S.toast('La clé de Claude ne marche plus.'); $('cleMontree').style.display = 'none'; charger(); }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnCopierCle').onclick = function () { navigator.clipboard.writeText($('cleMessage').value).then(function () { S.toast('Copié.'); }); };
+// ── les deux portes
+function porte(nom, cle, p, desc, erreur) {
+  var b = h('div', { classe: 'porte' });
+  b.appendChild(h('h3', null, nom, h('span', { classe: 'pastille ' + (p.ouverte ? 'ok' : ''), texte: p.ouverte ? 'Ouverte' : 'Fermée' })));
+  b.appendChild(h('div', { classe: 'discret', texte: desc }));
+  if (p.adresse) b.appendChild(h('div', { classe: 'adresse', texte: p.adresse }));
+  if (erreur && erreur.porte === cle) {
+    b.appendChild(h('div', { style: 'color:var(--alerte);margin-top:6px', texte: erreur.message }));
+    if (erreur.lien) b.appendChild(h('a', { classe: 'lien-ts', href: erreur.lien, target: '_blank', rel: 'noopener', texte: '→ Activer sur Tailscale (ouvre la page, accepte, puis « Ouvrir » de nouveau)' }));
+  }
+  b.appendChild(h('div', { classe: 'rangee', style: 'margin-top:6px' },
+    p.ouverte ? h('button', { texte: '📋 Copier l\'adresse', onclick: function () { navigator.clipboard.writeText(p.adresse).then(function () { S.toast('Copiée.'); }); } }) : null,
+    p.ouverte ? h('button', { texte: '■ Fermer', onclick: function () { action('fermer', cle); } })
+              : h('button', { classe: 'principal', texte: (cle === 'privee' ? '🔐' : '🌐') + ' Ouvrir', onclick: function () { action('ouvrir', cle); } })));
+  return b;
 }
+function dessinerPortes(p, erreur) {
+  ETAT = p;
+  var d = S.vider($('portes'));
+  if (!p.installe) { d.appendChild(h('p', { html: 'Tailscale n\'est pas installé sur ce PC. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Le télécharger</a>, puis reviens ici.' })); return; }
+  if (!p.connecte) d.appendChild(h('p', { style: 'color:var(--alerte)', texte: 'Tailscale est installé mais pas connecté : ouvre-le (l\'icône près de l\'horloge) et connecte-toi.' }));
+  else if (p.compte) { d.appendChild(h('p', { classe: 'petit', texte: 'Ton réseau Tailscale : ' + p.compte })); if (!(MOI && MOI.tailscale)) $('monTs').textContent = p.compte; }
+  d.appendChild(porte('🔐 La porte privée', 'privee', p.privee, 'Ton réseau Tailscale seulement. Ceux qui y sont reliés entrent sans mot de passe.', erreur));
+  d.appendChild(porte('🌐 La porte publique', 'publique', p.publique, 'Internet (Funnel). Mot de passe obligatoire. À ouvrir quand il le faut.', erreur));
+  if (p.texte && p.texte !== '{}') d.appendChild(h('details', null, h('summary', { texte: 'Ce que dit Tailscale' }), h('div', { classe: 'console', texte: p.texte })));
+}
+function action(quoi, cle) {
+  $('portes').style.opacity = .5;
+  S.api('/api/acces/partage/' + quoi + '/' + cle, {}).then(function (p) { $('portes').style.opacity = 1; dessinerPortes(p); })
+    .catch(function (e) {
+      $('portes').style.opacity = 1;
+      S.api('/api/acces/partage').then(function (p) { dessinerPortes(p, { porte: cle, message: e.message, lien: e.lien }); });
+    });
+}
+// S.api ne garde que le message : on relit le lien de Tailscale dans la réponse
+var apiDuStudio = S.api;
+S.api = function (chemin, corps) {
+  if (!/^\/api\/acces\/partage\//.test(chemin)) return apiDuStudio(chemin, corps);
+  return fetch(chemin, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) }).then(function (r) {
+    return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.erreur || ('Erreur ' + r.status)); e.lien = d.lien; throw e; } return d; });
+  });
+};
 function connectes() {
   S.api('/api/acces/connectes').then(function (r) {
     var d = S.vider($('connectes'));
     if (!r.connectes.length) d.appendChild(h('span', { classe: 'discret', texte: 'Personne.' }));
+    var PORTE = { 'ce-pc': '🏠', privee: '🔐', publique: '🌐' };
     r.connectes.forEach(function (p) {
-      d.appendChild(h('div', { style: 'padding:3px 0' }, h('b', { texte: (ICONES[p.role] || '') + ' ' + p.nom }), ' ',
+      d.appendChild(h('div', { style: 'padding:3px 0' }, h('b', { texte: (ICONES[p.role] || '') + ' ' + p.nom }), ' ', h('span', { title: 'par où', texte: PORTE[p.porte] || '' }), ' ',
         h('span', { classe: 'discret', texte: '— ' }), p.page ? h('a', { href: p.page, texte: p.titre || p.page }) : '—'));
     });
   }).catch(function () {});
 }
-$('btnDemander').onclick = function () { S.demander({ outil: 'comptes' }, 'Les comptes et le partage du Studio.'); };
-charger(); partage(); connectes(); setInterval(connectes, 15000);
+fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) { MOI = m; $('monTs').textContent = m.tailscale || 'ton adresse Tailscale'; }).catch(function () {});
+$('btnDemander').onclick = function () { S.demander({ outil: 'comptes' }, 'Les comptes et les deux portes du Studio.'); };
+charger(); S.api('/api/acces/partage').then(function (p) { dessinerPortes(p); }).catch(function (e) { $('portes').textContent = e.message; });
+connectes(); setInterval(connectes, 15000);
 </script>
 </body>
 </html>
