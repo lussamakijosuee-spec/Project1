@@ -434,6 +434,7 @@ function envoyerJSON(res, code, objet) {
 }
 var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur chaque page du Studio
 var BADGE = '<script src="/pages/acces.js"></script>';            // qui je suis, qui est connecté (le portier)
+var BARRE = '<script src="/pages/barre.js"></script>';            // ☰ la barre des outils et la personnalisation (2026-12-14)
 var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1 };          // ces deux pages restent nues
 function servirFichier(res, base, relatif) {
     var f = path.resolve(base, '.' + path.sep + relatif);
@@ -443,7 +444,7 @@ function servirFichier(res, base, relatif) {
         if (base === PAGES && /\.html$/i.test(f)) {
             var html = fs.readFileSync(f, 'utf8');
             if (!SANS_AJOUT[path.basename(f)]) {
-                var ajout = (html.indexOf('/pages/recherche.js') < 0 ? RECHERCHE : '') + (html.indexOf('/pages/acces.js') < 0 ? BADGE : '');
+                var ajout = (html.indexOf('/pages/recherche.js') < 0 ? RECHERCHE : '') + (html.indexOf('/pages/acces.js') < 0 ? BADGE : '') + (html.indexOf('/pages/barre.js') < 0 ? BARRE : '');
                 if (ajout) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, ajout + '\n</body>') : html + ajout;
             }
             var b = Buffer.from(html, 'utf8');
