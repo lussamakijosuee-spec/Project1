@@ -93,6 +93,15 @@ var reseau = [];
     });
 })(WWW);
 reseau = Array.from(new Set(reseau));
+// les packs installés en entier, reconnus à leur préfixe (2026-12-14 : Thalzon's Battlers, « Tout dans le jeu »)
+var PACKS = [
+    { prefixe: 'Thalzon_', texte: 'Thalzon — « Thalzon\'s Battlers » (https://guild.rpgmakerofficial.com/t/topic/1724) : gratuit pour un usage commercial ou non avec RPG Maker. L\'auteur demande d\'être prévenu par message privé pour la forme du crédit, une fois le jeu presque terminé.' }
+];
+PACKS.forEach(function (pk) {
+    var n = 0;
+    (function compter(d) { if (!fs.existsSync(d)) return; fs.readdirSync(d, { withFileTypes: true }).forEach(function (e) { if (e.isDirectory()) compter(path.join(d, e.name)); else if (e.name.indexOf(pk.prefixe) === 0) n++; }); })(WWW);
+    if (n) lignes.push('PACK : ' + pk.texte + ' (' + n + ' image' + (n > 1 ? 's' : '') + ' dans le jeu)', '');
+});
 var licences = [], dossierLic = path.join(RACINE, 'ressources_internet');
 try { licences = fs.readdirSync(dossierLic).filter(function (f) { return /^INSTALLES.*\.md$/i.test(f); }); } catch (e) { }
 lignes.push('RESSOURCES D\'INTERNET (' + reseau.length + ' dans le jeu)');
