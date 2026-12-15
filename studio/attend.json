@@ -1,0 +1,74 @@
+{
+ "etats": {
+  "07029e22a5fe": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:08",
+   "texte": "Étape 2 — les 546 fiches (sauf Dono, son Esprit, Donovano le Second, Kevératus, la Reine et son avatar, le troll) portent `<Monde: chapitre1 | exterieur | chapitre2 | chapitre3 | inconnu>`, et `<Peupl",
+   "article": "Le rework des ennemis du Chapitre 1 et du dehors"
+  },
+  "2e3236db754f": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:09",
+   "texte": "⚠ La Chauve-souris est un Murmure (Notion) alors que le .docx met des « chauves-souris géantes » au dehors : à JOKO.",
+   "article": "Le rework des ennemis du Chapitre 1 et du dehors"
+  },
+  "cd21747818f4": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:09",
+   "texte": "pas de `<Boss>`, pour que leur peuple et Parler jouent) — images d'`img/sv_enemies` (à JOKO)",
+   "article": "Le rework des ennemis du Chapitre 1 et du dehors"
+  },
+  "4a3181642973": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:09",
+   "texte": "Aucune n'est posée sur une carte : à JOKO.",
+   "article": "Le rework des ennemis du Chapitre 1 et du dehors"
+  },
+  "128552da89aa": {
+   "etat": "regle",
+   "note": "oui",
+   "date": "2026-12-15 08:09",
+   "texte": "relancé, l'outil des scènes retirerait les scènes de Fanchon et de Barnabé du Marché et du Village de Pêche — pas fait, à JOKO)",
+   "article": "Les voix de la Bible"
+  },
+  "85472692c554": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:10",
+   "texte": "Ni le niveau, ni le rang de la faille, ni d'où vient le héros : à JOKO.",
+   "article": "La situation"
+  },
+  "7ec9373b80a9": {
+   "etat": "plustard",
+   "note": "",
+   "date": "2026-12-15 08:10",
+   "texte": "Le rang de menace reste à JOKO.",
+   "article": "La situation"
+  },
+  "3e407747c17a": {
+   "etat": "regle",
+   "note": "oui c'est normal",
+   "date": "2026-12-15 08:10",
+   "texte": "la chaîne des échanges (la Femme du pêcheur) passe par le Village Montagnard retiré : laissée à JOKO.",
+   "article": "La situation"
+  },
+  "5e81b7212a08": {
+   "etat": "regle",
+   "note": "oui",
+   "date": "2026-12-15 08:11",
+   "texte": "les « lac » de la plage, du bar, de l'auberge et de Ninon sont passés à la mer — sauf le rêve d'Élise (l'étang derrière la faille) et deux phrases à JOKO (la rumeur de Colin, la quête du couteau de To",
+   "article": "La situation"
+  },
+  "c674d05c063c": {
+   "etat": "regle",
+   "note": "c'est normal ",
+   "date": "2026-12-15 08:11",
+   "texte": "Trouvé en le faisant : l'événement « Arène » de la carte 1 lance la troupe 830 (« ◈ Donovano, le Mana Parfait »), pas la 92 d'Ardélia (« Ardélia, la Souveraine Écarlate » le dit), et aucun événement n",
+   "article": "⚔ L'arène"
+  }
+ }
+}
