@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier des séquences — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 270px 1fr 250px; min-height: 0; }
+  .gauche, .palette { border-right: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .palette { border-right: 0; border-left: 1px solid var(--bord); overflow: auto; padding: 8px; font-size: 12px; }
+  .gauche .outils { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .gauche input { width: 100%; box-sizing: border-box; }
+  #fiches { flex: 1; overflow: auto; }
+  .fi { padding: 4px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .fi:hover, .fi.choisie { background: var(--accent-doux); } .fi.choisie { border-left: 3px solid var(--accent); }
+  .fi .m { font-size: 11px; color: var(--discret); margin-left: auto; white-space: nowrap; }
+  .fi.sans { opacity: .6; }
+  .milieu { overflow: auto; padding: 12px 16px 90px; }
+  .tete { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .tete h2 { margin: 0; font-size: 20px; }
+  .frise { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap: 8px; align-items: start; }
+  .col { border: 1px solid var(--bord); border-radius: 10px; background: var(--panneau); padding: 6px; min-height: 120px; }
+  .col.focus { outline: 2px solid var(--accent); }
+  .col.survol { background: var(--accent-doux); }
+  .col h3 { margin: 0 0 2px; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .col h3 .duree { margin-left: auto; font-size: 11px; color: var(--discret); font-weight: normal; }
+  .col .aide { font-size: 11px; color: var(--discret); margin-bottom: 4px; }
+  .col.defaut .bloc { opacity: .5; }
+  .bloc { border: 1px solid var(--bord); border-left: 4px solid #999; border-radius: 6px; padding: 3px 5px; margin: 3px 0; background: var(--fond); font-size: 12px; cursor: default; }
+  .bloc.glisse { opacity: .35; }
+  .bloc .l1 { display: flex; gap: 4px; align-items: flex-start; }
+  .bloc .poignee { cursor: grab; color: var(--discret); user-select: none; }
+  .bloc .fr { flex: 1; }
+  .bloc .brut { font-family: monospace; font-size: 11px; color: var(--discret); word-break: break-word; cursor: text; }
+  .bloc input.brut { width: 100%; box-sizing: border-box; color: inherit; }
+  .bloc .x { cursor: pointer; color: var(--discret); border: 0; background: none; padding: 0 2px; }
+  .bloc .constat { font-size: 11px; color: #c0392b; } .bloc .constat.leger { color: #b9770e; }
+  .bloc.change { background: #fff4c2; } @media (prefers-color-scheme: dark) { .bloc.change { background: #4a4020; } }
+  .f-animation { border-left-color: #8e44ad; } .f-mouvement { border-left-color: #27ae60; } .f-camera { border-left-color: #2980b9; }
+  .f-ecran { border-left-color: #e67e22; } .f-son { border-left-color: #16a085; } .f-attente { border-left-color: #7f8c8d; }
+  .f-coup { border-left-color: #c0392b; } .f-systeme { border-left-color: #34495e; } .f-condition { border-left-color: #d35400; }
+  .f-commentaire { border-left-color: #bdc3c7; font-style: italic; } .f-inconnue { border-left-color: #000; border-style: dashed; } .f-vide { border-left-color: transparent; opacity: .5; }
+  .palette h4 { margin: 10px 0 3px; font-size: 12px; }
+  .pal { border: 1px solid var(--bord); border-radius: 6px; padding: 2px 5px; margin: 2px 0; cursor: grab; background: var(--fond); }
+  .pal code { font-size: 11px; }
+  .constats { margin: 6px 0; font-size: 12px; } .constats div { margin: 2px 0; }
+  .grave { color: #c0392b; } .leger { color: #b9770e; }
+  .barre-bas { position: fixed; bottom: 0; left: 270px; right: 250px; display: flex; gap: 8px; align-items: center; padding: 8px 16px; background: var(--panneau); border-top: 1px solid var(--bord); }
+  .barre-bas.cachee { display: none; }
+  .puce { display: inline-block; font-size: 11px; padding: 0 6px; border: 1px solid var(--bord); border-radius: 10px; background: var(--fond); }
+  #modaleJeu .cadre { width: 860px; } #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+  details.note pre { font-size: 11px; white-space: pre-wrap; max-height: 240px; overflow: auto; background: var(--fond); padding: 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🎬 L'atelier des séquences</h1>
+  <span class="pastille" id="pastille" style="margin-left:12px"></span>
+  <button id="btnDemander" style="margin-left:auto">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="outils">
+      <input id="cherche" placeholder="Nom ou numéro">
+      <select id="filtre"><option value="avec">avec une séquence</option><option value="tout">toutes</option><option value="sans">sans séquence (le défaut de Yanfly)</option><option value="alertes">avec un signe ⚠</option></select>
+      <select id="genre"><option value="">compétences et objets</option><option value="competence">compétences</option><option value="objet">objets</option></select>
+    </div>
+    <div id="fiches"></div>
+  </div>
+  <div class="milieu" id="milieu"><div class="vide">Choisis une compétence à gauche : sa séquence d'action (ce que Yanfly joue quand on la lance) en blocs, partie par partie.</div></div>
+  <div class="palette" id="palette"></div>
+</div>
+<div class="barre-bas cachee" id="barre">
+  <b id="etatBrouillon"></b><span class="discret petit" id="detailBrouillon" style="flex:1"></span>
+  <button id="btnDefaire">Défaire le brouillon</button><button id="btnEnregistrer" class="primaire">💾 Enregistrer</button>
+</div>
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>🎮 Essayer</b><span class="discret petit" id="etatJeu" style="flex:1"></span>
+    <button id="btnLancer" class="principal">▶ Lancer la compétence</button><button id="btnFermer">Fermer</button></div>
+  <iframe id="jeu" title="Le combat dans le jeu"></iframe>
+  <div class="petit discret">Le vrai jeu, avec la séquence du brouillon. Rien n'est écrit. Les combattants ne tombent pas (Immortel) ; chaque « ▶ » reprend le brouillon tel qu'il est.</div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script src="/pages/sequences_mots.js"></script>
+<script>
+var $ = S.$, L = [], CAT = null, F = null, B = null, focus = 'setup', dernierLot = null, editeurOuvert = false, constats = [], glisse = null, A = { W: null };
+var Q = new URLSearchParams(location.search);
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; });
+function cle() { return 'sequences.brouillon.' + F.genre + ':' + F.id; }
+
+// ── une ligne : comme Yanfly (le dernier « : » suivi d'une espace) ──
+function lire(brut) {
+  var m = /[ ]*(.*):[ ](.*)/i.exec(brut), cmd, args;
+  if (m) { cmd = m[1].trim(); args = m[2].split(',').map(function (a) { return a.trim(); }); } else { cmd = String(brut).trim(); args = []; }
+  return { cmd: cmd, args: args };
+}
+function famille(cmd) {
+  if (cmd === '') return 'vide';
+  if (/^\/\//.test(cmd)) return 'commentaire';
+  var u = cmd.toUpperCase();
+  for (var i = 0; i < CAT.motifs.length; i++) if (CAT.motifs[i].re.test(u)) return CAT.motifs[i].famille;
+  return 'inconnue';
+}
+function enFrancais(brut) {
+  var x = lire(brut);
+  if (/^\/\//.test(x.cmd)) return brut.trim().replace(/^\/\/\s*/, '');
+  try { var t = window.SequencesMots && SequencesMots.traduire(x.cmd.toUpperCase(), x.args); if (t) return t; } catch (e) { }
+  return null;
+}
+function duree(lignes) {
+  var n = 0, plus = false;
+  (lignes || []).forEach(function (l) { var x = lire(l), u = x.cmd.toUpperCase(); if (u === 'WAIT') n += Number(x.args[0]) || 0; else if (/^WAIT FOR|^MOTION WAIT|^ANIMATION WAIT/.test(u)) plus = true; });
+  return (n || plus) ? '≈ ' + (Math.round(n / 6) / 10).toString().replace('.', ',') + ' s' + (plus ? ' +' : '') : '';
+}
+
+// ── la liste ──
+function liste() {
+  var b = S.vider($('fiches')), q = $('cherche').value.trim().toLowerCase(), fl = $('filtre').value, g = $('genre').value, n = 0;
+  L.filter(function (f) {
+    if (g && f.genre !== g) return false;
+    if (fl === 'avec' && !f.sequence) return false; if (fl === 'sans' && f.sequence) return false;
+    if (fl === 'alertes' && !f.alerte) return false;
+    return !q || String(f.id) === q || f.nom.toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 600).forEach(function (f) {
+    n++;
+    b.appendChild(S.h('div', { classe: 'fi' + (f.sequence ? '' : ' sans') + (F && F.genre === f.genre && F.id === f.id ? ' choisie' : ''), 'data-cle': f.genre + ':' + f.id, onclick: function () { ouvrir(f.genre, f.id); } },
+      S.h('span', {}, (f.genre === 'objet' ? '🧪 ' : '') + f.id + ' · ' + f.nom), S.h('span', { classe: 'm' }, f.alerte ? '⚠ ' : '', f.sequence ? f.lignes + ' l.' : 'défaut')));
+  });
+  if (!n) b.appendChild(S.h('div', { classe: 'vide' }, 'Rien.'));
+}
+
+// ── la palette ──
+function palette() {
+  var p = S.vider($('palette'));
+  p.appendChild(S.h('div', { classe: 'petit discret' }, 'Glisse une commande dans une partie, ou clique : elle s\'ajoute à la partie encadrée.'));
+  Object.keys(CAT.familles).forEach(function (k) {
+    var cs = CAT.commandes.filter(function (c) { return c.famille === k; }); if (!cs.length) return;
+    p.appendChild(S.h('h4', {}, CAT.familles[k].icone + ' ' + CAT.familles[k].nom));
+    cs.forEach(function (c) {
+      var d = S.h('div', { classe: 'pal', draggable: 'true', title: c.aide, onclick: function () { ajouter(focus, c.modele); },
+        ondragstart: function (ev) { glisse = { neuf: c.modele }; ev.dataTransfer.setData('text/plain', c.modele); } }, S.h('code', {}, c.modele));
+      p.appendChild(d);
+    });
+  });
+  p.appendChild(S.h('h4', {}, '📋 Copier une séquence'));
+  var sel = S.h('input', { id: 'copierDe', placeholder: 'Nom ou numéro d\'une compétence', list: 'listeCopier' });
+  var dl = S.h('datalist', { id: 'listeCopier' }); L.filter(function (f) { return f.sequence; }).forEach(function (f) { dl.appendChild(S.h('option', { valeur: f.genre[0] + f.id + ' · ' + f.nom })); });
+  p.appendChild(sel); p.appendChild(dl);
+  p.appendChild(S.h('button', { onclick: copier, style: 'margin-top:4px' }, 'Prendre toute sa séquence'));
+  p.appendChild(S.h('div', { classe: 'petit discret' }, 'Des séquences déjà dans ton jeu : un coup, un sort, une zone avec caméra… Elles remplacent le brouillon (« Défaire » le rend).'));
+}
+function copier() {
+  var v = $('copierDe').value.trim(), m = /^([co])(\d+)/.exec(v) || /^()(\d+)/.exec(v), f;
+  if (m) f = L.find(function (x) { return x.id === Number(m[2]) && (!m[1] || x.genre[0] === m[1]); });
+  else f = L.find(function (x) { return x.nom.toLowerCase() === v.toLowerCase(); });
+  if (!F) return S.toast('Ouvre d\'abord une compétence.', true);
+  if (!f) return S.toast('Introuvable : « ' + v + ' ».', true);
+  S.api('/api/sequences/fiche?genre=' + f.genre + '&id=' + f.id).then(function (x) {
+    B = {}; CAT.types.forEach(function (t) { B[t.cle] = x.blocs[t.cle] ? x.blocs[t.cle].slice() : null; });
+    S.toast('La séquence de « ' + x.nom + ' » est dans le brouillon.'); changer();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+
+// ── ouvrir une fiche ──
+function ouvrir(genre, id) {
+  return S.api('/api/sequences/fiche?genre=' + genre + '&id=' + id).then(function (x) {
+    F = x; B = {}; CAT.types.forEach(function (t) { B[t.cle] = x.blocs[t.cle] ? x.blocs[t.cle].slice() : null; });
+    var g = null; try { g = JSON.parse(localStorage.getItem(cle()) || 'null'); } catch (e) { }
+    if (g && g.avant === F.note) { B = g.blocs; S.toast('Ton brouillon de « ' + F.nom + ' » est repris.'); }
+    else if (g) { localStorage.removeItem(cle()); S.toast('La fiche a changé depuis ton brouillon : il est oublié.', true); }
+    history.replaceState(null, '', '/sequences?genre=' + genre + '&id=' + id);
+    liste(); dessiner(); verifierBrouillon();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function original(k) { return F.blocs[k] ? F.blocs[k] : null; }
+function sale() { return CAT.types.some(function (t) { return JSON.stringify(B[t.cle]) !== JSON.stringify(original(t.cle)); }); }
+function changer() {
+  if (sale()) localStorage.setItem(cle(), JSON.stringify({ avant: F.note, blocs: B })); else localStorage.removeItem(cle());
+  dessiner(); verifierBrouillon();
+}
+var _v = 0;
+function verifierBrouillon() {
+  var n = ++_v;
+  S.api('/api/sequences/verifier', { genre: F.genre, id: F.id, blocs: B }).then(function (r) { if (n !== _v) return; constats = r.constats; F.noteBrouillon = r.note; dessinerConstats(); }).catch(function () { });
+}
+
+// ── dessiner ──
+function dessiner() {
+  var m = S.vider($('milieu'));
+  m.appendChild(S.h('div', { classe: 'tete' },
+    S.h('h2', {}, (F.genre === 'objet' ? '🧪 Objet ' : 'Compétence ') + F.id + ' · ' + F.nom),
+    S.h('span', { classe: 'puce', title: 'Comment Yanfly la joue quand une partie n\'est pas écrite (son animation vise l\'écran, ou une zone : en entier)' }, F.animEntiere ? '🌐 jouée en entier' : '🎯 cible par cible'),
+    S.h('span', { classe: 'puce' }, 'animation : ' + (F.animation < 0 ? 'celle de l\'arme' : F.animation ? F.animation + ' « ' + F.animationNom + ' »' : 'aucune')),
+    S.h('button', { classe: 'principal', onclick: essayer }, '🎮 Essayer dans le combat')));
+  if (F.description) m.appendChild(S.h('div', { classe: 'petit discret' }, F.description.replace(/\n/g, ' ')));
+  m.appendChild(S.h('div', { id: 'constats', classe: 'constats' }));
+  var fr = S.h('div', { classe: 'frise' });
+  CAT.types.forEach(function (t) {
+    var lignes = B[t.cle], defaut = lignes === null, vue = defaut ? CAT.defaut[t.cle] : lignes;
+    var col = S.h('div', { classe: 'col' + (defaut ? ' defaut' : '') + (focus === t.cle ? ' focus' : ''), 'data-type': t.cle,
+      onclick: function (ev) { if (ev.target.closest('.bloc') || ev.target.tagName === 'BUTTON') return; focus = t.cle; dessiner(); dessinerConstats(); },
+      ondragover: function (ev) { if (!glisse) return; ev.preventDefault(); col.classList.add('survol'); },
+      ondragleave: function () { col.classList.remove('survol'); },
+      ondrop: function (ev) { ev.preventDefault(); col.classList.remove('survol'); deposer(t.cle, indexDepot(col, ev.clientY)); } },
+      S.h('h3', {}, t.nom, S.h('span', { classe: 'duree' }, duree(vue))),
+      S.h('div', { classe: 'aide' }, defaut ? 'Pas écrite : Yanfly joue son défaut (en gris).' : t.aide));
+    (vue || []).forEach(function (l, i) { col.appendChild(bloc(t.cle, l, i, defaut)); });
+    if (!defaut && !lignes.length) col.appendChild(S.h('div', { classe: 'petit discret' }, 'Vide : rien ne se joue ici.'));
+    col.appendChild(S.h('div', { classe: 'rangee', style: 'margin-top:4px;gap:4px;flex-wrap:wrap' },
+      defaut ? S.h('button', { onclick: function () { B[t.cle] = CAT.defaut[t.cle].slice(); focus = t.cle; changer(); } }, '✎ L\'écrire') :
+        [S.h('button', { onclick: function () { focus = t.cle; ajouter(t.cle, 'wait: 10'); }, title: 'Une ligne de plus (puis clique sur son texte pour la changer)' }, '＋'),
+         S.h('button', { onclick: function () { if (confirm('Retirer la partie « ' + t.nom + ' » ? Yanfly jouera son défaut.')) { B[t.cle] = null; changer(); } }, title: 'Retirer la partie : Yanfly joue son défaut' }, '↺ défaut')]));
+    fr.appendChild(col);
+  });
+  m.appendChild(fr);
+  m.appendChild(S.h('details', { classe: 'note' }, S.h('summary', {}, 'La note telle qu\'elle sera écrite'), S.h('pre', { id: 'notePre' }, F.noteBrouillon || F.note)));
+  dessinerConstats(); barre();
+}
+function bloc(type, l, i, defaut) {
+  var x = lire(l), fam = famille(x.cmd), fi = CAT.familles[fam] || CAT.familles.inconnue, fr = enFrancais(l);
+  var orig = original(type), change = !defaut && (!orig || orig[i] !== l);
+  var d = S.h('div', { classe: 'bloc f-' + fam + (change ? ' change' : ''), 'data-type': type, 'data-i': i, draggable: defaut ? null : 'true',
+    ondragstart: function (ev) { glisse = { type: type, i: i }; d.classList.add('glisse'); ev.dataTransfer.setData('text/plain', l); },
+    ondragend: function () { d.classList.remove('glisse'); glisse = null; } });
+  var brut = S.h('div', { classe: 'brut', title: defaut ? '' : 'Clique pour changer la ligne' }, l || '(ligne vide)');
+  if (!defaut) brut.onclick = function (ev) {
+    ev.stopPropagation();
+    var inp = S.h('input', { classe: 'brut', valeur: l });
+    var fait = false;
+    function valider() { if (fait) return; fait = true; var v = inp.value.replace(/[\r\n]/g, ''); if (v !== l) { B[type][i] = v; changer(); } else dessiner(); }
+    inp.onkeydown = function (ev) { if (ev.key === 'Enter') valider(); if (ev.key === 'Escape') { fait = true; dessiner(); } };
+    inp.onblur = valider; brut.replaceWith(inp); inp.focus();
+  };
+  d.appendChild(S.h('div', { classe: 'l1' }, defaut ? null : S.h('span', { classe: 'poignee', title: 'Glisser' }, '⠿'), S.h('span', { title: fi.nom }, fi.icone),
+    S.h('span', { classe: 'fr' }, fr ? S.h('div', {}, fr) : null, brut),
+    defaut ? null : S.h('button', { classe: 'x', title: 'Ôter la ligne', onclick: function () { B[type].splice(i, 1); changer(); } }, '✕')));
+  d.appendChild(S.h('div', { classe: 'lesConstats' }));
+  return d;
+}
+function dessinerConstats() {
+  var c = $('constats'); if (!c) return; S.vider(c);
+  Array.prototype.forEach.call(document.querySelectorAll('.lesConstats'), function (e) { S.vider(e); });
+  var graves = constats.filter(function (x) { return x.grave; }).length;
+  if (!constats.length) c.appendChild(S.h('div', { classe: 'discret' }, '✓ Rien à signaler.'));
+  else c.appendChild(S.h('div', {}, S.h('b', {}, (graves ? '⚠ ' + graves + ' problème(s)' : '') + (constats.length - graves ? (graves ? ', ' : '') + (constats.length - graves) + ' remarque(s)' : ''))));
+  constats.forEach(function (k) {
+    var t = CAT.types.find(function (x) { return x.cle === k.type; }) || {};
+    c.appendChild(S.h('div', { classe: k.grave ? 'grave' : 'leger' }, (k.grave ? '⚠ ' : '· ') + t.nom + (B[k.type] ? ', ligne ' + (k.ligne + 1) : '') + ' : ' + k.texte));
+    var b = document.querySelector('.bloc[data-type="' + k.type + '"][data-i="' + k.ligne + '"] .lesConstats');
+    if (b && B[k.type]) b.appendChild(S.h('div', { classe: 'constat' + (k.grave ? '' : ' leger') }, k.texte));
+  });
+  var pre = $('notePre'); if (pre && F.noteBrouillon) pre.textContent = F.noteBrouillon;
+}
+function barre() {
+  var s = sale();
+  $('barre').className = 'barre-bas' + (s || dernierLot ? '' : ' cachee');
+  $('etatBrouillon').textContent = s ? '✎ Brouillon' : (dernierLot ? '✓ Enregistré' : '');
+  $('detailBrouillon').textContent = s ? 'Gardé dans ce navigateur ; rien n\'est écrit avant « Enregistrer ».' : '';
+  $('btnDefaire').textContent = s ? 'Défaire le brouillon' : '↶ Annuler l\'enregistrement';
+  $('btnDefaire').style.display = s || dernierLot ? '' : 'none';
+  $('btnEnregistrer').style.display = s ? '' : 'none';
+}
+
+// ── glisser, ajouter ──
+function indexDepot(col, y) {
+  var bs = Array.prototype.slice.call(col.querySelectorAll('.bloc')), i;
+  for (i = 0; i < bs.length; i++) { var r = bs[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return i; }
+  return bs.length;
+}
+function deposer(type, i) {
+  var g = glisse; glisse = null; if (!g) return;
+  if (B[type] === null) B[type] = [];
+  if (g.neuf !== undefined) { B[type].splice(i, 0, g.neuf); focus = type; return changer(); }
+  var l = B[g.type][g.i];
+  B[g.type].splice(g.i, 1);
+  if (g.type === type && g.i < i) i--;
+  B[type].splice(i, 0, l);
+  changer();
+}
+function ajouter(type, ligne) {
+  if (!F) return S.toast('Ouvre d\'abord une compétence.', true);
+  if (B[type] === null) B[type] = CAT.defaut[type].slice();
+  B[type].push(ligne); focus = type; changer();
+}
+
+// ── enregistrer, défaire, annuler ──
+$('btnEnregistrer').onclick = function () {
+  if (editeurOuvert) return S.toast('RPG Maker est ouvert : ferme-le d\'abord (il réécrirait Skills.json).', true);
+  S.api('/api/sequences/ecrire', { genre: F.genre, id: F.id, avant: F.note, blocs: B }).then(function (r) {
+    localStorage.removeItem(cle());
+    dernierLot = r.lot || null;
+    S.toast(r.ecrit ? '💾 Écrit (copie de sécurité faite).' : 'Rien n\'a changé.');
+    return rafraichirListe().then(function () { return ouvrir(F.genre, F.id); });
+  }).catch(function (e) { S.toast(e.message, true); });
+};
+$('btnDefaire').onclick = function () {
+  if (sale()) { localStorage.removeItem(cle()); B = {}; CAT.types.forEach(function (t) { B[t.cle] = original(t.cle) ? original(t.cle).slice() : null; }); return changer(); }
+  if (!dernierLot) return;
+  S.api('/api/panneau/annuler', { lot: dernierLot }).then(function () { S.toast('Enregistrement annulé.'); dernierLot = null; return rafraichirListe().then(function () { return ouvrir(F.genre, F.id); }); })
+    .catch(function (e) { S.toast(e.message, true); });
+};
+document.addEventListener('keydown', function (ev) { if ((ev.ctrlKey || ev.metaKey) && ev.key === 's' && F && sale()) { ev.preventDefault(); $('btnEnregistrer').click(); } });
+
+// ── essayer dans le vrai combat ──
+function attendreQue(f, ms) { return new Promise(function (ok, ko) { var t0 = Date.now(); (function v() { var r = false; try { r = f(); } catch (e) { } if (r) return ok(); if (Date.now() - t0 > ms) return ko(new Error('Le jeu ne répond pas.')); setTimeout(v, 200); })(); }); }
+var Essai = window.Essai = { W: null, pret: false, lancees: 0, effets: 0 };
+function essayer() {
+  var f = $('jeu'), W, heros = (F.heros && F.heros[0]) || 1, troupe = Number(localStorage.getItem('sequences.troupe')) || 1;
+  Essai.W = null; Essai.pret = false; Essai.heros = heros;
+  $('modaleJeu').className = 'modale ouverte'; $('etatJeu').textContent = 'Le jeu démarre…';
+  f.src = '/jeu/index.html?sequence=' + Date.now();
+  attendreQue(function () { W = f.contentWindow; var s = W && W.SceneManager && W.SceneManager._scene; return s && s.constructor === W.Scene_Title && W.$dataSystem && s._commandWindow && s._commandWindow.openness === 255; }, 120000).then(function () {
+    Essai.W = W;
+    W.DataManager.setupNewGame();
+    W.$gameSystem._debutAFaire = false; W.$gameSystem._debutFait = true;
+    W.$gameParty._actors.slice().forEach(function (id) { W.$gameParty.removeActor(id); });
+    W.$gameParty.addActor(heros);
+    W.$gamePlayer.reserveTransfer(W.$dataSystem.startMapId, W.$dataSystem.startX, W.$dataSystem.startY, 2, 0);
+    W.SceneManager.goto(W.Scene_Map);
+    return attendreQue(function () { var s = W.SceneManager._scene; return s && s.constructor === W.Scene_Map && s.isActive() && !W.SceneManager.isSceneChanging(); }, 180000);
+  }).then(function () {
+    var a = W.$gameActors.actor(heros); a._level = Math.max(a._level, 50); a.refresh(); a.recoverAll();
+    // les ennemis attendent, personne ne tombe
+    var mk = W.Game_Enemy.prototype.makeActions;
+    W.Game_Enemy.prototype.makeActions = function () { mk.call(this); this.clearActions(); };
+    // compter les coups (pour voir un coup qui part deux fois)
+    var ae = W.Game_Action.prototype.apply;
+    W.Game_Action.prototype.apply = function (t) { if (this.item() && this.item().id === F.id && ((F.genre === 'objet') === this.isItem())) Essai.effets++; return ae.apply(this, arguments); };
+    // dans l'essai, seul le héros agit (des plugins rechoisissent les actions des ennemis au moment d'agir)
+    var ordres = W.BattleManager.makeActionOrders;
+    W.BattleManager.makeActionOrders = function () { ordres.apply(this, arguments); var a = W.$gameActors.actor(Essai.heros); this._actionBattlers = a.currentAction() ? [a] : []; };
+    // pas de « Les ennemis apparaissent ! » à fermer : on va droit à la saisie
+    W.BattleManager.displayStartMessages = function () { };
+    W.BattleManager.setup(troupe, true, true);
+    W.SceneManager.push(W.Scene_Battle);
+    return attendreQue(function () { return W.BattleManager._phase === 'input'; }, 300000);
+  }).then(function () {
+    Essai.pret = true;
+    $('etatJeu').textContent = W.$gameActors.actor(heros).name() + ' contre la troupe ' + troupe + '. « ▶ Lancer » joue la séquence du brouillon.';
+    lancer();
+  }).catch(function (e) { $('etatJeu').textContent = e.message; });
+}
+function lancer() {
+  var W = Essai.W; if (!W || !Essai.pret) return S.toast('Le combat n\'est pas prêt.', true);
+  var bm = W.BattleManager; if (bm._phase !== 'input') return S.toast('Attends la fin de la séquence.', true);
+  // le brouillon, lu par Yanfly comme au chargement
+  var liste = F.genre === 'objet' ? W.$dataItems : W.$dataSkills, s = liste[F.id];
+  s.note = F.noteBrouillon || F.note; s.actionsMade = false; s.repeats = Math.max(1, F.repetitions || 1);
+  W.DataManager.processMELODYNotetags([null, s]);
+  var tous = W.$gameParty.members().concat(W.$gameTroop.members());
+  tous.forEach(function (b) { b.recoverAll(); b.addState(3); if (b.isActor()) b.gainTp(100); });
+  var a = W.$gameActors.actor(Essai.heros), sc = W.SceneManager._scene;
+  W.$gameParty.members().forEach(function (m) { m.clearActions(); });
+  a.makeActions(); var act = a.action(0) || (a._actions[0] = new W.Game_Action(a));
+  if (F.genre === 'objet') act.setItem(F.id); else { if (!a.isLearnedSkill(F.id)) a.learnSkill(F.id); act.setSkill(F.id); }
+  act._forcing = true; act.setTarget(0);
+  ['_actorCommandWindow', '_partyCommandWindow', '_skillWindow', '_itemWindow', '_enemyWindow', '_actorWindow', '_helpWindow'].forEach(function (k) { var w = sc[k]; if (w) { w.deactivate(); if (k === '_actorCommandWindow' || k === '_partyCommandWindow') w.close(); else w.hide(); } });
+  bm._actorIndex = -1;
+  Essai.effets = 0; Essai.lancees++;
+  bm.startTurn();
+  $('etatJeu').textContent = '▶ La séquence joue…';
+  attendreQue(function () { return bm._phase === 'input'; }, 120000).then(function () {
+    $('etatJeu').textContent = 'Jouée · le coup est parti ' + Essai.effets + ' fois (sur ses cibles). ▶ pour la rejouer.';
+  });
+}
+$('btnLancer').onclick = lancer;
+$('btnFermer').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; Essai.W = null; Essai.pret = false; };
+$('btnDemander').onclick = function () { S.demander({ outil: 'sequences', fiche: F ? F.genre + ' ' + F.id + ' ' + F.nom : '', details: F ? (F.noteBrouillon || F.note) : '' }, 'Une séquence d\'action'); };
+
+function rafraichirListe() { return S.api('/api/sequences').then(function (l) { L = l; liste(); }); }
+['cherche', 'filtre', 'genre'].forEach(function (k) { $(k).addEventListener('input', liste); });
+Promise.all([S.api('/api/sequences'), S.api('/api/sequences/catalogue')]).then(function (r) {
+  L = r[0]; CAT = r[1];
+  CAT.motifs = CAT.motifs.map(function (m) { return { re: new RegExp(m.re), famille: m.famille }; });
+  liste(); palette();
+  if (Q.get('id')) ouvrir(Q.get('genre') || 'competence', Number(Q.get('id')));
+}).catch(function (e) { S.toast(e.message, true); });
+</script>
+</body>
+</html>

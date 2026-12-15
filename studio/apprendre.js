@@ -99,6 +99,18 @@ function verifier(nom, port, rappel) {
         try { if (t) new Function(t); } catch (e) { points.push({ ok: false, texte: 'le code se lit sans erreur : ' + e.message }); }
         return rappel(null, { reussi: points.every(function (p) { return p.ok; }), points: points });
     }
+    if (nom === 'mots') {
+        var fm = path.join(C.racine, 'studio', 'pages', 'sequences_mots.js'), SM = null, err = '';
+        try { delete require.cache[require.resolve(fm)]; SM = require(fm); } catch (e) { err = e.message; }
+        function essai(cmd, args) { try { var r = SM.traduire(cmd, args); return typeof r === 'string' && r.trim() ? r : null; } catch (e) { return null; } }
+        var cas = [['ZOOM', ['150%', '30']], ['TINT SCREEN', ['dark', '30']], ['SHAKE SCREEN', ['5', '5', '20']], ['ACTION EFFECT', ['targets']], ['CAMERA FOCUS', ['targets', 'front base', '30']], ['RESET CAMERA', ['30']]];
+        var points = [{ ok: !!SM && !err, texte: 'le fichier se lit sans erreur' + (err ? ' : ' + err : '') }];
+        cas.forEach(function (c) { var r = SM ? essai(c[0], c[1]) : null; points.push({ ok: !!r, texte: c[0].toLowerCase() + ': ' + c[1].join(', ') + ' → ' + (r ? '« ' + r + ' »' : 'pas encore traduit') }); });
+        var z = SM ? essai('ZOOM', ['150%', '30']) || '' : '';
+        points.push({ ok: /150/.test(z) && /30/.test(z), texte: 'la phrase du zoom reprend ses chiffres (150 %, 30 images)' });
+        points.push({ ok: !!SM && essai('WAIT', ['60']) !== null, texte: 'les exemples marchent toujours (wait: 60)' });
+        return rappel(null, { reussi: points.every(function (x) { return x.ok; }), points: points });
+    }
     rappel(erreur('Exercice inconnu.', 404));
 }
 

@@ -204,5 +204,30 @@ module.exports = [
         { q: 'À quoi sert git dans ton projet ?', r: 'À garder chaque version du jeu : je peux voir ce qui a changé, revenir en arrière sans rien perdre, et synchroniser mes deux PC par GitHub. À chaque envoi, GitHub reconstruit aussi la version jouable en ligne.' },
         { q: 'Que se passe-t-il si deux personnes modifient le même fichier ?', r: 'git essaie de fusionner les deux ; si les mêmes lignes ont changé des deux côtés, c\'est un conflit, qu\'il faut régler à la main. Le Studio annule une fusion en conflit plutôt que de casser le projet.' }
     ]
+},
+{
+    id: 'sequences', titre: 'Lire une séquence d\'action', niveau: 2, duree: '30 min',
+    idee: [
+        'Quand un héros lance une compétence, **Yanfly** (YEP_BattleEngineCore) ne fait pas tout d\'un coup : il suit une **liste d\'instructions**, une par ligne — s\'avancer, jouer l\'animation, attendre, frapper, revenir. Cette liste, c\'est la **séquence d\'action**, écrite dans la **note** de la compétence.',
+        'Elle a cinq parties, jouées dans l\'ordre : `<setup action>` (la préparation), `<whole action>` (une fois, sur toutes les cibles), `<target action>` (une fois par cible), `<follow action>`, `<finish action>` (le retour). Une partie **pas écrite** garde celle **par défaut** de Yanfly.',
+        'Chaque ligne se **découpe** de la même façon : ce qui est avant le dernier « `: ` » est la **commande** (`WAIT`, `MOTION ATTACK`), ce qui suit, coupé aux virgules, ses **arguments**. Lire du texte pour en tirer une structure, c\'est du **parsing** (de l\'analyse de texte) : le Studio le fait comme Yanfly, pour montrer les blocs.'
+    ],
+    extraits: [
+        { titre: 'Comment Yanfly coupe une ligne', fichier: 'js/plugins/YEP_BattleEngineCore.js', cherche: 'DataManager.convertSequenceLine = function', avant: 0, lignes: 16, note: '`/[ ]*(.*):[ ](.*)/` : le `(.*)` du début prend le plus possible, donc c\'est le **dernier** « : » suivi d\'une espace qui coupe. Une ligne `eval: …({ name: "X", volume: 90 })` est coupée au mauvais endroit : Yanfly ne la joue pas (l\'atelier le dit).' },
+        { titre: 'Le même découpage dans l\'atelier', fichier: 'studio/sequences.js', cherche: 'function lireLigne(brut)', avant: 0, lignes: 7 },
+        { titre: 'Les mots en français (ton fichier)', fichier: 'studio/pages/sequences_mots.js', cherche: 'function traduire(commande, args)', avant: 0, lignes: 14 }
+    ],
+    retenir: [
+        'Une séquence d\'action = une liste d\'instructions dans la note, lue ligne par ligne.',
+        'Cinq parties : préparation, toute l\'action, chaque cible, après, fin. Une partie absente = celle par défaut.',
+        '« commande: arguments » : le dernier « : » suivi d\'une espace coupe ; les virgules séparent.',
+        'wait compte en images : 60 images = 1 seconde.'
+    ],
+    questions: [
+        { q: 'C\'est quoi une séquence d\'action ?', r: 'La liste des étapes que le moteur de combat (le plugin de Yanfly) suit quand une compétence est lancée : bouger le combattant, jouer une animation, attendre, appliquer les dégâts, remettre la caméra. Elle est écrite en texte dans la note de la compétence, une instruction par ligne.' },
+        { q: 'Comment le programme comprend-il une ligne comme « zoom: 150%, 30 » ?', r: 'Il la découpe avec une expression régulière : avant le « : » c\'est la commande (ZOOM), après, les arguments séparés par des virgules (150 %, 30 images). Puis il cherche la commande dans sa liste et l\'exécute avec ces arguments. C\'est de l\'analyse de texte, du parsing.' },
+        { q: 'Pourquoi un coup peut-il partir deux fois ?', r: 'Parce qu\'une partie non écrite garde celle par défaut, qui contient aussi « action effect ». Si j\'écris la partie « toute l\'action » mais que Yanfly joue la compétence cible par cible, il joue aussi la partie « chaque cible » par défaut : deux fois l\'effet. L\'atelier le détecte en refaisant le même calcul que Yanfly.' }
+    ],
+    exercice: { texte: 'Ouvre `studio/pages/sequences_mots.js` : la fonction `traduire(commande, args)` change une ligne de Yanfly en phrase. Trois exemples sont faits (WAIT, SE, MOTION). Ajoute au moins : `ZOOM` (« Zoomer à 150 % en 30 images »), `TINT SCREEN`, `SHAKE SCREEN`, `ACTION EFFECT`, `CAMERA FOCUS`, `RESET CAMERA`. Recharge 🎬 L\'atelier des séquences : tes phrases apparaissent sur les blocs. Puis « Vérifier ».', verifier: 'mots' }
 }
 ];
