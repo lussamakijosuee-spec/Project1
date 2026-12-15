@@ -33,7 +33,7 @@
   <div class="deux">
     <div>
       <input id="filtre" placeholder="Chercher…" style="margin-bottom:6px">
-      <label class="petit"><input type="checkbox" id="seulAlertes"> seulement les ⚠ (taille inattendue)</label>
+      <label class="petit"><input type="checkbox" id="seulAlertes"> seulement celles qui gênent (⚠ : une taille que MV découpe mal, ET le jeu s'en sert)</label>
       <div class="liste" id="liste" style="margin-top:6px"></div>
     </div>
     <div id="vue"><p class="discret">Choisis une image.</p></div>
@@ -52,9 +52,10 @@ function src(dossier, nom) { return '/jeu/img/' + dossier + '/' + encodeURICompo
 S.api('/api/images').then(function (r) {
   var o = $('onglets');
   r.concat([]).forEach(function (d) {
-    o.appendChild(h('button', { 'data-d': d.dossier, texte: d.nom + ' (' + d.n + ')' + (d.alertes ? ' ⚠' + d.alertes : ''), onclick: function () { choisirDossier(d.dossier); } }));
+    o.appendChild(h('button', { 'data-d': d.dossier, title: d.servent + ' utilisées par le jeu · ' + d.alertes + ' à une taille inattendue, dont ' + d.genantes + ' utilisées', texte: d.nom + ' (' + d.n + ')' + (d.genantes ? ' ⚠' + d.genantes : ''), onclick: function () { choisirDossier(d.dossier); } }));
   });
-  $('resume').textContent = r.reduce(function (s, d) { return s + d.n; }, 0) + ' images · ' + r.reduce(function (s, d) { return s + d.alertes; }, 0) + ' à la taille inattendue';
+  var ta = r.reduce(function (s, d) { return s + d.alertes; }, 0), ge = r.reduce(function (s, d) { return s + d.genantes; }, 0);
+  $('resume').textContent = r.reduce(function (s, d) { return s + d.n; }, 0) + ' images · ' + ta + ' à une taille inattendue, dont ' + ge + ' que le jeu utilise (les autres ne gênent pas)';
   var q = new URLSearchParams(location.search);
   choisirDossier(q.get('dossier') || 'characters', q.get('nom'));
 });
@@ -78,10 +79,11 @@ function dessinerListe() {
     return;
   }
   (LISTE ? LISTE.images : []).forEach(function (i) {
-    if (seul && !i.alerte) return;
+    if (seul && !(i.alerte && i.sert)) return;
     if (f && i.nom.toLowerCase().indexOf(f) < 0) return;
     if (n++ > 800) return;
-    d.appendChild(h('div', { classe: 'el' + (CHOIX === i ? ' ici' : ''), title: i.alerte || '', onclick: function () { ouvrir(i); } }, i.alerte ? h('span', { classe: 'al', texte: '⚠' }) : null, i.nom, h('span', { classe: 'dim', texte: i.w + ' × ' + i.h })));
+    var marque = i.alerte ? (i.sert ? h('span', { classe: 'al', texte: '⚠' }) : h('span', { classe: 'dim', style: 'margin:0', title: 'taille inattendue, mais le jeu ne s\'en sert pas', texte: '·' })) : null;
+    d.appendChild(h('div', { classe: 'el' + (CHOIX === i ? ' ici' : ''), title: (i.alerte || '') + (i.sert ? (i.alerte ? ' — ' : '') + 'sert : ' + i.sert[0] : ''), onclick: function () { ouvrir(i); } }, marque, i.nom, i.sert ? h('span', { title: 'le jeu s\'en sert', texte: '●', style: 'color:var(--ok);font-size:9px' }) : null, h('span', { classe: 'dim', texte: i.w + ' × ' + i.h })));
   });
   if (!d.firstChild) d.appendChild(h('div', { classe: 'el discret', texte: 'Rien.' }));
 }
@@ -99,7 +101,9 @@ function ouvrir(i) {
     var v = S.vider($('vue'));
     v.appendChild(h('h2', { style: 'margin:0', texte: i.nom }));
     v.appendChild(h('div', { classe: 'petit discret', texte: 'img/' + DOSSIER + '/' + i.nom + '.png · ' + i.w + ' × ' + i.h }));
-    if (i.alerte) v.appendChild(h('div', { classe: 'alerte', texte: '⚠ ' + i.alerte + '. MV découpera mal cette image.' }));
+    if (i.alerte && i.sert) v.appendChild(h('div', { classe: 'alerte', texte: '⚠ ' + i.alerte + '. Le jeu s\'en sert : MV la découpera mal.' }));
+    else if (i.alerte) v.appendChild(h('div', { classe: 'petit discret', texte: 'ⓘ ' + i.alerte + ' — mais le jeu ne s\'en sert nulle part : ça ne gêne pas.' }));
+    v.appendChild(h('div', { classe: 'petit', style: 'margin:4px 0' }, i.sert ? '● Sert à : ' + i.sert.join(' ; ') + (i.sert.length >= 8 ? ' …' : '') : '○ Le jeu ne s\'en sert nulle part (ni carte, ni héros, ni ennemi, ni animation, ni événement).'));
     if (!im) { v.appendChild(h('div', { classe: 'alerte', texte: 'L\'image ne se charge pas.' })); return; }
     var cv = h('canvas'), scene = h('div', { classe: 'scene' }, cv), commandes = h('div', { classe: 'rangee', style: 'margin:8px 0' });
     v.appendChild(commandes); v.appendChild(scene);

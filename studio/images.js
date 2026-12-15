@@ -37,6 +37,46 @@ function taillePNG(f) {
         return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
     } catch (e) { return null; }
 }
+// ── où une image sert VRAIMENT (2026-12-14 ; JOKO, sur les 260 ⚠ : « corrige ») : lue dans les champs, jamais
+// par le nom seul (« Death », « Jump », « Fall » étaient des SONS du même nom). Gardé tant que data/ ne change pas.
+var USAGES = null;
+function lireData(n) { try { return JSON.parse(fs.readFileSync(path.join(C.racine, 'data', n), 'utf8').replace(/^﻿/, '')); } catch (e) { return []; } }
+function usages() {
+    var dd = path.join(C.racine, 'data'), sig = '';
+    try { fs.readdirSync(dd).forEach(function (n) { if (/\.json$/i.test(n)) sig += n + fs.statSync(path.join(dd, n)).mtimeMs; }); } catch (e) {}
+    if (USAGES && USAGES.sig === sig) return USAGES.v;
+    var u = { characters: {}, faces: {}, sv_actors: {}, sv_enemies: {}, animations: {} };
+    function noter(d, nom, ou) { if (!nom) return; var l = u[d][nom] = u[d][nom] || []; if (l.length < 8 && l.indexOf(ou) < 0) l.push(ou); }
+    var infos = lireData('MapInfos.json');
+    function liste(l, ou) {
+        (l || []).forEach(function (c) {
+            if (c.code === 101) noter('faces', c.parameters[0], ou + ' (message)');
+            if (c.code === 322) { noter('characters', c.parameters[1], ou + ' (changer l\'image du héros)'); noter('faces', c.parameters[3], ou + ' (changer l\'image du héros)'); noter('sv_actors', c.parameters[5], ou + ' (changer l\'image du héros)'); }
+            if (c.code === 505 && c.parameters[0] && c.parameters[0].code === 41) noter('characters', c.parameters[0].parameters[0], ou + ' (déplacement)');
+            if (c.code === 205 && c.parameters[1]) (c.parameters[1].list || []).forEach(function (m) { if (m.code === 41) noter('characters', m.parameters[0], ou + ' (déplacement)'); });
+        });
+    }
+    infos.forEach(function (mi) {
+        if (!mi) return;
+        var m = lireData('Map' + String(mi.id).padStart(3, '0') + '.json');
+        (m.events || []).forEach(function (e) {
+            if (!e) return;
+            e.pages.forEach(function (p, i) {
+                var ou = 'carte ' + mi.id + ' « ' + mi.name + ' » · év. ' + e.id + ' « ' + e.name + ' » · page ' + (i + 1);
+                if (p.image && p.image.characterName) noter('characters', p.image.characterName, ou);
+                liste(p.list, ou);
+            });
+        });
+    });
+    lireData('CommonEvents.json').forEach(function (c) { if (c) liste(c.list, 'événement commun ' + c.id + ' « ' + c.name + ' »'); });
+    lireData('Troops.json').forEach(function (t) { if (t) t.pages.forEach(function (p) { liste(p.list, 'troupe ' + t.id + ' « ' + t.name + ' »'); }); });
+    lireData('Actors.json').forEach(function (a) { if (!a) return; var ou = 'héros ' + a.id + ' « ' + a.name + ' »'; noter('characters', a.characterName, ou); noter('faces', a.faceName, ou); noter('sv_actors', a.battlerName, ou); });
+    lireData('Enemies.json').forEach(function (e) { if (e && e.battlerName) noter('sv_enemies', e.battlerName, 'ennemi ' + e.id + ' « ' + e.name + ' »'); });
+    lireData('Animations.json').forEach(function (a) { if (!a) return; var ou = 'animation ' + a.id + ' « ' + a.name + ' »'; noter('animations', a.animation1Name, ou); noter('animations', a.animation2Name, ou); });
+    USAGES = { sig: sig, v: u };
+    return u;
+}
+
 // gardée tant que le dossier ne change pas (une image ajoutée, retirée, remplacée change sa date)
 var CACHE = {};
 function liste(dossier) {
@@ -45,10 +85,12 @@ function liste(dossier) {
     var abs = path.join(C.racine, 'img', dossier);
     if (!fs.existsSync(abs)) return { dossier: dossier, nom: d.nom, images: [] };
     var cle = abs + '|' + fs.statSync(abs).mtimeMs;
-    if (CACHE[dossier] && CACHE[dossier].cle === cle) return CACHE[dossier].v;
-    var v = lister(dossier, d, abs);
-    CACHE[dossier] = { cle: cle, v: v };
-    return v;
+    if (!CACHE[dossier] || CACHE[dossier].cle !== cle) CACHE[dossier] = { cle: cle, v: lister(dossier, d, abs) };
+    // où chaque image sert (relu si data/ a changé) ; une taille inattendue ne gêne que si l'image sert
+    var u = usages()[dossier] || {}, v = CACHE[dossier].v;
+    var images = v.images.map(function (i) { return Object.assign({}, i, { sert: u[i.nom] || null }); });
+    return { dossier: v.dossier, nom: v.nom, images: images, alertes: v.alertes,
+             genantes: images.filter(function (i) { return i.alerte && i.sert; }).length, servent: images.filter(function (i) { return i.sert; }).length };
 }
 function lister(dossier, d, abs) {
     var images = fs.readdirSync(abs).filter(function (f) { return /\.png$/i.test(f); }).map(function (f) {
@@ -59,7 +101,7 @@ function lister(dossier, d, abs) {
     return { dossier: dossier, nom: d.nom, images: images, alertes: images.filter(function (i) { return i.alerte; }).length };
 }
 function resume() {
-    return Object.keys(DOSSIERS).map(function (k) { var l = liste(k); return { dossier: k, nom: DOSSIERS[k].nom, n: l.images.length, alertes: l.alertes }; });
+    return Object.keys(DOSSIERS).map(function (k) { var l = liste(k); return { dossier: k, nom: DOSSIERS[k].nom, n: l.images.length, alertes: l.alertes, genantes: l.genantes, servent: l.servent }; });
 }
 // les animations de combat : ce qu'il faut pour les jouer (leurs images, leurs cases, leurs sons)
 function animations() {
@@ -104,4 +146,4 @@ function route(req, res, sous, url, A) {
     if (post && sous === '/enregistrer') return A.corps(function (d) { A.json(200, enregistrer(d)); });
     A.json(404, { erreur: 'Inconnu.' });
 }
-module.exports = { configurer: configurer, route: route, liste: liste, resume: resume, animations: animations, enregistrer: enregistrer, taillePNG: taillePNG };
+module.exports = { configurer: configurer, route: route, liste: liste, usages: usages, resume: resume, animations: animations, enregistrer: enregistrer, taillePNG: taillePNG };

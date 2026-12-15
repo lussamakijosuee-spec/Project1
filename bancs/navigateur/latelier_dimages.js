@@ -54,6 +54,12 @@ function png(w, h, couleur) {
         verifier(/3 × 4/.test(de('$Banc_Faux').alerte) && /12 × 8/.test(de('Banc_Huit').alerte) && /« \$ »/.test(de('Banc_Huit').alerte) && de('$Banc_Juste').alerte === null && de('$Banc_Juste').w === 144,
             'le « $ » de 100 × 100 : ⚠ (3 × 4) ; huit personnages de 500 × 400 : ⚠ (12 × 8, ou il manque « $ ») ; le « $ » de 144 × 192 : rien');
         verifier((await R('GET', '/api/images/liste?dossier=../data')).code === 404, 'un dossier qui n\'est pas un dossier d\'images : 404');
+        // « corrige » (JOKO, 2026-12-14, sur les 260 ⚠) : une taille inattendue ne gêne que si le jeu s'en sert — lu dans les champs, pas au nom
+        var t1 = de('$T1'), anims = (await R('GET', '/api/images/liste?dossier=animations')).json.images;
+        var attack = anims.filter(function (i) { return i.nom === 'Attack1'; })[0], ch2 = (await R('GET', '/api/images')).json.filter(function (d) { return d.dossier === 'characters'; })[0];
+        verifier(t1 && t1.alerte && t1.sert && /carte 7/.test(t1.sert[0]) && !de('$Banc_Faux').sert && ch2.genantes === 1,
+            '$T1 gêne (taille inattendue, et « ' + (t1 && t1.sert && t1.sert[0]) + ' ») ; le « $ » planté de 100 × 100, que rien n\'utilise, ne gêne pas ; les personnages : 1 qui gêne');
+        verifier(attack && attack.alerte && !attack.sert, 'Attack1 (animations) : taille inattendue, mais pas « utilisée » — c\'est le SON Attack1 qu\'un plugin cite, pas l\'image');
 
         titre('② recolorer, jamais par-dessus');
         var b64 = 'data:image/png;base64,' + png(144, 192, [250, 200, 0]).toString('base64');
@@ -79,7 +85,7 @@ function png(w, h, couleur) {
         await page.goto('http://localhost:' + srv.port + '/images?dossier=characters&nom=Actor1_1');
         await page.waitForFunction(function () { var c = document.querySelector('#vue canvas'); return c && c.width > 100; }, null, { timeout: 60000 });
         var a1 = await page.evaluate(function () { return document.querySelector('#vue canvas').toDataURL(); });
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(1500);
         var a2 = await page.evaluate(function () { return document.querySelector('#vue canvas').toDataURL(); });
         verifier(a1 !== a2, 'Actor1_1 : les huit personnages marchent (l\'image change d\'un instant à l\'autre)');
         await page.evaluate(function () { var r = document.querySelector('.reglages input[type=range]'); r.value = 120; r.dispatchEvent(new Event('input')); });
