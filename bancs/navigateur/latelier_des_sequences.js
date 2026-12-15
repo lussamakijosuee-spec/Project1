@@ -45,6 +45,9 @@ function lignesChangees(a, b) { var x = a.split('\n'), y = b.split('\n'), n = 0;
     try {
         // ── planter une compétence à la fin de la copie ──
         var texteAvant = lireT(), eol = texteAvant.indexOf('\r\n') >= 0 ? '\r\n' : '\n', S0 = JSON.parse(texteAvant.replace(/^﻿/, ''));
+        // « Assaut Fulgurant » (45) telle qu'elle était avant sa correction du 2026-12-15 (sans « Toute l'action ») : le cas qui frappe deux fois
+        var corrige45 = /\n<whole action>\n<\/whole action>$/.test(S0[45].note);
+        S0[45].note = S0[45].note.replace(/\n<whole action>\n<\/whole action>$/, '');
         var id = S0.length, base = JSON.parse(JSON.stringify(S0[1]));
         var NOTE = ['<Une balise: à garder>', '<setup action>', 'se: Nexistepas_du_banc', 'animation 99999: targets', 'motion danse: user', 'frobnicate: 3',
             'immortal: targets, true', 'camera focus: user, 20', 'eval: user.(', 'if user.hpRate() < 0.5', 'wait: 10', '</setup action>',
@@ -70,7 +73,8 @@ function lignesChangees(a, b) { var x = a.split('\n'), y = b.split('\n'), n = 0;
         var L = (await R('GET', '/api/sequences')).json;
         verifier(L.filter(function (f) { return f.sequence; }).length === nb + 1, 'la liste : ' + (nb + 1) + ' fiches avec une séquence (le jeu, et la plantée)');
         var A45 = (await R('GET', '/api/sequences/fiche?genre=competence&id=45')).json;
-        verifier(A45.constats.some(function (c) { return c.grave && /deux fois/.test(c.texte) && c.type === 'target'; }), '« Assaut Fulgurant » (45) : jouée en entier, « Sur chaque cible » écrite et pas « Toute l\'action » — le coup part deux fois');
+        verifier(A45.constats.some(function (c) { return c.grave && /deux fois/.test(c.texte) && c.type === 'target'; }), '« Assaut Fulgurant » (45), remise comme avant sa correction : jouée en entier, « Sur chaque cible » écrite et pas « Toute l\'action » — le coup part deux fois');
+        verifier(corrige45 && [45, 56].every(function (k) { return !Q.verifier(Q.blocsDe(vraiS[k].note), vraiS[k]).length; }), 'dans le vrai jeu, 45 et 56 sont corrigées (une « Toute l\'action » vide) : plus rien à dire');
         var A87 = (await R('GET', '/api/sequences/fiche?genre=competence&id=87')).json;
         verifier(A87.constats.some(function (c) { return c.grave && /autre « : »/.test(c.texte); }), '« Brisement de Concept » (87) : l\'eval coupé au mauvais « : » est dit');
         var A1 = (await R('GET', '/api/sequences/fiche?genre=competence&id=1')).json;

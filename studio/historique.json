@@ -50,6 +50,36 @@
      "apres": 2
     }
    ]
+  },
+  {
+   "id": 2,
+   "date": "2026-12-15 08:47",
+   "motif": "🎬 « Assaut Fulgurant » ne frappe plus deux fois (Toute l'action vide)",
+   "changements": [
+    {
+     "type": "sequence",
+     "genre": "competence",
+     "id": 45,
+     "nom": "Assaut Fulgurant",
+     "avant": "<setup action>\n// Rendre la cible temporairement immortelle pour éviter les bugs d'animation si elle meurt\nimmortal: targets, true\nperform start\n\n// 1. Prise d'élan très rapide vers l'arrière\nmove user: backward, 300, 10\nwait: 10\n\n// 2. Disparition (vitesse imperceptible)\nopacity user: 0, 5\nwait for opacity\n\n// 3. Le Bang Supersonique\n// (Modifie le '85' par l'ID de ton animation d'onde de choc)\nanimation 85: user \nwait: 20\nflash screen: 255, 255, 255, 170, 5\nshake screen: 3, 3, 10\n</setup action>\n\n<target action>\n// 4. Déplacement instantané sur la cible (1 frame)\nmove user: target, front, 1\nopacity user: 255, 1\n\n// 5. L'Impact dévastateur\n// (Modifie le '110' par l'ID de ton animation de gros cratère/impact)\nanimation 109: target\nwait: 5\n// Application des dégâts\naction effect\n\n// 6. Projection de la cible (Knockback)\n// La cible saute et recule en même temps pour un effet de vol plané\njump target: 150, 20\nmove target: backward, 250, 20\nshake screen: 9, 9, 40 \nwait: 30\n</target action>\n\n<finish action>\n// 7. La cible glisse pour revenir à sa place\nmove target: return, 20\nwait: 20\n\n// 8. Le lanceur retourne à sa position\nmove user: return, 15\nwait for movement\n\n// On retire l'immortalité pour que la cible puisse être mise K.O.\nimmortal: targets, false\nperform finish\nclear battle log\n</finish action>\n <NoParole>",
+     "apres": "<setup action>\n// Rendre la cible temporairement immortelle pour éviter les bugs d'animation si elle meurt\nimmortal: targets, true\nperform start\n\n// 1. Prise d'élan très rapide vers l'arrière\nmove user: backward, 300, 10\nwait: 10\n\n// 2. Disparition (vitesse imperceptible)\nopacity user: 0, 5\nwait for opacity\n\n// 3. Le Bang Supersonique\n// (Modifie le '85' par l'ID de ton animation d'onde de choc)\nanimation 85: user \nwait: 20\nflash screen: 255, 255, 255, 170, 5\nshake screen: 3, 3, 10\n</setup action>\n\n<target action>\n// 4. Déplacement instantané sur la cible (1 frame)\nmove user: target, front, 1\nopacity user: 255, 1\n\n// 5. L'Impact dévastateur\n// (Modifie le '110' par l'ID de ton animation de gros cratère/impact)\nanimation 109: target\nwait: 5\n// Application des dégâts\naction effect\n\n// 6. Projection de la cible (Knockback)\n// La cible saute et recule en même temps pour un effet de vol plané\njump target: 150, 20\nmove target: backward, 250, 20\nshake screen: 9, 9, 40 \nwait: 30\n</target action>\n\n<finish action>\n// 7. La cible glisse pour revenir à sa place\nmove target: return, 20\nwait: 20\n\n// 8. Le lanceur retourne à sa position\nmove user: return, 15\nwait for movement\n\n// On retire l'immortalité pour que la cible puisse être mise K.O.\nimmortal: targets, false\nperform finish\nclear battle log\n</finish action>\n <NoParole>\n<whole action>\n</whole action>"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "date": "2026-12-15 08:47",
+   "motif": "🎬 « Paon Hémorragique » ne frappe plus deux fois (Toute l'action vide)",
+   "changements": [
+    {
+     "type": "sequence",
+     "genre": "competence",
+     "id": 56,
+     "nom": "Paon Hémorragique",
+     "avant": "<Art: mouvement>\n<Voie: sang>\n<target action>\n// 1. Initialisation de l'impact : Tremblement de l'écran (puissance, vitesse, durée)\nshake screen: 4, 6, 45\n\n// --- PREMIER COUP ---\n// 2. Flash rouge pour simuler l'impact sanglant\nflash screen: 255, 0, 0, 150, 10\naction animation: target\nwait: 5\n// 3. Effet sonore du premier coup (Coup lourd)\nse: Blow3\n// 4. Application des dégâts du premier coup\naction effect\nwait: 5\n\n// --- DEUXIÈME COUP ---\n// 5. Flash orange pour l'effet de chaleur ou de vitesse extrême\nflash screen: 255, 100, 0, 150, 10\naction animation: target\nwait: 5\n// 6. Effet sonore du deuxième coup (Liquide/Éclaboussure)\nse: Water1\n// 7. Application des dégâts du deuxième coup\naction effect\n</target action>\n<NoParole>\n<Sang>\n<HorsFamille>\n<Style: sang>",
+     "apres": "<Art: mouvement>\n<Voie: sang>\n<target action>\n// 1. Initialisation de l'impact : Tremblement de l'écran (puissance, vitesse, durée)\nshake screen: 4, 6, 45\n\n// --- PREMIER COUP ---\n// 2. Flash rouge pour simuler l'impact sanglant\nflash screen: 255, 0, 0, 150, 10\naction animation: target\nwait: 5\n// 3. Effet sonore du premier coup (Coup lourd)\nse: Blow3\n// 4. Application des dégâts du premier coup\naction effect\nwait: 5\n\n// --- DEUXIÈME COUP ---\n// 5. Flash orange pour l'effet de chaleur ou de vitesse extrême\nflash screen: 255, 100, 0, 150, 10\naction animation: target\nwait: 5\n// 6. Effet sonore du deuxième coup (Liquide/Éclaboussure)\nse: Water1\n// 7. Application des dégâts du deuxième coup\naction effect\n</target action>\n<NoParole>\n<Sang>\n<HorsFamille>\n<Style: sang>\n<whole action>\n</whole action>"
+    }
+   ]
   }
  ]
 }
