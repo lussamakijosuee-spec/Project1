@@ -166,6 +166,10 @@ function V(libelle, condition, detail) {
     // pari. Le banc n'a pas à le truquer pour mesurer la MINUTE — il ouvre le
     // jackpot par la porte de service et regarde le temps descendre.
     console.log('\n── ④ la minute ──');
+    // v2.0 : la minute attend pendant un message (J2). Les « Entrée » d'au-dessus relancent
+    // parfois la porte (« PARI MORTEL » de nouveau à l'écran) : on le dit, puis on le referme.
+    var resteUnMessage = await ev(function () { var b = $gameMessage.isBusy(), t = $gameMessage.allText(); $gameMap._interpreter.clear(); $gameMessage.clear(); return b ? t : ''; });
+    if (resteUnMessage) { console.log('   (un message restait ouvert : « ' + resteUnMessage.replace(/\n/g, ' / ') + ' » — l\'événement arrêté)'); }
     await ev(function () { Jackpot.ouvrir(3); });
     await page.waitForTimeout(700);
     var jp = await ev(function () {

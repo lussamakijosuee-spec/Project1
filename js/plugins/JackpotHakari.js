@@ -1,11 +1,12 @@
 //=============================================================================
-// JackpotHakari.js — v1.0  ·  LE PARI MORTEL
+// JackpotHakari.js — v2.0  ·  LE PARI MORTEL
 // RPG Maker MV   ·   by JOKO
 //   À charger APRÈS UltiCinematics (il lui emprunte StateFX.burst).
 //=============================================================================
 /*:
- * @plugindesc v1.0 ■ Le Pari Mortel de ludwing : les rouleaux tournent, et le
- * JACKPOT dure UNE VRAIE MINUTE — du temps, pas des tours.
+ * @plugindesc v2.0 ■ Le Pari Mortel de ludwing : les rouleaux tournent, et le
+ * JACKPOT dure UNE VRAIE MINUTE — du temps, pas des tours. v2.0 : un vrai pari,
+ * la minute qui ne compte que quand le combat joue, les annonces, la machine qui chauffe.
  * @author JOKO
  *
  * @param etatJackpot
@@ -55,6 +56,72 @@
  * @dir audio/se
  * @default Machine
  *
+ * @param --- v2.0 ---
+ * @default
+ *
+ * @param evenements
+ * @text Événements du pari
+ * @desc Les événements communs qui font le tirage (la Roulette du Destin, la porte de la Salle de Test).
+ * @default 1, 21
+ *
+ * @param relanceCout
+ * @text J1 · La 1re relance coûte (% des PV max)
+ * @type number
+ * @min 0
+ * @desc Puis le double à chaque relance du même pari (5, 10, 20, 40 %…). 0 = les 300 PV de l'événement, comme avant.
+ * @default 5
+ *
+ * @param pauseSaisie
+ * @text J2 · La minute s'arrête pendant les choix et les messages ?
+ * @type boolean
+ * @on Oui — seul le combat qui joue compte
+ * @off Non — chaque image compte (v1.0)
+ * @default true
+ *
+ * @param interrupteur
+ * @text J3 · Interrupteur des anciennes pages
+ * @type switch
+ * @desc L'interrupteur « hakari » : les pages de troupe qui l'attendent (le tour 15, le chronomètre) ne coupent plus une minute en cours. Éteint quand la minute finit.
+ * @default 6
+ *
+ * @param signes
+ * @text J4 · Les annonces (chance %, chances en plus)
+ * @desc « clé: chance, bonus | … ». doree = la bordure dorée, rouge = le 7 rouge. Un signe tombe à chaque tirage, ou aucun. Vide : pas d'annonce.
+ * @default doree: 25, 2 | rouge: 10, 5
+ *
+ * @param riichi
+ * @text J4 · RIICHI sur un pari perdu (%)
+ * @type number
+ * @min 0
+ * @max 100
+ * @desc Deux 7 alignés, le troisième qui ralentit… et rate. Sur un pari gagné, le RIICHI est toujours là.
+ * @default 35
+ *
+ * @param chaud
+ * @text J5 · La machine chauffe (chances par pari perdu)
+ * @type number
+ * @min 0
+ * @desc Un pari perdu ajoute ces chances au prochain, même dans un autre combat, jusqu'au jackpot. 0 = rien.
+ * @default 1
+ *
+ * @param chaudMax
+ * @text J5 · Au plus
+ * @type number
+ * @min 0
+ * @default 5
+ *
+ * @param bonusVaincu
+ * @text J6 · Secondes par ennemi vaincu pendant le JACKPOT
+ * @type number
+ * @min 0
+ * @default 5
+ *
+ * @param bonusMax
+ * @text J6 · Secondes gagnées au plus, par JACKPOT
+ * @type number
+ * @min 0
+ * @default 30
+ *
  * @help
  * ═══════════════════════════════════════════════════════════════════════════
  *  LE PARI MORTEL                                                     by JOKO
@@ -99,6 +166,30 @@
  *     jackpot. C'est pour ça que ce type reste fermé sur la classe — c'est
  *     l'état qui l'ouvre, et lui seul.
  *
+ *  v2.0 (2026-12-22, JOKO : « Tout »)
+ *  ────
+ *   J1 · UN VRAI PARI. Chaque relance du même pari coûte le double de la
+ *        précédente, en part de ses PV max (relanceCout : 5, 10, 20, 40 %…) —
+ *        à la place des 300 PV fixes de l'événement. Les 50 PM restent.
+ *   J2 · LA MINUTE NE COMPTE QUE QUAND LE COMBAT JOUE : pas pendant qu'on choisit
+ *        (la saisie), ni pendant un message. Le décompte dit « ⏸ ».
+ *   J3 · LES ANCIENNES PAGES (interrupteur « hakari », tour 15, chronomètre) ne
+ *        coupent plus une minute en cours ; l'interrupteur s'éteint avec elle.
+ *   J4 · LES ANNONCES. À chaque tirage, un signe peut tomber : ✦ la bordure dorée
+ *        (+2 chances), 🔴 le 7 rouge (+5). Ils augmentent vraiment la chance de
+ *        CE tirage. Et RIICHI : deux 7 alignés, le troisième ralentit.
+ *   J5 · LA MACHINE CHAUFFE. Un pari perdu ajoute 1 chance au prochain, même dans
+ *        un autre combat (5 au plus) ; le jackpot la refroidit.
+ *   J6 · CHAQUE ENNEMI VAINCU par le parieur pendant le JACKPOT : +5 secondes
+ *        (30 au plus par jackpot).
+ *  Aucune fiche ni aucun événement n'est modifié : le plugin lit l'événement
+ *  pendant qu'il tourne (sa liste, ses commandes) et ajuste ses nombres.
+ *
+ *  SCRIPT :  Jackpot.chaud()      → les chances que la machine a gardées
+ *            Jackpot.signe()      → le signe du dernier tirage
+ *            Jackpot.coutRelance(k, mhp) → ce que coûte la k-ième relance
+ *            Jackpot.enPause()    → la minute est arrêtée en ce moment
+ *
  *  COMMANDES DE PLUGIN
  *  ───────────────────
  *    JACKPOT rouleaux gagne      les rouleaux s'arrêtent sur 7-7-7
@@ -124,6 +215,23 @@
     var SE_WIN = String(P['seJackpot'] || 'Coin');
     var SE_LOSE = String(P['seEchec'] || 'Buzzer1');
     var SE_ROUL = String(P['seRouleau'] || 'Machine');
+    function nbP(k, d) { var v = P[k]; if (v === undefined || v === '') { return d; } v = Number(v); return isNaN(v) ? d : v; }
+    var EVENEMENTS = String(P['evenements'] === undefined ? '1, 21' : P['evenements']).split(',').map(function (x) { return parseInt(x); }).filter(function (x) { return x > 0; });
+    var RELANCE = nbP('relanceCout', 5);
+    var PAUSE = String(P['pauseSaisie'] === undefined ? 'true' : P['pauseSaisie']) !== 'false';
+    var INTER = nbP('interrupteur', 6);
+    var SIGNES = String(P['signes'] === undefined ? 'doree: 25, 2 | rouge: 10, 5' : P['signes']).split('|').map(function (t) {
+        var m = /^\s*(\w+)\s*:\s*([\d.]+)\s*,\s*([\d.]+)\s*$/.exec(t);
+        return m ? { cle: m[1].toLowerCase(), chance: Number(m[2]), bonus: Number(m[3]) } : null;
+    }).filter(Boolean);
+    var RIICHI = nbP('riichi', 35);
+    var CHAUD = nbP('chaud', 1), CHAUD_MAX = nbP('chaudMax', 5);
+    var BONUS_VAINCU = nbP('bonusVaincu', 5), BONUS_MAX = nbP('bonusMax', 30);
+    var NOMS_SIGNES = { doree: '✦ Bordure dorée', rouge: '🔴 Le 7 rouge' };
+    var COUL_SIGNES = { doree: '#ffd700', rouge: '#ff4040' };
+    function annonce(b, t, c) {
+        try { if (b && window.CombatTactique && CombatTactique.annoncer && $gameParty.inBattle()) { CombatTactique.annoncer(b, t, c || '#ffd700'); } } catch (e) { }
+    }
 
     function se(nom, volume, pitch) {
         if (!nom) { return; }
@@ -180,6 +288,7 @@
                 bgm: AudioManager.saveBgm()          // pour la rendre à la fin
             };
             a.addState(ETAT);
+            if ($gameSystem) { $gameSystem._jackpotChaud = 0; }   // J5 : le jackpot refroidit la machine
             try { if (window.StateFX && StateFX.burst) { StateFX.burst('#ffd700'); } } catch (e) { }
             // la pluie de jetons : trois frappes décalées, ça sonne comme un bac qui se vide
             se(SE_WIN, 100, 100);
@@ -195,6 +304,7 @@
             if (a && a.isStateAffected(ETAT)) { a.removeState(ETAT); }
             if (e.bgm && e.bgm.name) { AudioManager.replayBgm(e.bgm); }
             else { AudioManager.stopBgm(); }
+            if (INTER > 0 && $gameSwitches) { $gameSwitches.setValue(INTER, false); }   // J3 : l'ancien système aussi se tait
             if (!silencieux) {
                 se(SE_LOSE, 70, 80);
                 journal('\\C[7]La minute est passée. Le bac est vide.\\C[0]');
@@ -206,11 +316,127 @@
         battre: function () {
             var e = etat();
             if (!e || e.images <= 0) { return; }
+            if (this.enPause()) { return; }                 // J2 : la minute attend
             e.images--;
             if (e.images <= 0) { this.fermer(); }
         }
     };
+    //=========================================================================
+    // v2.0 — le pari (J1, J4, J5), la pause (J2), les vieilles pages (J3), le temps gagné (J6)
+    //=========================================================================
+    /** J2 : en combat, la minute ne compte que quand le combat joue. */
+    Jackpot.enPause = function () {
+        if (!PAUSE) { return false; }
+        if ($gameMessage && $gameMessage.isBusy()) { return true; }
+        var sc = SceneManager._scene;
+        if (sc instanceof Scene_Battle) {
+            var ph = BattleManager._phase;
+            return ph === 'input' || ph === 'init' || ph === 'start' || !ph;
+        }
+        return false;
+    };
+    Jackpot.chaud = function () { return ($gameSystem && $gameSystem._jackpotChaud) || 0; };
+    Jackpot.signe = function () { return ($gameTemp && $gameTemp._jpSigne) || null; };
+    /** J1 : la k-ième relance d'un même pari (k = 1, 2, 3…). */
+    Jackpot.coutRelance = function (k, mhp) {
+        if (RELANCE <= 0) { return 300; }
+        return Math.max(1, Math.ceil(mhp * RELANCE / 100 * Math.pow(2, Math.max(0, k - 1))));
+    };
+    Jackpot.reglages = { relance: RELANCE, pause: PAUSE, interrupteur: INTER, signes: SIGNES, riichi: RIICHI,
+        chaud: CHAUD, chaudMax: CHAUD_MAX, bonusVaincu: BONUS_VAINCU, bonusMax: BONUS_MAX, evenements: EVENEMENTS };
+    /** Tire le signe d'un tirage : un seul, ou aucun. */
+    Jackpot.tirerSigne = function () {
+        var r = Math.random() * 100, acc = 0;
+        for (var i = 0; i < SIGNES.length; i++) {
+            acc += SIGNES[i].chance;
+            if (r < acc) { var s = SIGNES[i]; return { cle: s.cle, bonus: s.bonus, nom: NOMS_SIGNES[s.cle] || ('✦ ' + s.cle) }; }
+        }
+        return null;
+    };
     window.Jackpot = Jackpot;
+
+    function duPari(interp) {
+        if (!interp || !interp._list || !window.$dataCommonEvents) { return false; }
+        for (var i = 0; i < EVENEMENTS.length; i++) {
+            var ce = $dataCommonEvents[EVENEMENTS[i]];
+            if (ce && ce.list === interp._list) { return true; }
+        }
+        return false;
+    }
+    function parieur() { return $gameActors.actor(PORTEUR); }
+
+    // Le pari se lit pendant qu'il tourne : ses deux variables (5 la chance, 1 le tirage).
+    var _v2Var = Game_Interpreter.prototype.command122;
+    Game_Interpreter.prototype.command122 = function () {
+        var p = this._params, pari = duPari(this);
+        var r = _v2Var.call(this);
+        if (!pari || !p) { return r; }
+        if (p[0] === 5 && p[1] === 5 && p[2] === 0 && p[3] === 0 && p[4] === 1) {
+            // le début du pari : « BONUS = 1 »
+            $gameTemp._jpRelances = 0;
+            $gameTemp._jpChaudCompte = false;
+            var c = Jackpot.chaud();
+            if (c > 0) {
+                $gameVariables.setValue(5, $gameVariables.value(5) + c);
+                annonce(parieur(), '🔥 La machine chauffe · +' + c, '#ff9040');
+            }
+        } else if (p[0] === 1 && p[1] === 1 && p[3] === 2) {
+            // le tirage : un signe peut tomber, et il compte pour CE tirage
+            var s = Jackpot.tirerSigne();
+            $gameTemp._jpSigne = s;
+            if (s) {
+                $gameVariables.setValue(1, Math.max(1, $gameVariables.value(1) - s.bonus));
+                annonce(parieur(), s.nom + ' · +' + s.bonus, COUL_SIGNES[s.cle]);
+            }
+        }
+        return r;
+    };
+    // J1 : la relance de l'événement (300 PV fixes) devient un vrai prix, qui double.
+    var _v2Hp = Game_Interpreter.prototype.command311;
+    Game_Interpreter.prototype.command311 = function () {
+        var p = this._params;
+        if (!duPari(this) || RELANCE <= 0 || !p || p[2] !== 1) { return _v2Hp.call(this); }
+        var a = $gameActors.actor(p[0] === 0 ? p[1] : $gameVariables.value(p[1])) || parieur();
+        $gameTemp._jpRelances = ($gameTemp._jpRelances || 0) + 1;
+        var cout = Jackpot.coutRelance($gameTemp._jpRelances, a ? a.mhp : 1000);
+        var avant = this._params;
+        this._params = [p[0], p[1], p[2], 0, cout, p[5]];
+        var r = _v2Hp.call(this);
+        this._params = avant;
+        annonce(a, '🎲 Relance ' + $gameTemp._jpRelances + ' · −' + cout + ' PV', '#ff8080');
+        return r;
+    };
+    // J5 : un pari perdu fait chauffer la machine (une fois par pari) ; le jackpot la refroidit.
+    function perdu() {
+        if (CHAUD <= 0 || $gameTemp._jpChaudCompte) { return; }
+        $gameTemp._jpChaudCompte = true;
+        $gameSystem._jackpotChaud = Math.min(CHAUD_MAX, Jackpot.chaud() + CHAUD);
+    }
+
+    // J3 : les anciennes pages de troupe (« hakari ») attendent pendant la minute.
+    var _v2Page = Game_Troop.prototype.meetsConditions;
+    Game_Troop.prototype.meetsConditions = function (page) {
+        var c = page && page.conditions;
+        if (INTER > 0 && c && c.switchValid && c.switchId === INTER && Jackpot.actif()) { return false; }
+        return _v2Page.call(this, page);
+    };
+
+    // J6 : chaque ennemi vaincu par le parieur pendant la minute rend du temps.
+    var _v2Coup = Game_Action.prototype.executeDamage;
+    Game_Action.prototype.executeDamage = function (target, value) {
+        _v2Coup.call(this, target, value);
+        var e = etat(), u = this.subject();
+        if (!e || BONUS_VAINCU <= 0 || !Jackpot.actif() || !u || !u.isActor || !u.isActor() || u.actorId() !== e.acteur) { return; }
+        if (!target || !target.isEnemy || !target.isEnemy() || target._jpCompte || target.hp > 0) { return; }
+        target._jpCompte = true;
+        e.gagne = e.gagne || 0;
+        var plus = Math.min(BONUS_VAINCU, BONUS_MAX - e.gagne);
+        if (plus <= 0) { return; }
+        e.gagne += plus;
+        e.images += plus * 60;
+        e.total = Math.max(e.total, e.images);
+        annonce(u, '★ +' + plus + ' s', '#ffd700');
+    };
 
     var _majCarte = Scene_Map.prototype.update;
     Scene_Map.prototype.update = function () {
@@ -240,6 +466,7 @@
                 total: SECONDES * 60,
                 bgm: AudioManager.saveBgm()
             };
+            $gameSystem._jackpotChaud = 0;                    // J5 : le jackpot refroidit la machine
             try { if (window.StateFX && StateFX.burst) { StateFX.burst('#ffd700'); } } catch (e) { }
             journal('\\C[14]★ JACKPOT — ' + this.name() + ' a ' + SECONDES + ' secondes.\\C[0]');
         }
@@ -292,16 +519,18 @@
         this.contents.fontSize = 20;
         this.changeTextColor('#ffffff');
         this.contents.outlineColor = 'rgba(0,0,0,0.9)';
-        this.drawText('★ JACKPOT   ' + reste + ' s', 0, 2, la, 'center');
+        var pause = Jackpot.enPause();
+        this.drawText('★ JACKPOT   ' + reste + ' s' + (pause ? '  ⏸' : ''), 0, 2, la, 'center');
         this.resetTextColor();
         this._dernier = reste;
+        this._pause = pause;
     };
     Window_Jackpot.prototype.update = function () {
         Window_Base.prototype.update.call(this);
         var reste = Jackpot.restant();
         this.visible = COMPTEUR && Jackpot.actif();
         // on redessine à chaque seconde, et en continu sur la fin (ça clignote)
-        if (this.visible && (reste !== this._dernier || reste <= 10)) { this.refresh(); }
+        if (this.visible && (reste !== this._dernier || reste <= 10 || Jackpot.enPause() !== this._pause)) { this.refresh(); }
     };
 
     function poserCompteur(scene) {
@@ -339,6 +568,22 @@
         // quand chaque rouleau s'immobilise, et sur quoi
         this._arrets = [46, 70, 96];
         this._resultat = gagne ? [0, 0, 0] : this.tirageperdant();
+        // J4 : le signe du tirage, et RIICHI (deux 7, le troisième ralentit)
+        this._signe = (window.$gameTemp && $gameTemp._jpSigne) || null;
+        if (window.$gameTemp) { $gameTemp._jpSigne = null; }
+        this._riichi = this._gagne || Math.random() * 100 < RIICHI;
+        if (this._riichi) {
+            this._resultat[0] = 0; this._resultat[1] = 0;
+            if (!this._gagne && this._resultat[2] === 0) { this._resultat[2] = 1 + Math.floor(Math.random() * (SYMBOLES.length - 1)); }
+            this._arrets[2] += 50;                       // le troisième se fait attendre
+        } else if (!this._gagne && this._resultat[0] === 0 && this._resultat[1] === 0) {
+            this._resultat[1] = 1 + Math.floor(Math.random() * (SYMBOLES.length - 1));   // deux 7 sans RIICHI : non
+        }
+        if (!this._riichi && this._signe && this._signe.cle === 'rouge' && !this._gagne) {
+            this._resultat[0] = 0;                       // le 7 rouge tombe en premier
+            if (this._resultat[1] === 0 && this._resultat[2] === 0) { this._resultat[2] = 1; }
+        }
+        this._riichiDit = false;
         this._sonne = [false, false, false];
         this._roul = [0, 0, 0];
 
@@ -376,6 +621,10 @@
                 if (!this._sonne[i]) { this._sonne[i] = true; se(SE_ROUL, 70, 110 + i * 15); }
             }
         }
+        if (this._riichi && !this._riichiDit && this._images >= this._arrets[1]) {
+            this._riichiDit = true;
+            se('Bell3', 90, 110);
+        }
         this.dessiner();
 
         if (this._images > this._arrets[2] + 30) {
@@ -389,17 +638,27 @@
         b.clear();
         // le cadre de la machine
         b.fillRect(0, 0, 360, 150, 'rgba(12,6,24,0.92)');
-        b.fillRect(0, 0, 360, 4, OR);
-        b.fillRect(0, 146, 360, 4, OR);
-        b.fillRect(0, 0, 4, 150, OR);
-        b.fillRect(356, 0, 4, 150, OR);
+        var bord = OR, ep = 4;
+        if (this._signe) {                               // J4 : le cadre dit le signe, et il bat
+            bord = COUL_SIGNES[this._signe.cle] || OR;
+            ep = (Math.floor(this._images / 6) % 2) ? 7 : 5;
+        }
+        b.fillRect(0, 0, 360, ep, bord);
+        b.fillRect(0, 150 - ep, 360, ep, bord);
+        b.fillRect(0, 0, ep, 150, bord);
+        b.fillRect(360 - ep, 0, ep, 150, bord);
+        if (this._signe) {
+            b.fontSize = 16; b.textColor = bord; b.outlineColor = 'rgba(0,0,0,0.9)'; b.outlineWidth = 4;
+            b.drawText(this._signe.nom + ' · +' + this._signe.bonus, 0, 2, 360, 20, 'center');
+        }
 
         for (var i = 0; i < 3; i++) {
             var x = 20 + i * 110;
             var immobile = this._images >= this._arrets[i];
             b.fillRect(x, 24, 100, 100, immobile ? 'rgba(255,215,0,0.16)' : 'rgba(255,255,255,0.07)');
             b.fontSize = 62;
-            b.textColor = immobile && this._gagne ? OR : '#ffffff';
+            var rouge = this._signe && this._signe.cle === 'rouge' && i === 0 && immobile && this._roul[0] === 0;
+            b.textColor = rouge ? '#ff3030' : (immobile && this._gagne ? OR : '#ffffff');
             b.outlineColor = 'rgba(0,0,0,0.9)';
             b.outlineWidth = 5;
             b.drawText(SYMBOLES[this._roul[i]], x, 34, 100, 80, 'center');
@@ -409,6 +668,11 @@
         b.fillRect(10, 73, 340, 2, this._gagne && this._images >= this._arrets[2]
             ? OR : 'rgba(255,255,255,0.20)');
 
+        if (this._riichi && this._images >= this._arrets[1] && this._images < this._arrets[2]) {
+            b.fontSize = 26;
+            b.textColor = (Math.floor(this._images / 8) % 2) ? '#ff4040' : OR;
+            b.drawText('RIICHI !', 0, 112, 360, 30, 'center');
+        }
         if (this._images >= this._arrets[2] + 6) {
             b.fontSize = 24;
             b.textColor = this._gagne ? OR : '#bbbbbb';
@@ -450,10 +714,12 @@
         // branche plutôt que d'en inventer d'autres : l'événement n'a pas à
         // changer pour que les rouleaux tournent.
         if (sub === 'win' || sub === 'fail') {
+            if (sub === 'fail') { perdu(); }
             this.wait(jouerRouleaux(sub === 'win'));
         } else if (sub === 'rouleaux') {
-            var gagne = String(args[1] || '').toLowerCase() === 'gagne';
-            this.wait(jouerRouleaux(gagne));        // l'événement attend la fin
+            var g = String(args[1] || '').toLowerCase() === 'gagne';
+            if (!g) { perdu(); }
+            this.wait(jouerRouleaux(g));        // l'événement attend la fin
         } else if (sub === 'lancer') {
             Jackpot.ouvrir(parseInt(args[1]) || PORTEUR);
         } else if (sub === 'arreter') {

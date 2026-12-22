@@ -919,6 +919,29 @@ des copies (`LeRegistre`). `Registre.ajouter(n, pourquoi)` (une dépense ou un g
 `toursBoss`, `pari`, `nomParier`, `miseMax`, `gain`, `chanceRendue`, `seuilEntier`, `seuilDanger`, `sonPari` ; `LesJeuxDeLudwing.lier / casser / imite / paris / parier /
 regler / _eteint`. Après LeMarqueSeLit dans la liste (il refait le choix d'un ennemi lié au dernier moment). Banc : `navigateur/les_jeux_de_ludwing.js` (42 contrôles ; combat « Très rapide »).
 
+**Le jackpot, un vrai pari** (`JackpotHakari.js` v2.0, 2026-12-22 ; JOKO : *« Mec le jackpot / Rework »*, *« Ou voire si on peut l'améliorer »*, puis, sur J1-J6 : *« Tout »*).
+**Mesuré avant** : la Roulette du Destin (14, 100 PM) lance l'événement commun 1 (1 chance sur 30, puis « Oui » pour relancer : 50 PM et 300 PV, la chance +1) — au niveau 89 (5 406 PV), ~17 relances
+dans la même action, perdre 20 tirages de suite arrive 7 fois sur 100 000 : un jackpot presque sûr en un geste ; la minute comptait chaque image, menus et messages compris (la vitesse des combats la
+changeait) ; les vieilles pages de troupe « hakari » (l'interrupteur 6, le tour 15 compté depuis le début du combat ; 16 et 18 au chronomètre) la coupaient ; et pendant le jackpot, rien à décider.
+**Aucune fiche, aucun événement, aucune troupe n'est touchée** : le plugin lit l'événement commun pendant qu'il tourne (`evenements` 1, 21 : sa liste, ses commandes 122, 311, 356) et ajuste ses nombres.
+**J1, un vrai pari** : chaque relance du même pari coûte le double de la précédente, en part de ses PV max (`relanceCout` **5** : 5, 10, 20, 40 %… — au niveau 89, 294, 587, 1 173, 2 346 PV ; la
+condition « PV > 10 » de l'événement arrête vers la 5ᵉ) à la place des 300 PV fixes ; les 50 PM restent ; la même commande hors du pari prend toujours 300 ; « 🎲 Relance 2 · −587 PV » au-dessus de lui
+(en combat). **J2, la minute ne compte que quand le combat joue** : pas pendant la saisie (`BattleManager` en « input »), ni pendant un message (carte comprise) ; le décompte dit « ⏸ »
+(`pauseSaisie`) — le jackpot dure donc plusieurs tours de plus qu'avant. **J3, les vieilles pages** : une page de troupe qui attend l'interrupteur « hakari » (`interrupteur` 6) ne joue pas pendant
+la minute, et l'interrupteur s'éteint quand elle finit. **J4, les annonces** : à chaque tirage, un signe peut tomber — ✦ **la bordure dorée** (25 %, +2 chances) ou 🔴 **le 7 rouge** (10 %, +5) — et il
+compte vraiment pour ce tirage (`signes` « doree: 25, 2 | rouge: 10, 5 ») : la chance d'un tirage passe de 1 sur 30 à **≈ 7 %** (mesuré, 10 000 tirages) ; le cadre de la machine prend la couleur du
+signe et bat, son nom en haut ; le 7 rouge perdant pose son 7 rouge en premier ; **RIICHI !** : deux 7 alignés, le troisième ralentit (50 images de plus), Bell3 — toujours sur un gagnant, 35 % des
+perdants (`riichi`) ; jamais deux 7 sans RIICHI. **J5, la machine chauffe** : un pari perdu (une fois par pari, quelles que soient ses relances) ajoute 1 chance au prochain, même dans un autre
+combat (`chaud` 1, `chaudMax` 5, `$gameSystem._jackpotChaud`), « 🔥 La machine chauffe · +2 » ; le jackpot la refroidit. **J6, le temps gagné** : chaque ennemi que ludwing achève pendant la minute
+lui rend **5 s** (`bonusVaincu`), une fois chacun, **30 s** au plus par jackpot (`bonusMax`), « ★ +5 s » ; un autre héros ne lui donne rien. **Pas fait, à JOKO** : la formule de **Pari Téméraire**
+(50, pile ×12 ou face ×2 de sa CHA, moins la DÉF) — je proposais de la passer en ratio ; mesuré : face, elle donne 0 contre 54 % des ennemis au niveau 1, 23 % au 20, 11 % au 40, 5 % au 89 ; pile,
+presque jamais (10 % au niveau 1, puis aucun) : c'est surtout au début qu'elle tombe à 0, et pile ou face est son caractère (une formule « à caractère ») — laissée telle qu'il l'a écrite.
+`Jackpot.chaud / signe / tirerSigne / coutRelance / enPause / reglages`. Banc : `navigateur/le_jackpot_rework.js` (35 contrôles, son propre serveur : l'événement commun 1 joué par un interpréteur, le
+hasard choisi — trois relances 5 / 10 / 20 %, 300 hors du pari, la machine qui chauffe une fois par pari, son plafond, chaude elle fait gagner un 4 qui sans elle perd, chaque signe et sa contre-épreuve
+d'un point, les rouleaux, la minute en saisie, au tour, pendant un message, la page du tour 15 et sa contre-épreuve sans minute, +5 s, une fois, pas pour Vesper, 30 s). `le_pari_mortel` arrête la
+porte que ses « Entrée » relancent avant de compter la minute (son texte, à l'écran, l'arrêtait maintenant) ; il rate « une seconde vaut ~60 images » (40 à 48 ici) et une fois sur trois « les
+rouleaux apparaissent » — **les mêmes sur la version d'avant**. `le_registre` (39) et `les_ames_de_ludwing` (28) passent.
+
 **Le livre** (`LaBibliothequeDAel.js` v2.0, 2026-10-19, le rework d'Aël) : JOKO a validé *« le livre
 de 3 pages, la Parole lue (sans incantation, sans son prix), le Miracle derrière l'interrupteur 27,
 Contrats et Portes gardés hors de la boucle, la ligne dans les 8 ultimes »*. D'après son profil
