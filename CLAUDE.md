@@ -933,12 +933,18 @@ compte vraiment pour ce tirage (`signes` « doree: 25, 2 | rouge: 10, 5 ») : la
 signe et bat, son nom en haut ; le 7 rouge perdant pose son 7 rouge en premier ; **RIICHI !** : deux 7 alignés, le troisième ralentit (50 images de plus), Bell3 — toujours sur un gagnant, 35 % des
 perdants (`riichi`) ; jamais deux 7 sans RIICHI. **J5, la machine chauffe** : un pari perdu (une fois par pari, quelles que soient ses relances) ajoute 1 chance au prochain, même dans un autre
 combat (`chaud` 1, `chaudMax` 5, `$gameSystem._jackpotChaud`), « 🔥 La machine chauffe · +2 » ; le jackpot la refroidit. **J6, le temps gagné** : chaque ennemi que ludwing achève pendant la minute
-lui rend **5 s** (`bonusVaincu`), une fois chacun, **30 s** au plus par jackpot (`bonusMax`), « ★ +5 s » ; un autre héros ne lui donne rien. **Pas fait, à JOKO** : la formule de **Pari Téméraire**
-(50, pile ×12 ou face ×2 de sa CHA, moins la DÉF) — je proposais de la passer en ratio ; mesuré : face, elle donne 0 contre 54 % des ennemis au niveau 1, 23 % au 20, 11 % au 40, 5 % au 89 ; pile,
-presque jamais (10 % au niveau 1, puis aucun) : c'est surtout au début qu'elle tombe à 0, et pile ou face est son caractère (une formule « à caractère ») — laissée telle qu'il l'a écrite.
-`Jackpot.chaud / signe / tirerSigne / coutRelance / enPause / reglages`. Banc : `navigateur/le_jackpot_rework.js` (35 contrôles, son propre serveur : l'événement commun 1 joué par un interpréteur, le
+lui rend **5 s** (`bonusVaincu`), une fois chacun, **30 s** au plus par jackpot (`bonusMax`), « ★ +5 s » ; un autre héros ne lui donne rien. **Pari Téméraire en ratio** (JOKO, même jour : *« Passe Pari Téméraire en ratio »*) : sa formule (50, `<Cooldown: 2>` gardé) était pile CHA × 12 ou face CHA × 2, **moins la DÉF** — face, 0
+contre 54 % des ennemis au niveau 1, 23 % au 20, 5 % au 89 ; elle est maintenant `Math.floor(((Math.random()<0.5)?(a.luk*12):(a.luk*2)) * 1.45 * 200 / (200 + b.def))` : le pile ou face reste, la
+DÉF divise au lieu de soustraire (la formule ratio du jeu), ×1,45 pour garder la même moyenne contre une DÉF de 100 (la cible des bancs : 2 903 → 2 903 au niveau 89). Mesuré (la moyenne d'un coup) :
+niveau 1 contre DÉF 95, 187 → 268 ; contre 438, 15 → 124 ; niveau 20 contre 95, 717 → 798 ; niveau 89 contre 30, 2 742 → 3 495 ; contre 95, 2 677 → 2 725 ; **contre 438, 2 334 → 1 260** (un nerf contre
+les grosses armures en fin de partie). `24_ultimes_et_rendements` : le même échec avant et après. **La musique** (JOKO : *« Et la musique »*) : à la fin de la minute, la v1.0 remettait **toujours**
+la musique d'avant le jackpot — par-dessus une musique posée pendant la minute (un boss qui change de thème), et, si le combat finissait pendant la minute, celle **du combat** sur la carte (MV a déjà
+remis celle de la carte quand l'état part avec le combat). Maintenant la chanson du jackpot est retenue (la première musique posée après son ouverture : « jackpotsong » de l'événement commun 1) et la
+musique d'avant ne revient **que si elle joue encore**, et jamais à la fin d'un combat ; sans chanson (la porte de la Salle de Test, l'événement 21), rien n'y touche. Trouvé en le faisant : un
+jackpot ouvert quand MV refuse l'état (un état retiré dans la même action ne se repose pas) tournait sans lui — il ne s'ouvre plus. `Jackpot.chaud / signe / tirerSigne / coutRelance / enPause / reglages`. Banc : `navigateur/le_jackpot_rework.js` (45 contrôles, son propre serveur : l'événement commun 1 joué par un interpréteur, le
 hasard choisi — trois relances 5 / 10 / 20 %, 300 hors du pari, la machine qui chauffe une fois par pari, son plafond, chaude elle fait gagner un 4 qui sans elle perd, chaque signe et sa contre-épreuve
-d'un point, les rouleaux, la minute en saisie, au tour, pendant un message, la page du tour 15 et sa contre-épreuve sans minute, +5 s, une fois, pas pour Vesper, 30 s). `le_pari_mortel` arrête la
+d'un point, les rouleaux, la minute en saisie, au tour, pendant un message, la page du tour 15 et sa contre-épreuve sans minute, +5 s, une fois, pas pour Vesper, 30 s ; la musique — la minute finie
+en combat, le combat gagné pendant la minute, une musique de boss, sans chanson —, l'état refusé ; Pari Téméraire par le vrai moteur : pile, face, la moyenne, face contre DÉF 900). `le_pari_mortel` arrête la
 porte que ses « Entrée » relancent avant de compter la minute (son texte, à l'écran, l'arrêtait maintenant) ; il rate « une seconde vaut ~60 images » (40 à 48 ici) et une fois sur trois « les
 rouleaux apparaissent » — **les mêmes sur la version d'avant**. `le_registre` (39) et `les_ames_de_ludwing` (28) passent.
 

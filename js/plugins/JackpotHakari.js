@@ -285,9 +285,11 @@
                 acteur: a.actorId(),
                 images: SECONDES * 60,
                 total: SECONDES * 60,
-                bgm: AudioManager.saveBgm()          // pour la rendre à la fin
+                bgm: AudioManager.saveBgm(),          // pour la rendre à la fin
+                enCombat: !!($gameParty && $gameParty.inBattle())
             };
             a.addState(ETAT);
+            if (!a.isStateAffected(ETAT)) { $gameSystem._jackpot = null; return; }   // l'état refusé : pas de minute sans lui
             if ($gameSystem) { $gameSystem._jackpotChaud = 0; }   // J5 : le jackpot refroidit la machine
             try { if (window.StateFX && StateFX.burst) { StateFX.burst('#ffd700'); } } catch (e) { }
             // la pluie de jetons : trois frappes décalées, ça sonne comme un bac qui se vide
@@ -302,8 +304,14 @@
             if (!e) { return; }
             var a = $gameActors.actor(e.acteur);
             if (a && a.isStateAffected(ETAT)) { a.removeState(ETAT); }
-            if (e.bgm && e.bgm.name) { AudioManager.replayBgm(e.bgm); }
-            else { AudioManager.stopBgm(); }
+            // La musique : on ne rend la musique d'avant que si SA chanson joue encore
+            // (posée par l'événement après le jackpot). Une musique posée par-dessus
+            // (un boss), ou la fin du combat (MV a déjà remis celle de la carte) : on n'y touche pas.
+            var cour = AudioManager._currentBgm, enFinDeCombat = e.enCombat && !$gameParty.inBattle();
+            if (e.musique && cour && cour.name === e.musique && !enFinDeCombat) {
+                if (e.bgm && e.bgm.name) { AudioManager.replayBgm(e.bgm); }
+                else { AudioManager.stopBgm(); }
+            }
             if (INTER > 0 && $gameSwitches) { $gameSwitches.setValue(INTER, false); }   // J3 : l'ancien système aussi se tait
             if (!silencieux) {
                 se(SE_LOSE, 70, 80);
@@ -354,6 +362,14 @@
         return null;
     };
     window.Jackpot = Jackpot;
+
+    // La chanson du jackpot : la première musique posée après son ouverture.
+    var _v2Bgm = AudioManager.playBgm;
+    AudioManager.playBgm = function (bgm, pos) {
+        var e = window.$gameSystem && $gameSystem._jackpot;
+        if (e && e.images > 0 && !e.musique && bgm && bgm.name && !(e.bgm && e.bgm.name === bgm.name)) { e.musique = bgm.name; }
+        return _v2Bgm.apply(this, arguments);
+    };
 
     function duPari(interp) {
         if (!interp || !interp._list || !window.$dataCommonEvents) { return false; }
@@ -464,7 +480,8 @@
                 acteur: this.actorId(),
                 images: SECONDES * 60,
                 total: SECONDES * 60,
-                bgm: AudioManager.saveBgm()
+                bgm: AudioManager.saveBgm(),
+                enCombat: !!($gameParty && $gameParty.inBattle())
             };
             $gameSystem._jackpotChaud = 0;                    // J5 : le jackpot refroidit la machine
             try { if (window.StateFX && StateFX.burst) { StateFX.burst('#ffd700'); } } catch (e) { }

@@ -167,7 +167,7 @@ var serveur = http.createServer(function (req, res) {
         await page.waitForFunction(function () { var s = SceneManager._scene; return s instanceof Scene_Battle && SceneManager.isCurrentSceneStarted() && BattleManager._phase === 'input'; }, null, { timeout: 180000 });
         var c = await page.evaluate(function () {
             var o = {}, lud = $gameActors.actor(3), e = function () { return $gameSystem._jackpot; };
-            Jackpot.ouvrir(3);
+            lud.clearResult(); Jackpot.ouvrir(3);
             // ⑤ J2
             var avant = e().images;
             for (var i = 0; i < 30; i++) { Jackpot.battre(); }
@@ -194,7 +194,7 @@ var serveur = http.createServer(function (req, res) {
             o.pageSans = page ? $gameTroop.meetsConditions(page) : null;     // contre-épreuve
             $gameSwitches.setValue(6, false); $gameTroop._turnCount = 0;
             // ⑦ J6
-            Jackpot.ouvrir(3);
+            lud.clearResult(); Jackpot.ouvrir(3);
             var en = $gameTroop.members(), base = e().images;
             function tuer(qui, cible) {
                 cible.setHp(1);
@@ -209,6 +209,39 @@ var serveur = http.createServer(function (req, res) {
             for (i = 0; i < 10; i++) { var f = new Game_Enemy(1, 0, 0); f._hidden = false; tuer(lud, f); }
             o.plafond = e().images - base; o.gagne = e().gagne;
             Jackpot.fermer(true);
+            // ⑨ Pari Téméraire (50) en ratio, par le vrai moteur
+            var cible = $gameTroop.members()[0], vraiR = Math.random, act = new Game_Action(lud); act.setSkill(50);
+            function pari(r, def) {
+                var d0 = cible.def; cible.addParam(3, def - d0);
+                Math.random = function () { return r; };
+                var x = act.evalDamageFormula(cible); Math.random = vraiR; cible.addParam(3, d0 - def); return x;
+            }
+            var L = lud.luk;
+            o.pari = { luk: L, formule: $dataSkills[50].damage.formula,
+                pile100: pari(0.1, 100), face100: pari(0.9, 100), face900: pari(0.9, 900),
+                attPile100: Math.floor(L * 12 * 1.45 * 200 / 300), attFace900: Math.floor(L * 2 * 1.45 * 200 / 1100),
+                ancienFace900: Math.max(0, L * 2 - 900), ancienMoy100: ((L * 12 - 100) + (L * 2 - 100)) / 2 };
+                        // ⑧ la musique
+            var carte = { name: 'Town1', volume: 90, pitch: 100, pan: 0 }, combat = { name: 'Battle1', volume: 90, pitch: 100, pan: 0 };
+            var chanson = { name: 'jackpotsong', volume: 90, pitch: 100, pan: 0 };
+            function nom() { return AudioManager._currentBgm ? AudioManager._currentBgm.name : ''; }
+            // la minute finit en plein combat : la musique du combat revient
+            AudioManager.playBgm(combat); lud.clearResult(); Jackpot.ouvrir(3); AudioManager.playBgm(chanson);
+            o.pendant = nom(); Jackpot.fermer(true); o.finMinute = nom();
+            // le combat se gagne pendant la minute : la carte reprend sa musique (MV la remet avant), le jackpot n'y touche pas
+            AudioManager.playBgm(combat); lud.clearResult(); Jackpot.ouvrir(3); AudioManager.playBgm(chanson);
+            AudioManager.playBgm(carte);                  // ce que fait BattleManager.replayBgmAndBgs
+            $gameParty.onBattleEnd();                     // l'état part avec le combat
+            o.finCombat = nom(); o.fermeAvec = !Jackpot.actif();
+            $gameParty._inBattle = true;
+            // un boss change la musique pendant la minute : on ne l'écrase pas
+            AudioManager.playBgm(combat); lud.clearResult(); Jackpot.ouvrir(3); AudioManager.playBgm(chanson);
+            AudioManager.playBgm({ name: 'Battle2', volume: 90, pitch: 100, pan: 0 });
+            Jackpot.fermer(true); o.boss = nom();
+            // sans chanson (la porte de la Salle de Test) : rien ne change
+            AudioManager.playBgm(combat); lud.clearResult(); Jackpot.ouvrir(3); Jackpot.fermer(true); o.sansChanson = nom();
+            // un état refusé : pas de jackpot sans l'état
+            Jackpot.ouvrir(3); o.refuse = { actif: Jackpot.actif(), etat: lud.isStateAffected(11) }; lud.clearResult();
             return o;
         });
         console.log('  ⑤ J2 · la minute ne compte que quand le combat joue');
@@ -227,6 +260,19 @@ var serveur = http.createServer(function (req, res) {
         v('le même ennemi ne compte qu\'une fois', c.deuxFois === 300);
         v('contre-épreuve : un autre héros ne lui donne rien', c.autreHeros === 300);
         v('30 s au plus par jackpot', c.plafond === 1800 && c.gagne === 30, (c.plafond / 60) + ' s');
+        console.log('  ⑨ Pari Téméraire en ratio');
+        var pr = c.pari;
+        v('pile ou face reste (×12 / ×2 de sa CHA)', /Math\.random\(\)<0\.5/.test(pr.formule) && pr.pile100 > pr.face100 * 5, pr.pile100 + ' / ' + pr.face100);
+        v('pile contre DÉF 100 : CHA × 12 × 1,45 × 200 / 300', pr.pile100 === pr.attPile100, pr.pile100 + ' = ' + pr.attPile100);
+        v('la moyenne contre DÉF 100 ne change presque pas', Math.abs((pr.pile100 + pr.face100) / 2 / pr.ancienMoy100 - 1) < 0.02, ((pr.pile100 + pr.face100) / 2) + ' contre ' + pr.ancienMoy100 + ' avant');
+        v('face contre DÉF 900 : plus jamais 0', pr.face900 === pr.attFace900 && pr.face900 > 0, pr.face900 + ' (avant : ' + pr.ancienFace900 + ')');
+        console.log('  ⑧ la musique');
+        v('pendant la minute, sa chanson', c.pendant === 'jackpotsong');
+        v('la minute finie en combat, la musique du combat revient', c.finMinute === 'Battle1', c.finMinute);
+        v('le combat gagné pendant la minute : la carte garde sa musique', c.finCombat === 'Town1' && c.fermeAvec, c.finCombat);
+        v('une musique posée pendant la minute (un boss) n\'est pas écrasée', c.boss === 'Battle2', c.boss);
+        v('sans chanson, le jackpot ne touche pas à la musique', c.sansChanson === 'Battle1', c.sansChanson);
+        v('l\'état refusé (retiré dans la même action) : pas de jackpot sans lui', !c.refuse.actif && !c.refuse.etat, JSON.stringify(c.refuse));
         v('aucune erreur de page', err.length === 0, err.slice(0, 3).join(' | '));
     } catch (e) { ko++; console.log('   ✗ ' + (e && e.stack || e)); }
     finally { if (nav) { await nav.close(); } serveur.close(); }
