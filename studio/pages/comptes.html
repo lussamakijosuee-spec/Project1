@@ -26,6 +26,8 @@
   .lien-ts { display: block; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-doux); }
   .cle { font-family: Consolas, monospace; font-size: 13px; padding: 8px 10px; background: var(--fond); border: 2px dashed var(--accent); border-radius: 8px; word-break: break-all; }
   ol.pas li { margin: 4px 0; }
+  .uri { font-family: Consolas, monospace; font-size: 12.5px; padding: 4px 8px; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; word-break: break-all; margin: 3px 0; display: flex; gap: 6px; align-items: center; }
+  .uri span { flex: 1; }
 </style>
 </head>
 <body>
@@ -48,9 +50,30 @@
           <div><label class="petit">Rôle</label><select id="nRole"></select></div>
           <div><label class="petit">Mot de passe (8 caractères au moins) — pour la porte publique</label><input id="nMdp" type="password" autocomplete="new-password"></div>
           <div><label class="petit">Et / ou son compte Tailscale — pour la porte privée</label><input id="nTs" placeholder="lea@gmail.com"></div>
+          <div><label class="petit">Et / ou son adresse Google — « Continuer avec Google »</label><input id="nGoogle" placeholder="lea@gmail.com" autocomplete="off"></div>
         </div>
         <div class="rangee" style="margin-top:8px"><button class="principal" id="btnCreer">Créer le compte</button>
           <span class="petit discret">L'un, l'autre, ou les deux. Ton compte chef à toi : relie-le à ton Tailscale (<span id="monTs">…</span>), et tes PC entrent tout seuls.</span></div>
+      </div>
+      <div class="bloc">
+        <h2><span style="font-family:Arial;font-weight:700">G</span> Continuer avec Google</h2>
+        <p class="petit">Sur la page de connexion, un bouton <b>« Continuer avec Google »</b> : Google demande quel compte, et la personne entre <b>sans taper de mot de passe</b> — sur son téléphone aussi. Seulement une adresse Google <b>reliée à un compte d'ici</b> (le bouton <b>G</b> de chaque compte) ; une adresse inconnue n'entre pas, elle apparaît dans « Vus à la connexion Google ». Google ne marche que par l'adresse Tailscale du Studio (<code>….ts.net</code>, les deux portes) et sur ce PC.</p>
+        <div id="googleEtat" class="petit">…</div>
+        <details id="googleReglage" style="margin-top:8px">
+          <summary><b>Le régler (une fois)</b></summary>
+          <ol class="pas petit">
+            <li>Ouvre <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud → API et services → Identifiants</a> (avec ton compte Google), crée un projet (« Le Studio »).</li>
+            <li><b>Écran de consentement OAuth</b> (ou « Google Auth Platform ») : type <b>Externe</b>, un nom (« Le Studio »), ton adresse ; puis <b>Publier l'application</b> (sinon seules les adresses ajoutées en « utilisateurs test » entrent). Le Studio ne demande que l'adresse et le nom : Google n'exige pas de vérification.</li>
+            <li><b>Créer des identifiants → ID client OAuth</b>, type <b>Application Web</b>. Dans <b>URI de redirection autorisés</b>, ajoute ces adresses (toutes) :
+              <div id="googleUris"></div></li>
+            <li>Google montre l'<b>ID client</b> et le <b>code secret</b> : colle-les ici, puis « Enregistrer ». Ils restent sur ce PC (<code>studio/google.json</code>, jamais dans git).</li>
+          </ol>
+          <div class="grille">
+            <div><label class="petit">ID client</label><input id="gId" placeholder="123456789012-….apps.googleusercontent.com" autocomplete="off"></div>
+            <div><label class="petit">Code secret du client</label><input id="gSecret" type="password" placeholder="GOCSPX-…" autocomplete="new-password"></div>
+          </div>
+          <div class="rangee" style="margin-top:8px"><button class="principal" id="btnGoogleRegler">Enregistrer</button><button id="btnGoogleEffacer">Retirer la connexion Google</button></div>
+        </details>
       </div>
       <div class="bloc">
         <h2>🤖 Le compte de Claude</h2>
@@ -121,8 +144,9 @@ function charger() {
       var par = h('div', { classe: 'par' },
         x.mdp ? h('span', { texte: '🌐 mot de passe' }) : null,
         x.tailscale ? h('span', { texte: '🔐 ' + x.tailscale }) : null,
+        x.google ? h('span', { texte: 'G ' + x.google, title: 'Continuer avec Google' }) : null,
         x.cle ? h('span', { texte: '🤖 clé ' + (x.cleDebut || '') + '…' }) : null,
-        !x.mdp && !x.tailscale && !x.cle ? h('span', { texte: 'rien : il ne peut pas entrer' }) : null);
+        !x.mdp && !x.tailscale && !x.google && !x.cle ? h('span', { texte: 'rien : il ne peut pas entrer' }) : null);
       tb.appendChild(h('tr', { classe: x.actif ? '' : 'ferme' },
         h('td', null, h('b', { texte: x.nom })),
         h('td', null, selectRole(x.role, function (v) { poser({ nom: x.nom, role: v }, x.nom + ' : ' + NOMS[v]); })),
@@ -136,6 +160,10 @@ function charger() {
           h('button', { texte: '🔐', title: 'Son compte Tailscale (porte privée)', onclick: function () {
             var t = prompt('Le compte Tailscale de ' + x.nom + ' (son adresse de connexion, par exemple lea@gmail.com). Vide : délier.', x.tailscale || '');
             if (t !== null) poser({ nom: x.nom, tailscale: t }, t ? x.nom + ' entre par la porte privée sans mot de passe.' : x.nom + ' n\'est plus relié à Tailscale.');
+          } }),
+          h('button', { texte: 'G', title: 'Son adresse Google (« Continuer avec Google »)', style: 'font-family:Arial;font-weight:700', onclick: function () {
+            var t = prompt('L\'adresse Google de ' + x.nom + ' (celle qu\'il choisit chez Google, par exemple lea@gmail.com). Vide : délier.', x.google || '');
+            if (t !== null) poser({ nom: x.nom, google: t }, t ? x.nom + ' peut entrer avec Google.' : x.nom + ' n\'est plus relié à Google.');
           } }),
           h('button', { texte: x.actif ? '⏸' : '▶', title: x.actif ? 'Fermer : il ne peut plus entrer (rouvrable)' : 'Rouvrir', onclick: function () { poser({ nom: x.nom, actif: !x.actif }, x.actif ? x.nom + ' ne peut plus entrer.' : x.nom + ' peut de nouveau entrer.'); } })))));
     });
@@ -154,13 +182,67 @@ function charger() {
         inc.appendChild(h('div', { classe: 'rangee', style: 'padding:4px 0' }, h('b', { texte: u.nom }), h('span', { classe: 'discret petit', texte: u.login + ' · ' + date(u.vu) }), choix));
       });
     }
+    chargerGoogle(c.comptes);
   }).catch(function (e) { S.toast(e.message, true); });
 }
 $('btnCreer').onclick = function () {
   var nom = $('nNom').value.trim(), d = { nom: nom, role: $('nRole').value };
   if ($('nMdp').value) d.mdp = $('nMdp').value;
   if ($('nTs').value.trim()) d.tailscale = $('nTs').value.trim();
-  poser(d, 'Compte « ' + nom + ' » créé.').then(function (r) { if (r) { $('nNom').value = ''; $('nMdp').value = ''; $('nTs').value = ''; } });
+  if ($('nGoogle').value.trim()) d.google = $('nGoogle').value.trim();
+  poser(d, 'Compte « ' + nom + ' » créé.').then(function (r) { if (r) { $('nNom').value = ''; $('nMdp').value = ''; $('nTs').value = ''; $('nGoogle').value = ''; } });
+};
+// ── « Continuer avec Google »
+var GOOGLE = null;
+function urisGoogle() {
+  var g = GOOGLE || {}, l = [], ch = g.chemin || '/api/acces/google/retour';
+  if (ETAT && ETAT.dns) { l.push('https://' + ETAT.dns + ch); l.push('https://' + ETAT.dns + ':' + (g.portePrivee || 8443) + ch); }
+  l.push('http://localhost:' + ((g.ports && g.ports.publique) || location.port || 8765) + ch);
+  if (g.ici && l.indexOf(g.ici) < 0) l.unshift(g.ici);
+  return l;
+}
+function dessinerGoogle() {
+  var d = S.vider($('googleUris'));
+  urisGoogle().forEach(function (u) {
+    d.appendChild(h('div', { classe: 'uri' }, h('span', { texte: u }), h('button', { texte: '📋', title: 'Copier', onclick: function () { navigator.clipboard.writeText(u).then(function () { S.toast('Copiée.'); }); } })));
+  });
+  if (!(ETAT && ETAT.dns)) d.appendChild(h('div', { classe: 'discret petit', texte: '(L\'adresse Tailscale de ce PC apparaîtra ici quand Tailscale sera connecté : sans elle, Google ne marche que sur ce PC.)' }));
+}
+function chargerGoogle(comptes) {
+  S.api('/api/acces/google').then(function (g) {
+    GOOGLE = g;
+    var e = S.vider($('googleEtat')), relies = (comptes || []).filter(function (x) { return x.google && x.actif; }).length;
+    e.appendChild(h('span', { classe: 'pastille ' + (g.configure ? 'ok' : ''), texte: g.configure ? 'Réglée' : 'Pas encore réglée' }));
+    e.appendChild(h('span', { classe: 'discret', texte: g.configure ? '  ID client ' + g.clientId.slice(0, 18) + '… · ' + relies + ' compte' + (relies > 1 ? 's' : '') + ' relié' + (relies > 1 ? 's' : '') : '  Règle-la une fois ci-dessous (5 minutes chez Google).' }));
+    if (g.configure && !$('gId').value) $('gId').value = g.clientId;
+    if (!g.configure) $('googleReglage').open = true;
+    $('gSecret').placeholder = g.secret ? 'gardé (' + g.secretDebut + '…) — vide : on le garde' : 'GOCSPX-…';
+    dessinerGoogle();
+    // les adresses Google passées par « Continuer avec Google » sans compte relié
+    if (g.inconnus && g.inconnus.length) {
+      var inc = $('inconnus');
+      inc.appendChild(h('h2', { style: 'margin-top:16px', texte: 'G Vus à la connexion Google, sans compte' }));
+      g.inconnus.forEach(function (u) {
+        var choix = h('select', null, h('option', { value: '', texte: '— le relier à… —' }));
+        (comptes || []).filter(function (x) { return !x.google; }).forEach(function (x) { choix.appendChild(h('option', { value: x.nom, texte: x.nom })); });
+        choix.appendChild(h('option', { value: '+', texte: '＋ un compte neuf à son nom' }));
+        choix.onchange = function () {
+          if (choix.value === '+') { var r = prompt('Son rôle : chef, admin, visiteur ou joueur ?', 'admin'); if (r) poser({ nom: (u.nom || u.email.split('@')[0]).slice(0, 30), role: r.trim(), google: u.email }, 'Compte créé.'); }
+          else if (choix.value) poser({ nom: choix.value, google: u.email }, choix.value + ' : relié à ' + u.email + '.');
+        };
+        inc.appendChild(h('div', { classe: 'rangee', style: 'padding:4px 0' }, h('b', { texte: u.nom || u.email }), h('span', { classe: 'discret petit', texte: u.email + ' · ' + date(u.vu) }), choix));
+      });
+    }
+  }).catch(function (e) { $('googleEtat').textContent = e.message; });
+}
+$('btnGoogleRegler').onclick = function () {
+  S.api('/api/acces/google', { clientId: $('gId').value.trim(), secret: $('gSecret').value.trim() })
+    .then(function () { $('gSecret').value = ''; S.toast('Connexion Google réglée. Relie les comptes (bouton G), puis essaie depuis ton téléphone.'); charger(); })
+    .catch(function (e) { S.toast(e.message, true); });
+};
+$('btnGoogleEffacer').onclick = function () {
+  if (!confirm('Retirer la connexion Google ? Le bouton disparaît de la page de connexion (les adresses reliées restent sur les comptes).')) return;
+  S.api('/api/acces/google', { effacer: true }).then(function () { $('gId').value = ''; S.toast('Connexion Google retirée.'); charger(); }).catch(function (e) { S.toast(e.message, true); });
 };
 // ── la clé de Claude
 var ETAT = null;
@@ -197,12 +279,13 @@ function porte(nom, cle, p, desc, erreur) {
 }
 function dessinerPortes(p, erreur) {
   ETAT = p;
+  if (GOOGLE) dessinerGoogle();
   var d = S.vider($('portes'));
   if (!p.installe) { d.appendChild(h('p', { html: 'Tailscale n\'est pas installé sur ce PC. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Le télécharger</a>, puis reviens ici.' })); return; }
   if (!p.connecte) d.appendChild(h('p', { style: 'color:var(--alerte)', texte: 'Tailscale est installé mais pas connecté : ouvre-le (l\'icône près de l\'horloge) et connecte-toi.' }));
   else if (p.compte) { d.appendChild(h('p', { classe: 'petit', texte: 'Ton réseau Tailscale : ' + p.compte })); if (!(MOI && MOI.tailscale)) $('monTs').textContent = p.compte; }
   d.appendChild(porte('🔐 La porte privée', 'privee', p.privee, 'Ton réseau Tailscale seulement. Ceux qui y sont reliés entrent sans mot de passe.', erreur));
-  d.appendChild(porte('🌐 La porte publique', 'publique', p.publique, 'Internet (Funnel). Mot de passe obligatoire. À ouvrir quand il le faut.', erreur));
+  d.appendChild(porte('🌐 La porte publique', 'publique', p.publique, 'Internet (Funnel). Mot de passe ou Google obligatoire. À ouvrir quand il le faut — ton téléphone sans Tailscale passe par elle.', erreur));
   if (p.texte && p.texte !== '{}') d.appendChild(h('details', null, h('summary', { texte: 'Ce que dit Tailscale' }), h('div', { classe: 'console', texte: p.texte })));
 }
 function action(quoi, cle) {

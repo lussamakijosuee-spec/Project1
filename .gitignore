@@ -81,6 +81,7 @@ studio/reseau.json
 # Des empreintes de mots de passe : jamais dans git.
 studio/comptes.json
 studio/sessions.json
+studio/google.json
 
 # ── Le salon (le multijoueur du jeu, studio/salon.js) : des parties, pas le jeu ──
 studio/salon/

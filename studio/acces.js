@@ -34,6 +34,8 @@
 //    studio/comptes.json   — les comptes : nom, rôle, empreinte du mot de passe
 //    studio/sessions.json  — les connexions en cours (pour ne pas tout perdre
 //                            quand le Studio redémarre)
+//    studio/google.json    — l'ID et le secret du client Google (studio/google.js :
+//                            « Continuer avec Google », 2026-12-25)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 var fs = require('fs');
@@ -90,7 +92,7 @@ function comptesActifs() { return lireComptes().comptes.filter(function (x) { re
 function listeComptes() {
     return lireComptes().comptes.map(function (x) {
         return { nom: x.nom, role: x.role, actif: x.actif !== false, cree: x.cree, derniere: x.derniere || null, par: x.par || null,
-                 mdp: !!x.sel, tailscale: x.tailscale || null, cle: !!x.cleEmpreinte, cleDebut: x.cleDebut || null };
+                 mdp: !!x.sel, tailscale: x.tailscale || null, google: x.google || null, cle: !!x.cleEmpreinte, cleDebut: x.cleDebut || null };
     });
 }
 // créer un compte, ou changer son rôle / son mot de passe
@@ -104,12 +106,19 @@ function poserCompte(d, par) {
     var ts = d.tailscale === undefined ? undefined : String(d.tailscale || '').trim().toLowerCase();
     if (ts && !/^[^\s<>"']{3,120}$/.test(ts)) throw erreur('Un compte Tailscale : son adresse de connexion (par exemple lea@gmail.com).');
     if (ts && c.comptes.some(function (y) { return y !== x && (y.tailscale || '') === ts; })) throw erreur('Ce compte Tailscale est déjà relié à un autre compte.');
-    if (!x && !d.mdp && !ts && !d.machine) throw erreur('Un compte neuf a besoin d\'un mot de passe ou d\'un compte Tailscale.');
+    var gg = d.google === undefined ? undefined : String(d.google || '').trim().toLowerCase();
+    if (gg && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(gg)) throw erreur('Un compte Google : son adresse (par exemple lea@gmail.com).');
+    if (gg && c.comptes.some(function (y) { return y !== x && (y.google || '') === gg; })) throw erreur('Cette adresse Google est déjà reliée à un autre compte.');
+    if (!x && !d.mdp && !ts && !gg && !d.machine) throw erreur('Un compte neuf a besoin d\'un mot de passe, d\'un compte Tailscale ou d\'une adresse Google.');
     if (d.mdp !== undefined && d.mdp !== '' && String(d.mdp).length < 8) throw erreur('Le mot de passe : 8 caractères au moins.');
     if (x && x.role === 'chef' && role && role !== 'chef' && c.comptes.filter(function (y) { return y.role === 'chef' && y.actif !== false; }).length <= 1)
         throw erreur('C\'est le dernier compte chef : il le reste.');
     if (!x) { x = { nom: nom, role: role, cree: new Date().toISOString(), par: par || null }; c.comptes.push(x); }
     if (ts !== undefined) { if (ts) { x.tailscale = ts; delete inconnus[ts]; } else delete x.tailscale; }
+    if (gg !== undefined) {
+        if (gg) { x.google = gg; google().oublierInconnu(gg); }
+        else { delete x.google; oublierSessionsDe(x.nom, false, 'google'); }   // délié : ses connexions par Google se ferment
+    }
     if (role) x.role = role;
     if (d.mdp) { x.sel = crypto.randomBytes(16).toString('hex'); x.empreinte = empreinte(d.mdp, x.sel); oublierSessionsDe(x.nom); }
     if (d.actif !== undefined) {
@@ -120,8 +129,11 @@ function poserCompte(d, par) {
     }
     if (role) oublierSessionsDe(x.nom, true);
     ecrireComptes(c);
-    return { nom: x.nom, role: x.role, actif: x.actif !== false, tailscale: x.tailscale || null };
+    return { nom: x.nom, role: x.role, actif: x.actif !== false, tailscale: x.tailscale || null, google: x.google || null };
 }
+// le module Google (chargé quand il sert : il se sert lui-même de ce portier)
+function google() { return require('./google.js'); }
+function noterVenue(nom) { var c = lireComptes(), x = trouver(c, nom); if (x) { x.derniere = new Date().toISOString(); ecrireComptes(c); } }
 // une clé d'accès (pour Claude, ou un script) : montrée UNE fois, gardée en empreinte
 function hacheCle(k) { return crypto.createHash('sha256').update(String(k)).digest('hex'); }
 function nouvelleCle(d, par) {
@@ -159,18 +171,19 @@ function sauverSessions(vite) {
     if (aSauver.unref) aSauver.unref();
 }
 function hacheJeton(j) { return crypto.createHash('sha256').update(String(j)).digest('hex'); }   // le fichier ne garde pas le jeton lui-même
-function ouvrirSession(compte, souvenir) {
+function ouvrirSession(compte, souvenir, via) {
     chargerSessions();
     var jeton = crypto.randomBytes(32).toString('hex'), maintenant = Date.now();
     sessions[hacheJeton(jeton)] = { nom: compte.nom, role: compte.role, cree: maintenant, vu: maintenant,
-                                    fin: maintenant + (souvenir ? DUREE_LONGUE : DUREE_COURTE), souvenir: !!souvenir };
+                                    fin: maintenant + (souvenir ? DUREE_LONGUE : DUREE_COURTE), souvenir: !!souvenir, via: via || 'mdp' };
     sauverSessions(true);
     return { jeton: jeton, duree: souvenir ? DUREE_LONGUE : null };
 }
-function oublierSessionsDe(nom, garderRole) {
+function oublierSessionsDe(nom, garderRole, seulementVia) {
     chargerSessions();
     Object.keys(sessions).forEach(function (k) {
         if (cle(sessions[k].nom) !== cle(nom)) return;
+        if (seulementVia && (sessions[k].via || 'mdp') !== seulementVia) return;
         if (garderRole) { var x = trouver(lireComptes(), nom); if (x) sessions[k].role = x.role; }
         else delete sessions[k];
     });
@@ -245,7 +258,7 @@ function qui(req) {
 function quiSans(req) {
     if (estCePC(req) && cePCSansMotDePasse()) {
         var sl = sessionDe(req);   // connecté avec un compte sur ce PC : c'est lui
-        if (sl) return { nom: sl.s.nom, role: sl.s.role, local: true, cle: sl.cle, via: 'mdp' };
+        if (sl) return { nom: sl.s.nom, role: sl.s.role, local: true, cle: sl.cle, via: sl.s.via || 'mdp' };
         return { nom: 'Ce PC', role: 'chef', local: true, cle: 'ce-pc', via: 'ce-pc' };
     }
     var k = parCle(req); if (k) return k;
@@ -256,25 +269,25 @@ function quiSans(req) {
         if (!x) inconnus[id.login] = { login: id.login, nom: id.nom, vu: Date.now() };
     }
     var s = sessionDe(req);
-    return s ? { nom: s.s.nom, role: s.s.role, local: estCePC(req), cle: s.cle, via: 'mdp' } : null;
+    return s ? { nom: s.s.nom, role: s.s.role, local: estCePC(req), cle: s.cle, via: s.s.via || 'mdp' } : null;
 }
 function lesInconnus() {
     return Object.keys(inconnus).map(function (k) { return inconnus[k]; }).sort(function (a, b) { return b.vu - a.vu; });
 }
 
 // ── le portier : ce chemin, cette méthode, pour cette personne ──────────────
-var PUBLICS = ['/connexion', '/api/acces/connexion', '/api/acces/moi', '/pages/studio.css', '/favicon.ico'];
+var PUBLICS = ['/connexion', '/api/acces/connexion', '/api/acces/moi', '/api/acces/google/debut', '/api/acces/google/retour', '/pages/studio.css', '/favicon.ico'];
 // le jeu seulement : ce que index.html charge
 var DOSSIERS_DU_JEU = /^\/jeu\/(index\.html$|js\/|data\/|img\/|audio\/|fonts\/|icon\/|movies\/|css\/)/;
 function interdit(chemin) {
     // les secrets et l'historique de git ne sortent jamais par /jeu/, /essai/, /bibliotheque/
     if (/(^|\/)\.[^\/]/.test(chemin)) return true;
-    if (/(^|\/)studio\/(comptes|sessions)\.json$/i.test(chemin)) return true;
+    if (/(^|\/)studio\/(comptes|sessions|google|reseau)\.json$/i.test(chemin)) return true;
     return false;
 }
 var REFUS_ADMIN = [
     /^\/api\/publier\//, /^\/api\/versions\/(envoyer|recuperer|revenir|defaire)$/,
-    /^\/api\/acces\/(compte|cle|partage)/
+    /^\/api\/acces\/(compte|cle|partage|google)/
 ];
 // Claude (assistant) : lancer ce qui VÉRIFIE sans écrire dans le projet (le médecin, les bancs — sur des copies)
 var PERMIS_ASSISTANT = [/^\/api\/medecin\/(bancs|chasse)$/, /^\/api\/panneau\/(verifier|arreter)$/];
@@ -305,7 +318,7 @@ function autoriser(req, chemin, q) {
     if (q.role === 'admin') {
         if (methode !== 'GET' && methode !== 'HEAD' && REFUS_ADMIN.some(function (r) { return r.test(chemin); }))
             return { code: 403, message: 'Réservé au chef : publier, envoyer sur GitHub, revenir en arrière, les comptes et le partage.' };
-        if (/^\/api\/acces\/(comptes|cle|partage)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
+        if (/^\/api\/acces\/(comptes|cle|partage|google)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
         return null;
     }
     return { code: 403, message: 'Rôle inconnu.' };
@@ -394,8 +407,8 @@ function partageEtat(ports, rappel) {
 }
 function ouvrirPorte(ports, laquelle, rappel) {
     ports = typeof ports === 'number' ? { publique: ports, privee: ports + 1 } : ports;
-    if (laquelle === 'publique' && !comptesActifs().some(function (x) { return x.sel || x.cleEmpreinte; }))
-        return rappel(erreur('La porte publique demande au moins un compte avec un mot de passe : crée-le d\'abord.'));
+    if (laquelle === 'publique' && !comptesActifs().some(function (x) { return x.sel || x.cleEmpreinte || (x.google && google().configure()); }))
+        return rappel(erreur('La porte publique demande au moins un compte avec un mot de passe (ou relié à Google) : crée-le d\'abord.'));
     var args = laquelle === 'privee'
         ? ['serve', '--bg', '--https=' + PORTE_PRIVEE, 'http://127.0.0.1:' + ports.privee]
         : ['funnel', '--bg', '--https=443', 'http://127.0.0.1:' + ports.publique];
@@ -428,7 +441,7 @@ module.exports = {
     ROLES: ROLES, NOMS_ROLES: NOMS_ROLES, COOKIE: COOKIE,
     avec: avec, lier: lier, courant: courant, nomCourant: nomCourant,
     qui: qui, estCePC: estCePC, autoriser: autoriser, interdit: interdit,
-    connexion: connexion, cookie: cookie, sessionDe: sessionDe, ouvrirSession: ouvrirSession,
+    connexion: connexion, cookie: cookie, sessionDe: sessionDe, ouvrirSession: ouvrirSession, noterVenue: noterVenue,
     lireComptes: lireComptes, listeComptes: listeComptes, poserCompte: poserCompte, comptesActifs: comptesActifs,
     presence: presence, connectes: connectes,
     partageEtat: partageEtat, partageOuvrir: partageOuvrir, partageFermer: partageFermer, ouvrirPorte: ouvrirPorte, fermerPorte: fermerPorte,

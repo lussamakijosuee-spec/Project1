@@ -40,6 +40,7 @@ var SAUVEGARDES = process.env.STUDIO_SAUVEGARDES || path.join(os.homedir(), 'Doc
 var panneau = require('./panneau.js');
 var reseau = require('./reseau.js');   // STUDIO_RESEAU.bat : les autres appareils, avec le code
 var acces = require('./acces.js');   // le portier : les comptes, les rôles, qui est connecté (2026-12-14)
+var google = require('./google.js');   // « Continuer avec Google » (2026-12-25)
 // les outils du Studio pour continuer le jeu seul (2026-12-10) : chacun répond à /api/<nom>…, sa page est pages/<nom>.html
 var OUTILS = { medecin: require('./medecin.js'), erreurs: require('./erreurs.js'), manuel: require('./manuel.js'), base: require('./base.js'), modeles: require('./modeles.js'), versions: require('./versions.js'), publier: require('./publier.js'), habitants: require('./habitants.js'), references: require('./references.js'), carnet: require('./carnet.js'), cartes: require('./cartes.js'), essayer: require('./essayer.js'), attend: require('./attend.js'), arene: require('./arene.js'), fil: require('./fil.js'), quetes: require('./quetes.js'), relire: require('./relire.js'), butin: require('./butin.js'), courbe: require('./courbe.js'), recettes: require('./recettes.js'), chercher: require('./chercher.js'), boss: require('./boss.js'), dialogues: require('./dialogues.js'), magnetoscope: require('./magnetoscope.js'), salon: require('./salon.js'), direct: require('./direct.js'), apprendre: require('./apprendre.js'), images: require('./images.js'), sons: require('./sons.js'), sequences: require('./sequences.js'), atelier: require('./atelier.js') };   // salon : le multijoueur du jeu (2026-12-14), sans page
 
@@ -555,7 +556,33 @@ function routeAcces(req, res, sous, q) {
     if (!post && sous === '/moi') return envoyerJSON(res, 200, { connecte: !!q, nom: q ? q.nom : null, role: q ? q.role : null,
         nomRole: q ? acces.NOMS_ROLES[q.role] : null, local: q ? !!q.local : acces.estCePC(req), comptes: acces.comptesActifs().length, reseau: reseau.actif,
         porte: q ? q.porte : (req.porte || 'publique'), via: q ? q.via : null,
-        tailscale: (function () { var id = acces.identiteTailscale(req); return id ? id.login : null; })() });
+        tailscale: (function () { var id = acces.identiteTailscale(req); return id ? id.login : null; })(),
+        google: google.configure(), googleIci: !!google.adresseRetour(req) });
+    // « Continuer avec Google » : vers Google, puis son retour (studio/google.js)
+    if (!post && sous === '/google/debut') {
+        var qd = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams);
+        try {
+            var d = google.debut(req, qd);
+            res.writeHead(302, { Location: d.url, 'Set-Cookie': d.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+            return res.end();
+        } catch (e) {
+            res.writeHead(302, { Location: '/connexion?google=' + (e.code === 409 && /pas encore réglée/.test(e.message) ? 'pas-configure' : 'adresse') +
+                (qd.retour ? '&retour=' + encodeURIComponent(qd.retour) : ''), 'Cache-Control': 'no-store' });
+            return res.end();
+        }
+    }
+    if (!post && sous === '/google/retour') {
+        var qr = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams);
+        return google.retour(req, qr, acces, function (err, r) {
+            if (err) {
+                res.writeHead(302, { Location: '/connexion?google=' + encodeURIComponent(err.raison || 'erreur') + (err.email ? '&email=' + encodeURIComponent(err.email) : '') +
+                    '&message=' + encodeURIComponent(String(err.message).slice(0, 200)), 'Set-Cookie': google.effacerCookie(req), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+                return res.end();
+            }
+            res.writeHead(302, { Location: r.location, 'Set-Cookie': r.cookies, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+            res.end();
+        });
+    }
     if (post && sous === '/connexion') return corps(function (d) {
         var r = acces.connexion(req, d);
         var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role, nomRole: acces.NOMS_ROLES[r.role] }));
@@ -576,6 +603,8 @@ function routeAcces(req, res, sous, q) {
     if (post && sous === '/compte') return corps(function (d) { envoyerJSON(res, 200, acces.poserCompte(d, q.nom)); });
     if (post && sous === '/cle') return corps(function (d) { envoyerJSON(res, 200, acces.nouvelleCle(d, q.nom)); });
     if (post && sous === '/cle/retirer') return corps(function (d) { envoyerJSON(res, 200, acces.retirerCle(d.nom)); });
+    if (!post && sous === '/google') return envoyerJSON(res, 200, Object.assign(google.etat(), { ici: google.adresseRetour(req), ports: lesPorts(), portePrivee: acces.PORTE_PRIVEE }));
+    if (post && sous === '/google') return corps(function (d) { envoyerJSON(res, 200, google.poser(d)); });
     if (!post && sous === '/partage') return acces.partageEtat(ports, rappel);
     // les deux portes : /partage/ouvrir/privee, /partage/fermer/publique (sans porte : la publique, comme avant)
     var mp = /^\/partage\/(ouvrir|fermer)(?:\/(privee|publique))?$/.exec(sous);

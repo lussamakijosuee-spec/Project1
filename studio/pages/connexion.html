@@ -13,6 +13,15 @@
   .souvenir { display: flex; gap: 8px; align-items: center; margin: 14px 0 16px; font-size: 13px; }
   button.principal { width: 100%; padding: 9px; font-size: 15px; }
   #erreur { color: var(--alerte); min-height: 20px; margin-top: 10px; font-size: 13px; white-space: pre-line; }
+  #google { display: none; margin: 16px 0 4px; }
+  #btnGoogle { width: 100%; padding: 10px; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 10px;
+               background: #fff; color: #1f1f1f; border: 1px solid #747775; border-radius: 22px; cursor: pointer; text-decoration: none; }
+  #btnGoogle:hover { background: #f2f2f2; }
+  #btnGoogle .g { font-weight: 700; font-size: 18px; font-family: Arial, sans-serif;
+                  background: conic-gradient(from -45deg, #ea4335 0 25%, #4285f4 0 50%, #34a853 0 75%, #fbbc05 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ou { display: flex; align-items: center; gap: 10px; color: var(--discret); font-size: 12px; margin: 14px 0 0; }
+  .ou::before, .ou::after { content: ''; flex: 1; border-top: 1px solid var(--bord); }
+  #messageGoogle { display: none; border-radius: 8px; padding: 8px 10px; margin-top: 12px; font-size: 13px; background: var(--accent-doux); }
 </style>
 </head>
 <body>
@@ -21,12 +30,17 @@
     <h1>🎮 Le Studio</h1>
     <p class="discret petit" style="margin:0">Connecte-toi avec le compte que le chef t'a donné.</p>
     <p class="petit" id="tailscale" style="display:none;background:var(--accent-doux);border-radius:8px;padding:8px 10px">🔐 Tailscale te reconnaît (<b></b>), mais ce compte Tailscale n'est relié à aucun compte du Studio. Demande au chef de le relier : tu entreras alors sans mot de passe. En attendant, ton mot de passe marche aussi.</p>
+    <div id="google">
+      <a id="btnGoogle" href="/api/acces/google/debut"><span class="g">G</span> Continuer avec Google</a>
+      <div class="ou">ou avec ton nom</div>
+    </div>
+    <div id="messageGoogle"></div>
     <form id="formulaire" autocomplete="on">
       <label for="nom">Nom</label>
-      <input id="nom" name="username" autocomplete="username" required autofocus>
+      <input id="nom" name="username" autocomplete="username" required>
       <label for="mdp">Mot de passe</label>
       <input id="mdp" name="password" type="password" autocomplete="current-password" required>
-      <label class="souvenir"><input type="checkbox" id="souvenir"> Se souvenir de moi 30 jours (sur ton ordinateur à toi seulement)</label>
+      <label class="souvenir"><input type="checkbox" id="souvenir"> Se souvenir de moi 30 jours (sur ton ordinateur ou ton téléphone à toi seulement)</label>
       <button class="principal" type="submit" id="entrer">Entrer</button>
       <div id="erreur"></div>
     </form>
@@ -45,6 +59,9 @@ function retour(role) {
 }
 fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
   if (m.connecte) location.replace(retour(m.role));
+  // « Continuer avec Google » : réglé par le chef, et par une adresse que Google accepte (…ts.net, ou localhost)
+  if (m.google && m.googleIci) $('google').style.display = 'block';
+  else if (!('ontouchstart' in window)) $('nom').focus();
   // la porte privée : Tailscale sait qui c'est, mais son compte n'est relié à aucun compte du Studio
   if (m.tailscale) {
     var t = document.getElementById('tailscale'); t.style.display = '';
@@ -56,6 +73,30 @@ fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m
     a.querySelector('a').href = '/code?vers=' + encodeURIComponent(retour('chef'));
   }
 }).catch(function () {});
+// le lien Google emporte où aller après, et « se souvenir de moi »
+function lienGoogle() {
+  var r = new URLSearchParams(location.search).get('retour');
+  var p = new URLSearchParams();
+  if (r) p.set('retour', r);
+  if ($('souvenir').checked) p.set('souvenir', '1');
+  $('btnGoogle').href = '/api/acces/google/debut' + (p.toString() ? '?' + p.toString() : '');
+}
+$('souvenir').onchange = function () { try { localStorage.setItem('studio.souvenir', this.checked ? '1' : '0'); } catch (e) {} lienGoogle(); };
+try { if (localStorage.getItem('studio.souvenir') === '1') $('souvenir').checked = true; } catch (e) {}
+lienGoogle();
+// ce que dit le retour de Google
+(function () {
+  var p = new URLSearchParams(location.search), g = p.get('google');
+  if (!g) return;
+  var t = {
+    inconnu: 'Ce compte Google (' + (p.get('email') || '?') + ') n\'est relié à aucun compte du Studio. Demande au chef de le relier (👥 Les comptes : il apparaît dans « Vus à la connexion Google »), puis réessaie.',
+    annule: 'Connexion Google annulée.',
+    ferme: 'Ce compte est fermé : demande au chef.',
+    'pas-configure': 'La connexion Google n\'est pas encore réglée par le chef.',
+    adresse: 'Google ne marche que par l\'adresse Tailscale du Studio (…ts.net) ou sur le PC du Studio. Ici, entre avec ton nom et ton mot de passe.'
+  }[g] || (p.get('message') || 'La connexion Google a échoué : recommence.');
+  var b = $('messageGoogle'); b.style.display = 'block'; b.textContent = (g === 'annule' ? '' : '⚠ ') + t;
+})();
 $('formulaire').onsubmit = function (ev) {
   ev.preventDefault();
   $('entrer').disabled = true; $('erreur').textContent = '';
