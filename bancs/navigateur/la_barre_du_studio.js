@@ -35,9 +35,9 @@ var copie = Copie({ nom: 'banc_barre', ouvrir: ['studio'], sauf: ['studio/histor
         var sans = [], avecInterdit = [];
         for (var i = 0; i < pages.length; i++) {
             var t = (await Copie.requete(srv.port, 'GET', '/pages/' + pages[i])).texte, a = t.indexOf('/pages/barre.js') >= 0;
-            if (/^(connexion|jouer)\.html$/.test(pages[i])) { if (a) avecInterdit.push(pages[i]); } else if (!a) sans.push(pages[i]);
+            if (/^(connexion|jouer|entrer)\.html$/.test(pages[i])) { if (a) avecInterdit.push(pages[i]); } else if (!a) sans.push(pages[i]);
         }
-        verifier(!sans.length && !avecInterdit.length, 'la barre est sur les ' + (pages.length - 2) + ' pages du Studio, pas sur la connexion ni /jouer' + (sans.length ? ' — manque : ' + sans.join(', ') : ''));
+        verifier(!sans.length && !avecInterdit.length, 'la barre est sur les ' + (pages.length - 3) + ' pages du Studio, pas sur la connexion, /jouer ni /entrer' + (sans.length ? ' — manque : ' + sans.join(', ') : ''));
 
         var { chromium } = require('playwright');
         navigateur = await chromium.launch();

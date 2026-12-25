@@ -437,7 +437,7 @@ var RECHERCHE = '<script src="/pages/recherche.js"></script>';   // Ctrl+K sur c
 var BADGE = '<script src="/pages/acces.js"></script>';            // qui je suis, qui est connecté (le portier)
 var DIRECT = '<script src="/pages/direct.js"></script><script src="/pages/debogueur.js"></script>';   // + 🐞 le débogueur en direct (F10)          // le jeu ouvert par le Studio se relance en gardant la partie (2026-12-14)
 var BARRE = '<script src="/pages/barre.js"></script>';            // ☰ la barre des outils et la personnalisation (2026-12-14)
-var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1 };          // ces deux pages restent nues
+var SANS_AJOUT = { 'connexion.html': 1, 'jouer.html': 1, 'entrer.html': 1 };   // ces pages restent nues (entrer : le lien du chef)
 function servirFichier(res, base, relatif) {
     var f = path.resolve(base, '.' + path.sep + relatif);
     if (f.indexOf(base) !== 0) { res.writeHead(403); return res.end(); }
@@ -585,6 +585,13 @@ function routeAcces(req, res, sous, q) {
             res.end();
         });
     }
+    // 🔗 le lien du chef : la page /entrer envoie le secret lu après le « # » (acces.entrerParLien)
+    if (post && sous === '/lien') return corps(function (d) {
+        var r = acces.entrerParLien(req, d.secret);
+        var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role }));
+        res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Content-Length': b.length, 'Cache-Control': 'no-store', 'Set-Cookie': acces.cookie(req, r.jeton, r.duree) });
+        res.end(b);
+    });
     if (post && sous === '/connexion') return corps(function (d) {
         var r = acces.connexion(req, d);
         var b = Buffer.from(JSON.stringify({ nom: r.nom, role: r.role, nomRole: acces.NOMS_ROLES[r.role] }));
@@ -609,6 +616,9 @@ function routeAcces(req, res, sous, q) {
     if (!post && sous === '/google') return envoyerJSON(res, 200, Object.assign(google.etat(), { ici: google.adresseRetour(req), ports: lesPorts(), portePrivee: acces.PORTE_PRIVEE }));
     if (post && sous === '/google') return corps(function (d) { envoyerJSON(res, 200, google.poser(d)); });
     if (!post && sous === '/partage') return acces.partageEtat(ports, rappel);
+    if (!post && sous === '/lien/etat') return envoyerJSON(res, 200, acces.etatLien());
+    if (post && sous === '/lien/nouveau') return corps(function (d) { envoyerJSON(res, 200, acces.nouveauLien(d, q.nom)); });
+    if (post && sous === '/lien/couper') return corps(function () { envoyerJSON(res, 200, acces.couperLien()); });
     // les deux portes : /partage/ouvrir/privee, /partage/fermer/publique (sans porte : la publique, comme avant)
     var mp = /^\/partage\/(ouvrir|fermer)(?:\/(privee|publique))?$/.exec(sous);
     if (post && mp) return acces[mp[1] === 'ouvrir' ? 'ouvrirPorte' : 'fermerPorte'](ports, mp[2] || 'publique', rappel);

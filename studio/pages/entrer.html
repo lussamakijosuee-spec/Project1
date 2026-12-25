@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Entrer — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  main { max-width: 380px; margin: 14vh auto 40px; padding: 0 16px; text-align: center; }
+  .carte { background: var(--panneau); border: 1px solid var(--bord); border-radius: 14px; padding: 24px; }
+  #message.ko { color: var(--alerte); }
+</style>
+</head>
+<body>
+<main>
+  <div class="carte">
+    <h1>🔗 Le Studio</h1>
+    <p id="message">Entrée…</p>
+    <p class="petit" id="autre" style="display:none"><a href="/connexion">Se connecter autrement</a></p>
+  </div>
+</main>
+<script>
+'use strict';
+// le lien du chef : https://<le Studio>/entrer#<secret>
+// Le secret est après le « # » : le navigateur ne l'envoie jamais au serveur. On le lit, on l'efface de la
+// barre d'adresse (il ne reste ni dans l'historique ni sur l'écran), puis on l'envoie une seule fois.
+var secret = location.hash.slice(1);
+history.replaceState(null, '', '/entrer');
+function ko(t) { var m = document.getElementById('message'); m.className = 'ko'; m.textContent = t; document.getElementById('autre').style.display = ''; }
+if (!secret) ko('Ce lien est incomplet.');
+else fetch('/api/acces/lien', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: secret }) })
+  .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.erreur || ('Erreur ' + r.status)); return d; }); })
+  .then(function (d) { document.getElementById('message').textContent = 'Bonjour ' + d.nom + ' !'; location.replace('/'); })
+  .catch(function (e) { ko(e.message); });
+</script>
+</body>
+</html>

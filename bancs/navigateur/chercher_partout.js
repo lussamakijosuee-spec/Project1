@@ -87,7 +87,7 @@ function page(list, image) {
 
         titre('④ sur chaque page');
         // la connexion et /jouer restent nues (le portier, 2026-12-14) : pas de recherche avant d'être entré, ni chez un joueur
-        var pages = fs.readdirSync(path.join(__dirname, '..', '..', 'studio', 'pages')).filter(function (f) { return /\.html$/.test(f) && f !== 'connexion.html' && f !== 'jouer.html'; });
+        var pages = fs.readdirSync(path.join(__dirname, '..', '..', 'studio', 'pages')).filter(function (f) { return /\.html$/.test(f) && f !== 'connexion.html' && f !== 'jouer.html' && f !== 'entrer.html'; });
         var sans = [];
         for (var i = 0; i < pages.length; i++) { var r = await R('GET', '/pages/' + pages[i]); if (r.texte.indexOf('/pages/recherche.js') < 0) sans.push(pages[i]); }
         verifier(sans.length === 0, 'les ' + pages.length + ' pages du Studio portent la recherche' + (sans.length ? ' — sauf ' + sans.join(', ') : ''));

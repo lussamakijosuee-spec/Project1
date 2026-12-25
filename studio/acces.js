@@ -152,6 +152,59 @@ function retirerCle(nom) {
     return { nom: x.nom };
 }
 
+// ── 🔗 le lien du chef (2026-12-25 ; JOKO : « un lien exclusif pour me connecter sans mot de passe, juste moi ») ──
+// Un seul lien, pour un compte CHEF : https://<le Studio>/entrer#<secret>. Le secret est APRÈS le « # » : le
+// navigateur ne l'envoie jamais au serveur ni à un relais (Tailscale) — la page /entrer le lit, l'envoie une fois
+// (POST /api/acces/lien), l'efface de la barre d'adresse, et on est entré 30 jours. Il se garde en favori et resert.
+// Gardé en empreinte (sha256), montré UNE fois ; un nouveau lien remplace l'ancien ; « Couper » le tue tout de suite
+// (et ferme les connexions ouvertes par lui) ; un compte qui n'est plus chef, ou fermé, n'entre plus par lui.
+var LIEN = /^[A-Za-z0-9_-]{43}$/;
+function chefsActifs(c) { return c.comptes.filter(function (y) { return y.role === 'chef' && y.actif !== false; }); }
+function nouveauLien(d, par) {
+    var c = lireComptes(), moi = par ? trouver(c, par) : null;   // connecté avec son compte chef : le lien est pour lui
+    var x = d && d.nom ? trouver(c, d.nom) : moi && moi.role === 'chef' ? moi : (chefsActifs(c).length === 1 ? chefsActifs(c)[0] : null);
+    if (!x && !(d && d.nom) && !chefsActifs(c).length) throw erreur('Crée d\'abord ton compte chef (＋ Un compte, rôle Chef) : le lien entre dans ce compte.', 409);
+    if (!x) throw erreur(d && d.nom ? 'Compte introuvable.' : 'Il y a plusieurs comptes chef : dis lequel.', d && d.nom ? 404 : 409);
+    if (x.role !== 'chef' || x.actif === false) throw erreur('Le lien est pour un compte chef ouvert seulement.', 409);
+    c.comptes.forEach(function (y) { if (y.lienEmpreinte) { delete y.lienEmpreinte; delete y.lienCree; delete y.lienVu; delete y.lienFois; } });   // un seul lien
+    var secret = crypto.randomBytes(32).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    x.lienEmpreinte = hacheCle('lien:' + secret); x.lienCree = new Date().toISOString(); x.lienFois = 0;
+    ecrireComptes(c); oublierSessionsVia('lien');
+    return { nom: x.nom, secret: secret };
+}
+function couperLien() {
+    var c = lireComptes(), n = 0;
+    c.comptes.forEach(function (y) { if (y.lienEmpreinte) { n++; delete y.lienEmpreinte; delete y.lienCree; delete y.lienVu; delete y.lienFois; } });
+    ecrireComptes(c); oublierSessionsVia('lien');
+    return { coupe: n > 0 };
+}
+function etatLien() {
+    var x = lireComptes().comptes.filter(function (y) { return y.lienEmpreinte; })[0];
+    return x ? { actif: x.role === 'chef' && x.actif !== false, nom: x.nom, cree: x.lienCree, vu: x.lienVu || null, fois: x.lienFois || 0 } : { actif: false };
+}
+var echecsLien = {};   // adresse → { n, jusqua }
+function entrerParLien(req, secret) {
+    var a = adresse(req), e = echecsLien[a];
+    if (e && e.jusqua > Date.now()) throw erreur('Trop d\'essais : attends ' + Math.ceil((e.jusqua - Date.now()) / 1000) + ' s.', 429);
+    var h = LIEN.test(String(secret || '')) ? hacheCle('lien:' + secret) : null, c = lireComptes();
+    var x = h ? c.comptes.filter(function (y) { return y.lienEmpreinte && sur(y.lienEmpreinte, h); })[0] : null;
+    if (!x || x.role !== 'chef' || x.actif === false) {
+        e = echecsLien[a] = { n: (e && e.jusqua && e.jusqua <= Date.now() ? 0 : (e ? e.n : 0)) + 1, jusqua: 0 };
+        if (e.n >= ESSAIS) { e.jusqua = Date.now() + BLOCAGE; e.n = 0; }
+        throw erreur('Ce lien ne marche pas (ou plus) : demande-en un nouveau sur le PC du Studio (👥 Les comptes).', 401);
+    }
+    delete echecsLien[a];
+    x.lienVu = x.derniere = new Date().toISOString(); x.lienFois = (x.lienFois || 0) + 1; ecrireComptes(c);
+    var s = ouvrirSession(x, true, 'lien');
+    return { nom: x.nom, role: x.role, jeton: s.jeton, duree: s.duree };
+}
+function sur(a, b) { a = Buffer.from(String(a)); b = Buffer.from(String(b)); return a.length === b.length && crypto.timingSafeEqual(a, b); }
+function oublierSessionsVia(via) {
+    chargerSessions();
+    Object.keys(sessions).forEach(function (k) { if (sessions[k].via === via) delete sessions[k]; });
+    sauverSessions(true);
+}
+
 // ── les sessions ────────────────────────────────────────────────────────────
 var sessions = null;
 function chargerSessions() {
@@ -276,7 +329,7 @@ function lesInconnus() {
 }
 
 // ── le portier : ce chemin, cette méthode, pour cette personne ──────────────
-var PUBLICS = ['/connexion', '/api/acces/connexion', '/api/acces/moi', '/api/acces/google/debut', '/api/acces/google/retour', '/pages/studio.css', '/favicon.ico'];
+var PUBLICS = ['/connexion', '/entrer', '/api/acces/lien', '/api/acces/connexion', '/api/acces/moi', '/api/acces/google/debut', '/api/acces/google/retour', '/pages/studio.css', '/favicon.ico'];
 // le jeu seulement : ce que index.html charge
 var DOSSIERS_DU_JEU = /^\/jeu\/(index\.html$|js\/|data\/|img\/|audio\/|fonts\/|icon\/|movies\/|css\/)/;
 function interdit(chemin) {
@@ -287,7 +340,7 @@ function interdit(chemin) {
 }
 var REFUS_ADMIN = [
     /^\/api\/publier\//, /^\/api\/versions\/(envoyer|recuperer|revenir|defaire)$/,
-    /^\/api\/acces\/(compte|cle|partage|google)/
+    /^\/api\/acces\/(compte|cle|partage|google|lien\/)/
 ];
 // Claude (assistant) : lancer ce qui VÉRIFIE sans écrire dans le projet (le médecin, les bancs — sur des copies)
 var PERMIS_ASSISTANT = [/^\/api\/medecin\/(bancs|chasse)$/, /^\/api\/panneau\/(verifier|arreter)$/];
@@ -318,7 +371,7 @@ function autoriser(req, chemin, q) {
     if (q.role === 'admin') {
         if (methode !== 'GET' && methode !== 'HEAD' && REFUS_ADMIN.some(function (r) { return r.test(chemin); }))
             return { code: 403, message: 'Réservé au chef : publier, envoyer sur GitHub, revenir en arrière, les comptes et le partage.' };
-        if (/^\/api\/acces\/(comptes|cle|partage|google)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
+        if (/^\/api\/acces\/(comptes|cle|partage|google|lien\/)/.test(chemin)) return { code: 403, message: 'Réservé au chef.' };
         return null;
     }
     return { code: 403, message: 'Rôle inconnu.' };
@@ -441,7 +494,7 @@ module.exports = {
     ROLES: ROLES, NOMS_ROLES: NOMS_ROLES, COOKIE: COOKIE,
     avec: avec, lier: lier, courant: courant, nomCourant: nomCourant,
     qui: qui, estCePC: estCePC, autoriser: autoriser, interdit: interdit,
-    connexion: connexion, cookie: cookie, sessionDe: sessionDe, ouvrirSession: ouvrirSession, noterVenue: noterVenue,
+    connexion: connexion, cookie: cookie, sessionDe: sessionDe, ouvrirSession: ouvrirSession, noterVenue: noterVenue, nouveauLien: nouveauLien, couperLien: couperLien, etatLien: etatLien, entrerParLien: entrerParLien, _echecsLien: echecsLien,
     lireComptes: lireComptes, listeComptes: listeComptes, poserCompte: poserCompte, comptesActifs: comptesActifs,
     presence: presence, connectes: connectes,
     partageEtat: partageEtat, partageOuvrir: partageOuvrir, partageFermer: partageFermer, ouvrirPorte: ouvrirPorte, fermerPorte: fermerPorte,

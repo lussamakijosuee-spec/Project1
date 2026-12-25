@@ -75,6 +75,15 @@
           <div class="rangee" style="margin-top:8px"><button class="principal" id="btnGoogleRegler">Enregistrer</button><button id="btnGoogleEffacer">Retirer la connexion Google</button></div>
         </details>
       </div>
+      <div class="bloc" id="blocLien">
+        <h2>🔗 Mon lien, pour entrer sans mot de passe</h2>
+        <p class="petit">Un lien <b>pour toi seul</b> : ouvert sur ton téléphone ou ton 2ᵉ PC, il te fait entrer <b>en chef</b>, sans mot de passe, 30 jours ; garde-le en favori, il resert. <b>Qui a ce lien entre comme toi</b> : ne l'envoie à personne, ne le colle nulle part en public. Un nouveau lien remplace l'ancien ; « Couper » le rend inutile tout de suite (et ferme ce qu'il a ouvert). Le secret est après le « # » : il ne passe jamais par Tailscale ni par les journaux du Studio.</p>
+        <div class="rangee"><button class="principal" id="btnLien">🔗 Créer mon lien</button><button id="btnCouperLien">Couper le lien</button><span class="petit discret" id="lienEtat"></span></div>
+        <div id="lienMontre" style="display:none;margin-top:10px">
+          <p class="petit"><b>Copie-le maintenant</b> (il ne sera plus montré), et ouvre-le sur tes appareils :</p>
+          <div id="lienListe"></div>
+        </div>
+      </div>
       <div class="bloc">
         <h2>🤖 Le compte de Claude</h2>
         <p class="petit">Une <b>clé</b> au lieu d'un mot de passe : donne-la à Claude dans une session (sur ton téléphone, dans le cloud…), et il peut regarder le Studio de ton PC par la porte publique — les demandes du groupe, le médecin, les erreurs du jeu, les cartes, la base — et lancer le médecin et les bancs (ils travaillent sur des copies). Rôle <b>🤖 Assistant</b> : il ne peut rien enregistrer, sauf si tu le passes admin. La clé ne se montre qu'une fois ; « Retirer la clé » la rend inutile tout de suite.</p>
@@ -317,6 +326,46 @@ function connectes() {
 }
 fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) { MOI = m; $('monTs').textContent = m.tailscale || 'ton adresse Tailscale'; }).catch(function () {});
 $('btnDemander').onclick = function () { S.demander({ outil: 'comptes' }, 'Les comptes et les deux portes du Studio.'); };
+// ── 🔗 le lien du chef
+function chargerLien() {
+  S.api('/api/acces/lien/etat').then(function (l) {
+    $('lienEtat').textContent = l.actif ? '✅ un lien pour ' + l.nom + ', créé le ' + date(l.cree) + ' · servi ' + l.fois + ' fois' + (l.vu ? ', la dernière le ' + date(l.vu) : '') : (l.nom ? '⚠ le lien de ' + l.nom + ' ne marche plus (le compte n\'est plus chef, ou fermé)' : 'aucun lien');
+    $('btnCouperLien').disabled = !l.nom;
+  }).catch(function (e) { $('lienEtat').textContent = e.message; });
+}
+function adressesDuLien(secret) {
+  var l = [];
+  function ajouter(base, quoi) { try { var u = new URL('/entrer', base).href + '#' + secret; if (!l.some(function (x) { return x.u === u; })) l.push({ u: u, quoi: quoi }); } catch (e) {} }
+  if (ETAT && ETAT.publique && ETAT.publique.adresse) ajouter(ETAT.publique.adresse, '🌐 partout (la porte publique' + (ETAT.publique.ouverte ? '' : ' — à ouvrir') + ')');
+  if (ETAT && ETAT.privee && ETAT.privee.adresse) ajouter(ETAT.privee.adresse, '🔐 tes appareils Tailscale (la porte privée' + (ETAT.privee.ouverte ? '' : ' — à ouvrir') + ')');
+  ajouter(location.origin, /localhost|127\.0\.0\.1/.test(location.host) ? '🏠 ce PC' : 'ici');
+  return l;
+}
+$('btnLien').onclick = function () {
+  if (!/aucun lien/.test($('lienEtat').textContent) && !confirm('Un nouveau lien ? L\'ancien ne marchera plus, et ce qu\'il a ouvert est fermé.')) return;
+  creerLien({});
+};
+function creerLien(d) {
+  S.api('/api/acces/lien/nouveau', d).catch(function (e) {
+    if (!/plusieurs comptes chef/.test(e.message)) throw e;
+    var n = prompt('Il y a plusieurs comptes chef : le lien est pour lequel ? (son nom)');
+    if (!n) return null;
+    return S.api('/api/acces/lien/nouveau', { nom: n.trim() });
+  }).then(function (r) {
+    if (!r) return;
+    var d = S.vider($('lienListe'));
+    adressesDuLien(r.secret).forEach(function (x) {
+      d.appendChild(h('div', { style: 'margin:6px 0' }, h('div', { classe: 'petit discret', texte: x.quoi }), h('div', { classe: 'cle', texte: x.u }),
+        h('button', { texte: '📋 Copier', onclick: function () { navigator.clipboard.writeText(x.u).then(function () { S.toast('Copié.'); }); } })));
+    });
+    $('lienMontre').style.display = ''; S.toast('🔗 Ton lien pour ' + r.nom + ' est prêt.'); chargerLien();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+$('btnCouperLien').onclick = function () {
+  if (!confirm('Couper le lien ? Il ne marchera plus, et ce qu\'il a ouvert est fermé.')) return;
+  S.api('/api/acces/lien/couper', {}).then(function () { $('lienMontre').style.display = 'none'; S.vider($('lienListe')); S.toast('Lien coupé.'); chargerLien(); }).catch(function (e) { S.toast(e.message, true); });
+};
+chargerLien();
 charger(); S.api('/api/acces/partage').then(function (p) { dessinerPortes(p); }).catch(function (e) { $('portes').textContent = e.message; });
 connectes(); setInterval(connectes, 15000);
 </script>
