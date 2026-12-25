@@ -49,6 +49,7 @@
  */
 (function () {
     'use strict';
+    window.VisualMaxEX2 = window.VisualMaxEX2 || {};   // _toutRedessiner = true : la fenêtre entière, comme avant
 
     var P = PluginManager.parameters('VisualMaxEX2');
     var SLIDE   = parseFloat(P['SlideSpeed'] || 0.2) || 0.2;
@@ -108,11 +109,17 @@
     function driveWindow(klass, membersFn) {
         if (typeof klass === 'undefined') return;
         var _u = klass.prototype.update;
+        klass.prototype._mvxGlisse = true;   // VisualOverhaul ne lisse pas ces jauges une 2e fois
         klass.prototype.update = function () {
             if (_u) _u.call(this); else Window_Base.prototype.update.call(this);
-            var any = false, list = membersFn();
-            for (var i = 0; i < list.length; i++) { if (stepDisp(list[i])) any = true; }
-            if (any) this.refresh();
+            // 2026-12-25 : seule la ligne du héros dont la jauge glisse est redessinée
+            // (avant : toute la fenêtre, les cinq héros, à chaque image du glissement)
+            var list = membersFn(), changes = [];
+            for (var i = 0; i < list.length; i++) { if (stepDisp(list[i])) changes.push(i); }
+            if (!changes.length) return;
+            if (this.redrawItem && this.maxItems && this.maxItems() === list.length && !VisualMaxEX2._toutRedessiner) {
+                for (var j = 0; j < changes.length; j++) this.redrawItem(changes[j]);
+            } else this.refresh();
         };
     }
     driveWindow(window.Window_BattleStatus, function () { return $gameParty ? $gameParty.battleMembers() : []; });

@@ -223,7 +223,10 @@
 
         Window_Base.prototype.drawGauge = function (x, y, width, rate, color1, color2) {
             // Remplissage animé : chaque jauge glisse vers sa valeur cible.
-            if (CFG.smoothGauges) {
+            // 2026-12-25 : dans les fenêtres d'état que VisualMaxEX2 fait déjà glisser (ses valeurs),
+            // la barre n'est pas lissée une seconde fois (elle traînait derrière le chiffre, et
+            // redessinait toute la fenêtre à chaque image) ; VisualMaxEX2._toutRedessiner : comme avant
+            if (CFG.smoothGauges && !(this._mvxGlisse && !(window.VisualMaxEX2 || {})._toutRedessiner)) {
                 if (!this._voGaugeRates) this._voGaugeRates = {};
                 var key = x + "," + y + "," + width;
                 var shown = this._voGaugeRates[key];
