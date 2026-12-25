@@ -269,7 +269,7 @@ function manuel() {
 
 module.exports = {
     configurer: function (o) { Object.assign(C, o); cache = null; return C; }, C: C,
-    manuel: manuel, balisesDe: balisesDe, lireClaude: lireClaude, candidatsDe: candidatsDe
+    manuel: manuel, balisesDe: balisesDe, lireClaude: lireClaude, candidatsDe: candidatsDe, commandesDe: commandesDe
 };
 module.exports.route = function (req, res, sous, url, A) {
     if (req.method === 'GET' && sous === '') return A.json(200, manuel());

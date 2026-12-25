@@ -295,6 +295,8 @@ function autoriser(req, chemin, q) {
         return { code: 403, message: 'Un compte joueur ouvre le jeu seulement.', page: 'jouer' };
     }
     if (/^\/api\/acces\/(connectes|presence|deconnexion|moi)$/.test(chemin)) return null;
+    // 🛠 l'atelier de plugins : le code du jeu, pour le chef seul (JOKO, 2026-12-25 : « uniquement pour moi »)
+    if (/^\/(api\/)?atelier(\/|$)/.test(chemin)) return { code: 403, message: '🛠 L\'atelier de plugins est réservé au chef.' };
     if (q.role === 'visiteur' || q.role === 'assistant') {
         if (methode === 'GET' || methode === 'HEAD') return null;
         if (q.role === 'assistant' && PERMIS_ASSISTANT.some(function (r) { return r.test(chemin); })) return null;

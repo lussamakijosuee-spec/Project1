@@ -95,6 +95,30 @@ module.exports = [
     exercice: { texte: 'Crée `js/plugins/MonPremierPlugin.js` : un en-tête `/*: @plugindesc Mon premier plugin */`, et un alias de `Game_Player.prototype.increaseSteps` qui rappelle l\'ancienne fonction puis écrit `console.log(\'un pas\')`. Clique « Vérifier » (il regarde le fichier, rien d\'autre).', verifier: 'plugin' }
 },
 {
+    id: 'atelier', titre: 'L\'atelier de plugins : écrire sans rien casser', niveau: 2, duree: '20 min',
+    idee: [
+        'L\'atelier (🛠, dans le Studio) écrit et modifie les plugins. Avant d\'écrire quoi que ce soit, il **compile** le code : il demande à Node de le lire comme le jeu le lirait (`vm.Script`). Une faute de syntaxe (une parenthèse oubliée) est trouvée là, avec sa ligne, et le fichier n\'est jamais écrit cassé.',
+        'Il **lit** le code pour y trouver les branchements (`Game_Action.prototype.apply = function …`) et regarde si l\'ancienne version est gardée (l\'alias). Il compare avec les autres plugins allumés : celui qui remplace une fonction **sans rappeler l\'ancienne** efface le travail de ceux d\'avant. C\'est de l\'**analyse statique** : on lit le code sans le lancer.',
+        'Écrire sans risque, c\'est trois règles : refuser si le fichier a changé depuis qu\'on l\'a ouvert (on compare une **empreinte**, un résumé du contenu), garder une **copie** avant d\'écrire, et noter chaque écriture dans un **historique** qu\'on peut défaire.'
+    ],
+    extraits: [
+        { titre: 'Compiler sans lancer', fichier: 'studio/atelier.js', cherche: 'function compiler(code, nom)', avant: 0, lignes: 8, note: '`new vm.Script(code)` lit le code comme le moteur JavaScript, sans l\'exécuter : une erreur de syntaxe est levée tout de suite, avec sa ligne dans la pile.' },
+        { titre: 'L\'ancienne est-elle gardée ?', fichier: 'studio/atelier.js', cherche: "var garde = new RegExp('=\\\\s*' + esc", avant: 2, lignes: 3, note: 'Deux façons de garder l\'ancienne : la ranger dans une variable plus haut (`var _x = Cible;`), ou l\'appeler directement (`Cible.call(…)`).' },
+        { titre: 'Le modèle écrit un alias', fichier: 'studio/atelier.js', cherche: "L.push('    var ' + ancienne + ' = ' + b.cible + ';');", avant: 1, lignes: 5, note: 'Le formulaire « ✚ Créer » écrit toujours la même forme : garder, remplacer, rappeler.' },
+        { titre: 'Refuser si le fichier a changé', fichier: 'studio/atelier.js', cherche: 'if (attendu !== null && va !== attendu)', avant: 0, lignes: 1, note: '`va` est l\'empreinte (sha1) du fichier sur le disque, `attendu` celle qu\'avait la page en l\'ouvrant. Différentes : quelqu\'un d\'autre l\'a changé, on n\'écrase pas son travail.' }
+    ],
+    retenir: [
+        'Compiler = lire le code sans l\'exécuter : les fautes de syntaxe sont trouvées avant le jeu.',
+        'Analyse statique : lire le code pour y trouver des motifs (un remplacement sans alias).',
+        'Écrire sans risque : empreinte (personne n\'a changé le fichier), copie avant, historique pour défaire.'
+    ],
+    questions: [
+        { q: 'Comment l\'atelier sait-il qu\'un code ne marchera pas avant de lancer le jeu ?', r: 'Il le compile avec vm.Script de Node : le moteur JavaScript lit le texte et lève une erreur de syntaxe s\'il y en a une, avec la ligne. Il ne l\'exécute pas. Les erreurs qui n\'arrivent qu\'en jouant (une variable vide) ne se voient qu\'à l\'essai, d\'où le bouton « Essayer en jeu ».' },
+        { q: 'Pourquoi comparer une empreinte avant d\'écrire ?', r: 'Pour ne pas écraser un changement fait ailleurs pendant qu\'on modifiait (RPG Maker, un autre éditeur, quelqu\'un d\'autre). La page garde l\'empreinte du fichier qu\'elle a ouvert ; si celle du disque est différente, le serveur refuse et demande de recharger.' },
+        { q: 'Qu\'est-ce que l\'analyse statique ?', r: 'Examiner un programme en lisant son code, sans l\'exécuter : chercher des motifs connus pour poser problème (ici, une fonction du moteur remplacée sans rappeler l\'ancienne, du travail lourd à chaque image). C\'est un repérage, pas une preuve : chaque signe se relit.' }
+    ]
+},
+{
     id: 'moteur', titre: 'Le moteur : scènes, objets, images', niveau: 2, duree: '25 min',
     idee: [
         'Le jeu tourne en **boucle** : environ 60 fois par seconde, le moteur **met à jour** la scène (la logique : bouger, compter, décider) puis la **dessine**. Une **scène** = un écran : le titre (`Scene_Title`), la carte (`Scene_Map`), le combat (`Scene_Battle`), le menu… `SceneManager` passe de l\'une à l\'autre.',

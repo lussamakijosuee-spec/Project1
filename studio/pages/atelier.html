@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier de plugins — Le Studio</title>
+<link rel="stylesheet" href="/pages/studio.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .corps { flex: 1; display: grid; grid-template-columns: 260px 1fr 360px; min-height: 0; }
+  .gauche, .droite { display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  .gauche { border-right: 1px solid var(--bord); } .droite { border-left: 1px solid var(--bord); }
+  .gauche .outils { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #liste { flex: 1; overflow: auto; }
+  .pl { padding: 4px 10px; border-bottom: 1px solid var(--bord); cursor: pointer; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .pl:hover, .pl.choisi { background: var(--accent-doux); } .pl.choisi { border-left: 3px solid var(--accent); }
+  .pl .m { font-size: 11px; color: var(--discret); margin-left: auto; white-space: nowrap; }
+  .pl.eteint { opacity: .65; } .pl.non { opacity: .45; }
+  .milieu { display: flex; flex-direction: column; min-height: 0; }
+  .tete { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--bord); }
+  .tete h2 { margin: 0; font-size: 18px; }
+  .etiq { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--bord); background: var(--fond); }
+  .etiq.ok { color: var(--ok); border-color: var(--ok); } .etiq.ko { color: var(--alerte); border-color: var(--alerte); }
+  .editeur { flex: 1; display: flex; min-height: 0; font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; line-height: 18px; }
+  #numeros { width: 52px; overflow: hidden; text-align: right; padding: 6px 6px 6px 0; color: var(--discret); background: var(--fond); border-right: 1px solid var(--bord); user-select: none; white-space: pre; }
+  #numeros .err { color: #fff; background: var(--alerte); border-radius: 3px; }
+  #numeros .sig { color: #b9770e; font-weight: bold; }
+  #code { flex: 1; border: 0; border-radius: 0; resize: none; padding: 6px 8px; font: inherit; line-height: 18px; white-space: pre; overflow: auto; tab-size: 4; background: var(--panneau); }
+  #code:focus { outline: none; }
+  .bas { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--bord); font-size: 12px; }
+  .onglets { display: flex; border-bottom: 1px solid var(--bord); }
+  .onglets button { flex: 1; border: 0; border-radius: 0; background: none; padding: 7px 4px; font-size: 12px; border-bottom: 2px solid transparent; }
+  .onglets button.actif { border-bottom-color: var(--accent); font-weight: bold; }
+  #panneau { flex: 1; overflow: auto; padding: 8px 10px; font-size: 13px; }
+  .item { border: 1px solid var(--bord); border-left: 4px solid #999; border-radius: 6px; padding: 5px 7px; margin: 0 0 6px; background: var(--fond); }
+  .item.grave { border-left-color: var(--alerte); } .item.leger { border-left-color: #b9770e; } .item.info { border-left-color: var(--accent); }
+  .item .t { font-weight: bold; font-size: 12px; } .item .c { font-size: 12px; color: var(--discret); margin-top: 2px; }
+  .item .l { float: right; font-size: 11px; color: var(--accent); cursor: pointer; }
+  .vide { color: var(--discret); padding: 30px; text-align: center; }
+  .modale .cadre { max-height: 92vh; overflow: auto; }
+  #modaleCreer .cadre { width: 760px; }
+  #modaleJeu .cadre { width: 860px; } #jeu { width: 816px; height: 624px; border: 0; background: #000; max-width: 100%; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lignes .ln { display: grid; gap: 4px; margin-bottom: 4px; } .lignes .ln button { padding: 2px 8px; }
+  .lp { grid-template-columns: 1.2fr .9fr .8fr 1.6fr auto; } .lb { grid-template-columns: 1fr 2fr auto; }
+  .branches label { display: flex; gap: 6px; align-items: center; font-size: 13px; } .branches input { width: auto; }
+  .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+  h3 { margin: 12px 0 4px; font-size: 14px; }
+  #erreursJeu .item { font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="barre-studio">
+  <a class="retour" href="/">← Studio</a><h1>🛠 L'atelier de plugins</h1>
+  <span class="pastille" id="pastille" style="margin-left:12px"></span>
+  <button id="btnCreer" class="principal" style="margin-left:auto">✚ Créer un plugin</button>
+  <button id="btnDemander">📝 Demander à Claude</button>
+</header>
+<div class="corps">
+  <div class="gauche">
+    <div class="outils">
+      <input id="cherche" placeholder="Chercher un plugin">
+      <select id="filtre"><option value="allumes">allumés</option><option value="tous">tous les fichiers</option><option value="eteints">inscrits, éteints</option><option value="non">jamais inscrits</option><option value="nouveau">pas encore enregistré (brouillon)</option></select>
+    </div>
+    <div id="liste"></div>
+  </div>
+  <div class="milieu">
+    <div class="tete" id="tete"><span class="discret">Choisis un plugin à gauche, ou crée-en un.</span></div>
+    <div class="editeur"><div id="numeros"></div><textarea id="code" spellcheck="false" wrap="off" disabled placeholder="Le code du plugin s'affiche ici."></textarea></div>
+    <div class="bas">
+      <span id="etatCode" class="discret">—</span>
+      <span style="margin-left:auto"></span>
+      <button id="btnDefaire" disabled>Défaire le brouillon</button>
+      <button id="btnEssayer" disabled>🎮 Essayer en jeu</button>
+      <button id="btnAnnuler" disabled>↶ Annuler</button>
+      <button id="btnEnregistrer" class="principal" disabled>💾 Enregistrer</button>
+    </div>
+  </div>
+  <div class="droite">
+    <div class="onglets" id="onglets">
+      <button data-o="signes" class="actif">💡 Améliorer</button><button data-o="expl">📖 Expliqué</button><button data-o="verif">🔎 Vérifier</button>
+    </div>
+    <div id="panneau"><div class="vide">Les signes, l'explication et les vérifications du plugin ouvert.</div></div>
+  </div>
+</div>
+
+<div class="modale" id="modaleCreer"><div class="cadre">
+  <div class="rangee"><b>✚ Un plugin neuf</b><span style="flex:1"></span><button id="btnFermerCreer">Fermer</button></div>
+  <p class="discret petit">Le formulaire écrit un plugin déjà juste : l'en-tête que RPG Maker lit, ses réglages, ses balises, ses commandes, et des branchements sur le moteur qui rappellent la version d'avant (les autres plugins gardent la leur). Tu le retouches ensuite dans l'éditeur.</p>
+  <div class="grille">
+    <label>Nom (le fichier)<input id="cNom" placeholder="MonPlugin"></label>
+    <label>Auteur<input id="cAuteur" value="JOKO"></label>
+  </div>
+  <label>Ce qu'il fait (une phrase)<input id="cDesc" placeholder="Fait apparaître des lucioles la nuit"></label>
+  <h3>Ses réglages <span class="discret petit">(dans le gestionnaire de plugins)</span></h3>
+  <div class="lignes" id="cParams"></div><button id="cAjParam">＋ un réglage</button>
+  <h3>Ses balises <span class="discret petit">(dans la note d'une fiche : &lt;Nom: valeur&gt;)</span></h3>
+  <div class="lignes" id="cBalises"></div><button id="cAjBalise">＋ une balise</button>
+  <h3>Ses commandes de plugin <span class="discret petit">(dans un événement)</span></h3>
+  <div class="lignes" id="cCommandes"></div><button id="cAjCommande">＋ une commande</button>
+  <h3>Quand il agit <span class="discret petit">(un branchement sur le moteur chacun)</span></h3>
+  <div class="branches" id="cBranches"></div>
+  <h3>Après</h3>
+  <label class="rangee" style="justify-content:flex-start"><input type="checkbox" id="cInscrire" checked style="width:auto"> L'inscrire dans la liste des plugins (avant CombatFluide)</label>
+  <label class="rangee" style="justify-content:flex-start"><input type="checkbox" id="cAllumer" style="width:auto"> … et l'allumer tout de suite</label>
+  <div class="rangee" style="margin-top:10px"><span id="cEtat" class="discret petit" style="flex:1"></span>
+    <button id="cApercu">👁 Voir le code</button><button id="cCreer" class="principal">✚ Créer le fichier</button></div>
+</div></div>
+
+<div class="modale" id="modaleJeu"><div class="cadre">
+  <div class="rangee"><b>🎮 Essayer</b><span class="discret petit" id="etatJeu" style="flex:1"></span>
+    <label class="petit" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="jAllumer" checked style="width:auto"> allumé dans l'essai</label>
+    <button id="btnNouvelle">▶ Nouvelle partie</button><button id="btnRelancer">⟳ Relancer</button><button id="btnFermerJeu">Fermer</button></div>
+  <iframe id="jeu" title="Le jeu avec le brouillon"></iframe>
+  <div class="petit discret">Le vrai jeu, avec le code du brouillon (pas celui du disque). Rien n'est écrit.</div>
+  <div id="erreursJeu"></div>
+</div></div>
+
+<script src="/pages/commun.js"></script>
+<script>
+var $ = S.$, h = S.h, L = { plugins: [], branchements: [] }, P = null, onglet = 'signes', editeurOuvert = false, dernierLot = null, verif = null, _v = 0;
+var Q = new URLSearchParams(location.search);
+S.pastilleEditeur($('pastille'), function (o) { editeurOuvert = o; maj(); });
+function cleBrouillon(nom) { return 'atelier.brouillon.' + nom; }
+function brouillon(nom) { try { return JSON.parse(localStorage.getItem(cleBrouillon(nom)) || 'null'); } catch (e) { return null; } }
+
+// ── la liste ──
+function dessinerListe() {
+  var q = $('cherche').value.trim().toLowerCase(), f = $('filtre').value, el = S.vider($('liste'));
+  var neufs = Object.keys(localStorage).filter(function (k) { return k.indexOf('atelier.brouillon.') === 0; }).map(function (k) { return k.slice(18); });
+  var l = L.plugins.slice();
+  neufs.forEach(function (n) { if (!l.some(function (p) { return p.nom === n; })) l.push({ nom: n, neuf: true, inscrit: false, actif: false, lignes: 0, compile: true }); });
+  l.filter(function (p) {
+    if (q && p.nom.toLowerCase().indexOf(q) < 0 && (p.desc || '').toLowerCase().indexOf(q) < 0) return false;
+    if (f === 'allumes') return p.actif || p.neuf;
+    if (f === 'eteints') return p.inscrit && !p.actif;
+    if (f === 'non') return !p.inscrit && !p.neuf;
+    if (f === 'nouveau') return !!brouillon(p.nom);
+    return true;
+  }).forEach(function (p) {
+    var b = brouillon(p.nom);
+    var d = h('div', { classe: 'pl' + (p.actif || p.neuf ? '' : p.inscrit ? ' eteint' : ' non') + (P && P.nom === p.nom ? ' choisi' : ''), title: p.desc || '' },
+      h('span', { texte: (p.neuf ? '✚ ' : '') + p.nom }), b ? h('span', { texte: '✎', title: 'un brouillon pas encore enregistré' }) : null, !p.compile ? h('span', { texte: '⛔' }) : null,
+      h('span', { classe: 'm', texte: p.neuf ? 'neuf' : !p.inscrit ? 'pas inscrit' : p.actif ? p.lignes + ' l.' : 'éteint' }));
+    d.onclick = function () { ouvrir(p.nom); };
+    el.appendChild(d);
+  });
+}
+function rafraichirListe() { return S.api('/api/atelier').then(function (r) { L = r; dessinerListe(); dessinerBranches(); }); }
+$('cherche').oninput = dessinerListe; $('filtre').onchange = dessinerListe;
+
+// ── ouvrir un plugin ──
+function ouvrir(nom) {
+  var b = brouillon(nom);
+  var existe = L.plugins.some(function (p) { return p.nom === nom; });
+  if (!existe) {   // un plugin neuf, pas encore écrit sur le disque
+    if (!b) return;
+    P = { nom: nom, neuf: true, code: b.code, version: null, inscrit: false, actif: false, signes: [], explication: [], erreurs: [], bancs: [] };
+    poser(b.code); dessinerListe(); return;
+  }
+  return S.api('/api/atelier/plugin?nom=' + encodeURIComponent(nom)).then(function (x) {
+    P = x;
+    if (b && b.version !== x.version) { S.toast('Le fichier a changé depuis ton brouillon : le brouillon est gardé à part (« Défaire » rend le fichier).', true); }
+    poser(b ? b.code : x.code);
+    history.replaceState(null, '', '/atelier?nom=' + encodeURIComponent(nom));
+    dessinerListe();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function poser(code) {
+  $('code').disabled = false; $('code').value = code; numeros(); verifier(); maj();
+  $('code').scrollTop = 0;
+}
+function maj() {
+  if (!P) return;
+  var code = $('code').value, change = P.neuf || code !== P.code;
+  var t = S.vider($('tete'));
+  t.appendChild(h('h2', { texte: P.nom + '.js' }));
+  t.appendChild(h('span', { classe: 'etiq', texte: P.neuf ? '✚ neuf, pas encore écrit' : !P.inscrit ? 'pas inscrit' : P.actif ? '● allumé (n° ' + P.place + ')' : '○ éteint' }));
+  if (P.entete && P.entete.desc) t.appendChild(h('span', { classe: 'discret petit', texte: P.entete.desc.slice(0, 120) }));
+  if (change) t.appendChild(h('span', { classe: 'etiq', texte: '✎ brouillon' }));
+  $('btnEnregistrer').disabled = !change || (verif && !!verif.compile) || editeurOuvert;
+  $('btnEnregistrer').textContent = P.neuf ? '✚ Créer le fichier' : '💾 Enregistrer';
+  $('btnDefaire').disabled = !change || P.neuf;
+  $('btnEssayer').disabled = !!(verif && verif.compile);
+  $('btnAnnuler').disabled = !dernierLot;
+  $('btnEnregistrer').title = editeurOuvert ? 'RPG Maker est ouvert : ferme-le d\'abord.' : (verif && verif.compile) ? 'Le code ne se compile pas.' : '';
+}
+
+// ── l'éditeur ──
+function numeros() {
+  var n = $('code').value.split('\n').length, err = verif && verif.compile ? verif.compile.ligne : 0, sig = {};
+  ((verif && verif.signes) || []).forEach(function (s) { if (s.ligne) sig[s.ligne] = 1; });
+  var html = [];
+  for (var i = 1; i <= n; i++) html.push(i === err ? '<span class="err">' + i + '</span>' : sig[i] ? '<span class="sig" title="un signe à droite">' + i + '</span>' : String(i));
+  $('numeros').innerHTML = html.join('\n');
+  $('numeros').scrollTop = $('code').scrollTop;
+}
+$('code').addEventListener('scroll', function () { $('numeros').scrollTop = $('code').scrollTop; });
+$('code').addEventListener('input', function () {
+  if (!P) return;
+  var code = $('code').value;
+  if (code !== P.code || P.neuf) localStorage.setItem(cleBrouillon(P.nom), JSON.stringify({ code: code, version: P.version }));
+  else localStorage.removeItem(cleBrouillon(P.nom));
+  numeros(); maj();
+  clearTimeout(verifier._t); verifier._t = setTimeout(verifier, 400);
+});
+$('code').addEventListener('keydown', function (e) {
+  var t = e.target;
+  if (e.key === 'Tab') { e.preventDefault(); var a = t.selectionStart, b = t.selectionEnd; t.value = t.value.slice(0, a) + '    ' + t.value.slice(b); t.selectionStart = t.selectionEnd = a + 4; t.dispatchEvent(new Event('input')); }
+  if (e.key === 'Enter') {   // garder l'indentation de la ligne
+    var a2 = t.selectionStart, debut = t.value.lastIndexOf('\n', a2 - 1) + 1, ind = /^\s*/.exec(t.value.slice(debut, a2))[0];
+    if (ind) { e.preventDefault(); var plus = /\{\s*$/.test(t.value.slice(debut, a2)) ? '    ' : ''; t.value = t.value.slice(0, a2) + '\n' + ind + plus + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = a2 + 1 + ind.length + plus.length; t.dispatchEvent(new Event('input')); }
+  }
+});
+document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('btnEnregistrer').disabled) enregistrer(); } });
+function allerA(ligne) {
+  if (!ligne) return;
+  var t = $('code'), l = t.value.split('\n'), a = 0;
+  for (var i = 0; i < ligne - 1 && i < l.length; i++) a += l[i].length + 1;
+  t.focus(); t.setSelectionRange(a, a + (l[ligne - 1] || '').length);
+  t.scrollTop = Math.max(0, (ligne - 6) * 18); numeros();
+}
+function verifier() {
+  if (!P) return;
+  var n = ++_v;
+  S.api('/api/atelier/verifier', { nom: P.nom, code: $('code').value }).then(function (r) {
+    if (n !== _v) return;
+    verif = r;
+    var c = r.compile, e = $('etatCode');
+    e.className = c ? '' : 'discret';
+    e.innerHTML = c ? '<span class="etiq ko">⛔ ne se compile pas · ligne ' + c.ligne + '</span> ' + S.echapper(c.message) : '<span class="etiq ok">✓ se compile</span> ' + r.signes.length + ' signe(s)';
+    if (c) e.querySelector('.etiq').onclick = function () { allerA(c.ligne); };
+    numeros(); maj(); dessinerPanneau();
+  }).catch(function () { });
+}
+
+// ── le panneau de droite ──
+document.querySelectorAll('#onglets button').forEach(function (b) { b.onclick = function () { onglet = b.dataset.o; document.querySelectorAll('#onglets button').forEach(function (x) { x.className = x === b ? 'actif' : ''; }); dessinerPanneau(); }; });
+function lienLigne(l) { return l ? h('span', { classe: 'l', texte: 'ligne ' + l + ' →', onclick: function () { allerA(l); } }) : null; }
+function dessinerPanneau() {
+  var el = S.vider($('panneau'));
+  if (!P) return el.appendChild(h('div', { classe: 'vide', texte: 'Ouvre un plugin.' }));
+  if (onglet === 'signes') {
+    var s = (verif && verif.signes) || [];
+    if (!s.length) el.appendChild(h('div', { classe: 'vide', texte: '✓ Rien à signaler : il se compile, il rappelle les versions d\'avant, il ne travaille pas lourdement à chaque image.' }));
+    s.forEach(function (x) { el.appendChild(h('div', { classe: 'item ' + (x.grave ? 'grave' : 'leger') }, lienLigne(x.ligne), h('div', { classe: 't', texte: (x.grave ? '⚠ ' : '💡 ') + x.sorte }), h('div', { texte: x.texte }), x.conseil ? h('div', { classe: 'c', texte: '→ ' + x.conseil }) : null)); });
+  } else if (onglet === 'expl') {
+    var ex = (verif && verif.explication) || [];
+    el.appendChild(h('p', { classe: 'discret petit', texte: 'Chaque partie de ce plugin, dite en français. Un clic sur « ligne » t\'y emmène.' }));
+    ex.forEach(function (x) { el.appendChild(h('div', { classe: 'item info' }, lienLigne(x.ligne), h('div', { classe: 't', texte: x.titre }), h('div', { classe: 'c', texte: x.texte }))); });
+    if (!ex.length) el.appendChild(h('div', { classe: 'vide', texte: 'Rien de reconnu pour l\'instant.' }));
+  } else {
+    el.appendChild(h('h3', { texte: 'Ce qu\'il écrase, et qui écrase le sien' }));
+    var ec = ((verif && verif.signes) || []).filter(function (x) { return /effac/.test(x.sorte); });
+    if (!ec.length) el.appendChild(h('div', { classe: 'discret petit', texte: '✓ Il n\'efface aucun autre plugin allumé, et aucun ne l\'efface.' }));
+    ec.forEach(function (x) { el.appendChild(h('div', { classe: 'item ' + (x.grave ? 'grave' : 'leger') }, lienLigne(x.ligne), h('div', { texte: x.texte }))); });
+    el.appendChild(h('h3', { texte: 'Ses erreurs dans le jeu (le mouchard)' }));
+    if (!(P.erreurs || []).length) el.appendChild(h('div', { classe: 'discret petit', texte: 'Aucune erreur notée qui le nomme.' }));
+    (P.erreurs || []).forEach(function (x) { el.appendChild(h('div', { classe: 'item grave' }, h('div', { classe: 't', texte: x.quand || '' }), h('div', { texte: (x.message || x.texte || '').slice(0, 300) }))); });
+    if ((P.erreurs || []).length) el.appendChild(h('a', { href: '/erreurs', texte: '🧯 Les erreurs du jeu →' }));
+    el.appendChild(h('h3', { texte: 'Ses bancs' }));
+    if (!(P.bancs || []).length) el.appendChild(h('div', { classe: 'discret petit', texte: P.neuf ? 'Un plugin neuf n\'a pas encore de banc.' : 'Aucun banc ne le nomme.' }));
+    var suivi = h('div');
+    (P.bancs || []).forEach(function (b) {
+      el.appendChild(h('div', { classe: 'rangee', style: 'margin-bottom:4px' }, h('span', { classe: 'petit', style: 'flex:1', texte: b.nom }),
+        h('button', { texte: '🔎 Vérifier', onclick: function () { S.api('/api/panneau/verifier', { banc: b.chemin }).then(function (t) { S.suivreTache(t.id, suivi); }).catch(function (e) { S.toast(e.message, true); }); } })));
+    });
+    el.appendChild(suivi);
+    if (!P.neuf) el.appendChild(h('p', { classe: 'petit' }, h('a', { href: '/plugins?plugin=' + encodeURIComponent(P.nom), texte: '🧩 Ses réglages dans le panneau →' })));
+  }
+}
+
+// ── enregistrer, défaire, annuler ──
+function enregistrer() {
+  if (!P) return;
+  var code = $('code').value;
+  if (P.neuf) return creerDepuis(P.nom, code, true, false);
+  S.api('/api/atelier/enregistrer', { nom: P.nom, version: P.version, code: code }).then(function (r) {
+    if (!r.ecrit) { S.toast('Rien n\'a changé.'); return; }
+    localStorage.removeItem(cleBrouillon(P.nom)); dernierLot = r.lot;
+    S.toast('💾 ' + P.nom + '.js enregistré (une copie de l\'ancien est dans Sauvegardes du Studio\\atelier).');
+    return rafraichirListe().then(function () { return ouvrir(P.nom); });
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+function creerDepuis(nom, code, inscrire, allumer) {
+  return S.api('/api/atelier/creer', { nom: nom, code: code, inscrire: inscrire, allumer: allumer }).then(function (r) {
+    localStorage.removeItem(cleBrouillon(nom)); dernierLot = r.lot;
+    S.toast('✚ ' + nom + '.js créé' + (r.inscription && r.inscription.lot ? ', inscrit' + (allumer ? ' et allumé' : ' (éteint)') : '') + (r.inscription && r.inscription.erreur ? ' — pas inscrit : ' + r.inscription.erreur : '') + '.');
+    return rafraichirListe().then(function () { return ouvrir(nom); });
+  }).catch(function (e) { S.toast(e.message, true); throw e; });
+}
+$('btnEnregistrer').onclick = enregistrer;
+$('btnDefaire').onclick = function () { if (!P || P.neuf) return; localStorage.removeItem(cleBrouillon(P.nom)); poser(P.code); dessinerListe(); };
+$('btnAnnuler').onclick = function () {
+  if (!dernierLot) return;
+  S.api('/api/panneau/annuler', { lot: dernierLot }).then(function () { S.toast('↶ Annulé.'); dernierLot = null; return rafraichirListe().then(function () { if (P && L.plugins.some(function (p) { return p.nom === P.nom; })) return ouvrir(P.nom); P = null; $('code').value = ''; $('code').disabled = true; }); })
+    .catch(function (e) { S.toast(e.message, true); });
+};
+$('btnDemander').onclick = function () { S.demander({ outil: 'atelier', fiche: P ? P.nom + '.js' : '', details: P ? $('code').value.slice(0, 20000) : '' }, 'Un plugin'); };
+
+// ── créer ──
+var TYPES = { nombre: 'nombre', texte: 'texte', ouinon: 'oui / non', interrupteur: 'interrupteur', variable: 'variable', note: 'texte long' };
+function ligneParam() { var sel = h('select'); Object.keys(TYPES).forEach(function (k) { sel.appendChild(h('option', { value: k, texte: TYPES[k] })); });
+  var d = h('div', { classe: 'ln lp' }, h('input', { placeholder: 'nom (bonus)' }), sel, h('input', { placeholder: 'défaut' }), h('input', { placeholder: 'ce que c\'est' }), h('button', { texte: '✕', onclick: function () { d.remove(); } })); $('cParams').appendChild(d); }
+function ligneSimple(dans, ph1, ph2) { var d = h('div', { classe: 'ln lb' }, h('input', { placeholder: ph1 }), h('input', { placeholder: ph2 }), h('button', { texte: '✕', onclick: function () { d.remove(); } })); $(dans).appendChild(d); }
+$('cAjParam').onclick = ligneParam;
+$('cAjBalise').onclick = function () { ligneSimple('cBalises', 'Nom (Force)', 'ce qu\'elle fait'); };
+$('cAjCommande').onclick = function () { ligneSimple('cCommandes', 'MOT', 'ce qu\'elle fait'); };
+function dessinerBranches() { var el = S.vider($('cBranches')); L.branchements.forEach(function (b) { el.appendChild(h('label', { title: b.cible }, h('input', { type: 'checkbox', value: b.cle }), h('span', { texte: b.titre }))); }); }
+function formulaire() {
+  return { nom: $('cNom').value.trim(), auteur: $('cAuteur').value, description: $('cDesc').value,
+    parametres: [].map.call($('cParams').children, function (d) { var i = d.querySelectorAll('input, select'); return { nom: i[0].value.trim(), type: i[1].value, defaut: i[2].value, texte: i[3].value }; }).filter(function (p) { return p.nom; }),
+    balises: [].map.call($('cBalises').children, function (d) { var i = d.querySelectorAll('input'); return { nom: i[0].value.trim(), aide: i[1].value }; }).filter(function (p) { return p.nom; }),
+    commandes: [].map.call($('cCommandes').children, function (d) { var i = d.querySelectorAll('input'); return { mot: i[0].value.trim(), aide: i[1].value }; }).filter(function (p) { return p.mot; }),
+    branchements: [].filter.call($('cBranches').querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return i.value; }) };
+}
+$('btnCreer').onclick = function () { $('modaleCreer').className = 'modale ouverte'; $('cNom').focus(); };
+$('btnFermerCreer').onclick = function () { $('modaleCreer').className = 'modale'; };
+$('cApercu').onclick = function () {
+  var f = formulaire();
+  if (L.plugins.some(function (p) { return p.nom.toLowerCase() === f.nom.toLowerCase(); })) return S.toast('Un plugin « ' + f.nom + ' » existe déjà.', true);
+  S.api('/api/atelier/modele', f).then(function (r) {
+    localStorage.setItem(cleBrouillon(f.nom), JSON.stringify({ code: r.code, version: null }));
+    $('modaleCreer').className = 'modale'; rafraichirListe().then(function () { ouvrir(f.nom); });
+    S.toast('Le code est dans l\'éditeur, pas encore écrit : retouche-le, essaie-le, puis « ✚ Créer le fichier ».');
+  }).catch(function (e) { $('cEtat').textContent = e.message; });
+};
+$('cCreer').onclick = function () {
+  var f = formulaire();
+  S.api('/api/atelier/modele', f).then(function (r) { $('modaleCreer').className = 'modale'; return creerDepuis(f.nom, r.code, $('cInscrire').checked, $('cAllumer').checked); })
+    .catch(function (e) { $('cEtat').textContent = e.message; });
+};
+
+// ── essayer ──
+var J = { erreurs: [] };
+function lancerEssai() {
+  if (!P) return;
+  J.erreurs = []; dessinerErreursJeu();
+  return S.api('/api/atelier/essai', { nom: P.nom, code: $('code').value, allumer: $('jAllumer').checked }).then(function (r) {
+    $('etatJeu').textContent = 'Le jeu démarre avec le brouillon de ' + P.nom + '…';
+    $('jeu').src = r.adresse + '?t=' + Date.now();
+  }).catch(function (e) { S.toast(e.message, true); });
+}
+$('jeu').addEventListener('load', function () {
+  var W = $('jeu').contentWindow; if (!W || W.location.href === 'about:blank') return;
+  try {
+    W.addEventListener('error', function (e) { J.erreurs.push({ message: e.message, ou: (e.filename || '').split('/').pop() + ':' + e.lineno }); dessinerErreursJeu(); });
+    var ce = W.console.error; W.console.error = function () { J.erreurs.push({ message: [].map.call(arguments, String).join(' ').slice(0, 300), ou: 'console' }); dessinerErreursJeu(); return ce.apply(this, arguments); };
+  } catch (e) { }
+  $('etatJeu').textContent = 'Le jeu tourne avec le brouillon de ' + P.nom + '.';
+});
+function dessinerErreursJeu() {
+  var el = S.vider($('erreursJeu'));
+  J.erreurs.slice(-8).forEach(function (x) { var mien = P && x.ou.indexOf(P.nom + '.js') === 0; el.appendChild(h('div', { classe: 'item ' + (mien ? 'grave' : 'leger') }, h('b', { texte: (mien ? '⚠ ton plugin, ' : '') + x.ou + ' : ' }), h('span', { texte: x.message }))); });
+}
+$('btnEssayer').onclick = function () { $('modaleJeu').className = 'modale ouverte'; lancerEssai(); };
+$('btnRelancer').onclick = lancerEssai;
+$('jAllumer').onchange = lancerEssai;
+$('btnNouvelle').onclick = function () {
+  var W = $('jeu').contentWindow;
+  try { if (W.SceneManager && W.DataManager) { W.DataManager.setupNewGame(); W.SceneManager.goto(W.Scene_Map); } } catch (e) { S.toast(e.message, true); }
+};
+$('btnFermerJeu').onclick = function () { $('modaleJeu').className = 'modale'; $('jeu').src = 'about:blank'; };
+
+rafraichirListe().then(function () { var n = Q.get('nom'); if (n) ouvrir(n); });
+ligneParam();
+</script>
+</body>
+</html>
