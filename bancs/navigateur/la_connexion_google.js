@@ -25,6 +25,12 @@
  *   ⑧ la page, dans un vrai navigateur : le bouton, le faux Google, Léa arrive sur
  *     la carte 29, son badge ; une adresse inconnue → le message ; la page des
  *     comptes (les adresses de retour à copier, le bouton G)
+ *   ⑨ la connexion directe (« même connexion directe aussi ») : entré par Google, le
+ *     navigateur garde « déjà venu » ; en silence (prompt=none) il rentre sans un clic ;
+ *     Google qui veut un clic → le bouton (« cliquer »), « déjà venu » gardé ; annulé à
+ *     la main ou déconnecté → « déjà venu » retiré ; la page : un navigateur déjà venu
+ *     arrive sur la carte 29 sans un clic, pas de boucle quand Google veut un clic, et
+ *     sans « déjà venu », la page ne part pas
  *   le vrai projet : intact (ni comptes.json, ni google.json)
  *
  *   node bancs/navigateur/la_connexion_google.js
@@ -56,7 +62,7 @@ var faux = http.createServer(function (req, res) {
         G.derniere = p;
         var code = 'code-' + crypto.randomBytes(8).toString('hex');
         G.codes[code] = { nonce: p.nonce, challenge: p.code_challenge, redirect: p.redirect_uri, client: p.client_id, email: G.email };
-        var dest = p.redirect_uri + '?' + new URLSearchParams(G.annuler ? { error: 'access_denied', state: p.state } : { code: code, state: p.state }).toString();
+        var dest = p.redirect_uri + '?' + new URLSearchParams(p.prompt === 'none' && G.exigeClic ? { error: 'login_required', state: p.state } : G.annuler ? { error: 'access_denied', state: p.state } : { code: code, state: p.state }).toString();
         res.writeHead(302, { Location: dest }); return res.end();
     }
     if (u.pathname === '/token' && req.method === 'POST') {
@@ -277,6 +283,44 @@ async function moi(cookie) { return (await req('GET', '/api/acces/moi', { cookie
         await pasDeBouton.waitForFunction(function () { return document.readyState === 'complete'; });
         await pasDeBouton.waitForTimeout(800);
         verifier(!(await pasDeBouton.isVisible('#btnGoogle')), 'par une adresse de la maison (une IP), le bouton Google n\'est pas proposé (Google ne l\'accepterait pas)');
+
+        titre('⑨ la connexion directe');
+        G.email = 'lea@gmail.com'; G.exigeClic = false; G.annuler = false;
+        var d1 = await chemin();
+        var vu1 = cookies(d1.retour).filter(function (x) { return /^studio_google_vu=1/.test(x); })[0] || '';
+        verifier(/Max-Age=31536000/.test(vu1) && !/HttpOnly/.test(vu1) && /Path=\//.test(vu1), 'entrée par Google : le navigateur garde « déjà venu » (un an, lisible par la page, rien de secret)', vu1);
+        var d2 = await chemin({ requete: '?silencieux=1' });
+        verifier(d2.google.prompt === 'none' && !!leCookie(d2.retour, 'studio_session') && d1.google.prompt === 'select_account', 'en silence : prompt=none, et elle rentre sans un clic (le bouton, lui, demande le compte)');
+        G.exigeClic = true;
+        var d3 = await chemin({ requete: '?silencieux=1' });
+        verifier(/^\/connexion\?google=cliquer/.test(d3.retour.entetes.location) && !leCookie(d3.retour, 'studio_session') && !cookies(d3.retour).some(function (x) { return /^studio_google_vu=;/.test(x); }),
+            'Google veut un clic : de retour à la connexion (« cliquer »), pas de session, « déjà venu » gardé', d3.retour.entetes.location);
+        G.exigeClic = false; G.annuler = true;
+        var d4 = await chemin();
+        G.annuler = false;
+        var dec = await req('POST', '/api/acces/deconnexion', { cookie: leCookie(d2.retour, 'studio_session') });
+        verifier(cookies(d4.retour).some(function (x) { return /^studio_google_vu=;.*Max-Age=0/.test(x); }) && cookies(dec).some(function (x) { return /^studio_google_vu=;.*Max-Age=0/.test(x); }),
+            'annulé à la main, ou se déconnecter : « déjà venu » est retiré (la page n\'y repart plus toute seule)');
+        function contexte() { return navigateur.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': '100.64.0.9', 'X-Forwarded-Proto': 'http' } }); }
+        var cx4 = await contexte(); await cx4.addCookies([{ name: 'studio_google_vu', value: '1', url: 'http://' + HOTE + ':' + port }]);
+        var q4 = await cx4.newPage(); G.derniere = null;
+        await q4.goto('http://' + HOTE + ':' + port + '/cartes?carte=29');
+        await q4.waitForURL(/\/cartes\?carte=29$/, { timeout: 30000 });
+        await q4.waitForFunction(function () { var b = document.querySelector('#badgeAcces .pilule'); return b && /Léa/.test(b.textContent); }, null, { timeout: 20000 });
+        verifier(G.derniere && G.derniere.prompt === 'none', 'la page : un navigateur déjà venu arrive sur la carte 29, entré, sans un clic (prompt=none)');
+        await cx4.close(); await ctx.close(); await p2.context().close(); await p3.context().close(); await pasDeBouton.context().close();   // le PC sans carte graphique : une fenêtre à la fois
+        G.exigeClic = true;
+        var cx5 = await contexte(); await cx5.addCookies([{ name: 'studio_google_vu', value: '1', url: 'http://' + HOTE + ':' + port }]);
+        var q5 = await cx5.newPage(), vues = 0; q5.on('framenavigated', function (fr) { if (fr === q5.mainFrame()) vues++; });
+        await q5.goto('http://' + HOTE + ':' + port + '/connexion');
+        await q5.waitForURL(/google=cliquer/, { timeout: 30000 });
+        await q5.waitForTimeout(2500);
+        verifier(/google=cliquer/.test(q5.url()) && await q5.isVisible('#btnGoogle') && !(await q5.isVisible('#messageGoogle')) && vues <= 4, 'Google veut un clic : la page reste, le bouton est là, sans message d\'erreur, pas de boucle (' + vues + ' pages)');
+        G.exigeClic = false; await cx5.close();
+        var q6 = await (await contexte()).newPage(); G.derniere = null;
+        await q6.goto('http://' + HOTE + ':' + port + '/connexion');
+        await q6.waitForSelector('#btnGoogle', { state: 'visible', timeout: 20000 }); await q6.waitForTimeout(1500);
+        verifier(!G.derniere && /\/connexion$/.test(q6.url()), 'contre-épreuve : sans « déjà venu », la page ne part pas chez Google');
     } catch (e) {
         verifier(false, 'le banc a planté', e.stack);
     } finally {

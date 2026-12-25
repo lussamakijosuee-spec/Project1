@@ -60,7 +60,15 @@ function retour(role) {
 fetch('/api/acces/moi').then(function (r) { return r.json(); }).then(function (m) {
   if (m.connecte) location.replace(retour(m.role));
   // « Continuer avec Google » : réglé par le chef, et par une adresse que Google accepte (…ts.net, ou localhost)
-  if (m.google && m.googleIci) $('google').style.display = 'block';
+  if (m.google && m.googleIci) {
+    $('google').style.display = 'block';
+    // la connexion directe : ce navigateur est déjà entré par Google → on y repart en silence, sans un clic
+    if (!new URLSearchParams(location.search).get('google') && /(?:^|;\s*)studio_google_vu=1/.test(document.cookie)) {
+      var b = $('messageGoogle'); b.style.display = 'block'; b.textContent = 'Connexion avec Google…';
+      lienGoogle(); location.replace($('btnGoogle').href + ($('btnGoogle').href.indexOf('?') < 0 ? '?' : '&') + 'silencieux=1');
+      return;
+    }
+  }
   else if (!('ontouchstart' in window)) $('nom').focus();
   // la porte privée : Tailscale sait qui c'est, mais son compte n'est relié à aucun compte du Studio
   if (m.tailscale) {
@@ -87,7 +95,7 @@ lienGoogle();
 // ce que dit le retour de Google
 (function () {
   var p = new URLSearchParams(location.search), g = p.get('google');
-  if (!g) return;
+  if (!g || g === 'cliquer') return;   // « cliquer » : Google veut un clic, le bouton est là
   var t = {
     inconnu: 'Ce compte Google (' + (p.get('email') || '?') + ') n\'est relié à aucun compte du Studio. Demande au chef de le relier (👥 Les comptes : il apparaît dans « Vus à la connexion Google »), puis réessaie.',
     annule: 'Connexion Google annulée.',

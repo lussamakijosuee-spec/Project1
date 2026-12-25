@@ -576,7 +576,9 @@ function routeAcces(req, res, sous, q) {
         return google.retour(req, qr, acces, function (err, r) {
             if (err) {
                 res.writeHead(302, { Location: '/connexion?google=' + encodeURIComponent(err.raison || 'erreur') + (err.email ? '&email=' + encodeURIComponent(err.email) : '') +
-                    '&message=' + encodeURIComponent(String(err.message).slice(0, 200)), 'Set-Cookie': google.effacerCookie(req), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+                    '&message=' + encodeURIComponent(String(err.message).slice(0, 200)),
+                    // annulé à la main : la connexion directe s'arrête (sinon la page y repartirait toute seule)
+                    'Set-Cookie': [google.effacerCookie(req)].concat(err.raison === 'annule' ? [google.cookieVu(req, false)] : []), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
                 return res.end();
             }
             res.writeHead(302, { Location: r.location, 'Set-Cookie': r.cookies, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
@@ -592,7 +594,8 @@ function routeAcces(req, res, sous, q) {
     if (post && sous === '/deconnexion') {
         var s = acces.sessionDe(req);
         if (s) { delete acces._sessions()[s.cle]; delete acces._presences[s.cle]; }
-        res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Set-Cookie': acces.cookie(req, null), 'Cache-Control': 'no-store' });
+        // se déconnecter coupe aussi la connexion directe par Google (sinon la page de connexion y repartirait toute seule)
+        res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Set-Cookie': [acces.cookie(req, null), google.cookieVu(req, false)], 'Cache-Control': 'no-store' });
         return res.end('{"ok":true}');
     }
     if (post && sous === '/presence') return corps(function (d) { acces.presence(q, d); envoyerJSON(res, 200, { connectes: acces.connectes() }); });

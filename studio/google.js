@@ -34,6 +34,10 @@ var FICHIER = process.env.STUDIO_GOOGLE || path.join(__dirname, 'google.json');
 var AUTH = process.env.STUDIO_GOOGLE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth';
 var JETON = process.env.STUDIO_GOOGLE_TOKEN || 'https://oauth2.googleapis.com/token';
 var COOKIE = 'studio_google';
+// la connexion directe (JOKO, 2026-12-25 : « même connexion directe aussi ») : un navigateur déjà entré par
+// Google garde ce cookie (rien de secret : « déjà venu ») ; la page de connexion repart alors seule chez Google
+// en silence (prompt=none) et revient entrée, sans un clic. Si Google veut un clic, la page montre le bouton.
+var COOKIE_VU = 'studio_google_vu', DUREE_VU = 365 * 24 * 3600;
 var CHEMIN_RETOUR = '/api/acces/google/retour';
 var DUREE_ETAT = 10 * 60 * 1000;
 var ETATS_MAX = 300;
@@ -103,16 +107,19 @@ function debut(req, q) {
     var cle = b64url(crypto.randomBytes(24)), navigateur = b64url(crypto.randomBytes(24));
     var nonce = b64url(crypto.randomBytes(16)), verif = b64url(crypto.randomBytes(32));
     etats[cle] = { navigateur: navigateur, nonce: nonce, verif: verif, retourUri: retourUri, fin: Date.now() + DUREE_ETAT,
-                   retour: retourSur(q.retour), souvenir: q.souvenir === '1' || q.souvenir === 'true' };
+                   retour: retourSur(q.retour), souvenir: q.souvenir === '1' || q.souvenir === 'true', silencieux: q.silencieux === '1' };
     var p = new URLSearchParams({
         client_id: c.clientId, redirect_uri: retourUri, response_type: 'code', scope: 'openid email profile',
-        state: cle, nonce: nonce, prompt: 'select_account',
+        state: cle, nonce: nonce, prompt: etats[cle].silencieux ? 'none' : 'select_account',
         code_challenge: b64url(crypto.createHash('sha256').update(verif).digest()), code_challenge_method: 'S256'
     });
     if (q.indice && /^[^\s<>"']{3,120}$/.test(q.indice)) p.set('login_hint', q.indice);
     var https = /^https:/.test(retourUri);
     return { url: AUTH + '?' + p.toString(),
              cookie: COOKIE + '=' + navigateur + '; Path=' + CHEMIN_RETOUR + '; HttpOnly; SameSite=Lax; Max-Age=' + (DUREE_ETAT / 1000) + (https ? '; Secure' : '') };
+}
+function cookieVu(req, oui) {
+    return COOKIE_VU + '=' + (oui ? '1' : '') + '; Path=/; SameSite=Lax; Max-Age=' + (oui ? DUREE_VU : 0) + (/^https:/.test(adresseRetour(req) || '') ? '; Secure' : '');
 }
 function effacerCookie(req) {
     return COOKIE + '=; Path=' + CHEMIN_RETOUR + '; HttpOnly; SameSite=Lax; Max-Age=0' + (/^https:/.test(adresseRetour(req) || '') ? '; Secure' : '');
@@ -153,6 +160,8 @@ function retour(req, query, acces, rappel) {
     function ko(message, raison, code) { var e = erreur(message, code || 401); e.raison = raison; rappel(e); }
     var cle = String(query.state || ''), attente = cle && Object.prototype.hasOwnProperty.call(etats, cle) ? etats[cle] : null;
     if (attente) delete etats[cle];   // une seule fois, quoi qu'il arrive
+    // en silence, Google répond « il faut cliquer » (login_required, consent_required…) : la page montre le bouton
+    if (query.error && attente && attente.silencieux) return ko('', 'cliquer');
     if (query.error) return ko(query.error === 'access_denied' ? 'Connexion Google annulée.' : 'Google a refusé : ' + String(query.error).slice(0, 80), 'annule');
     if (!attente || attente.fin < Date.now()) return ko('Cette demande de connexion est périmée ou inconnue : recommence.', 'perime');
     var m = new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]+)').exec(req.headers.cookie || '');
@@ -189,13 +198,13 @@ function retour(req, query, acces, rappel) {
             if (x.actif === false) { var e4 = erreur('Ce compte est fermé.', 403); e4.raison = 'ferme'; return une(e4); }
             var s = acces.ouvrirSession(x, attente.souvenir, 'google');
             acces.noterVenue(x.nom);
-            une(null, { location: x.role === 'joueur' ? '/jouer' : attente.retour, compte: x, cookies: [acces.cookie(req, s.jeton, s.duree), effacerCookie(req)] });
+            une(null, { location: x.role === 'joueur' ? '/jouer' : attente.retour, compte: x, cookies: [acces.cookie(req, s.jeton, s.duree), effacerCookie(req), cookieVu(req, true)] });
         })
         .catch(function (e) { clearTimeout(minuteur); var x = erreur('Google ne répond pas : ' + (e && e.message ? e.message : e), 504); x.raison = 'google'; une(x); });
 }
 
 module.exports = {
-    configure: configure, etat: etat, poser: poser, debut: debut, retour: retour, effacerCookie: effacerCookie,
+    configure: configure, etat: etat, poser: poser, debut: debut, retour: retour, effacerCookie: effacerCookie, cookieVu: cookieVu, COOKIE_VU: COOKIE_VU,
     adresseRetour: adresseRetour, verifierIdentite: verifierIdentite, lireJeton: lireJeton,
     lesInconnus: lesInconnus, oublierInconnu: oublierInconnu, CHEMIN_RETOUR: CHEMIN_RETOUR,
     _etats: etats, _fichier: FICHIER
