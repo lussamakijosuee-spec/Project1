@@ -54,7 +54,12 @@ function candidatsDe(texte) {
     var n = texte.replace(/\\\\s[*+]?|\\s[*+]?|\[ \]|\\\\ |\\ /g, ' ').toLowerCase(), s = {}, m, re;
     re = /<\s*\(?(?:\?:)?([a-zà-ÿ][^<>:\n'"\\\/\[\]]{0,44})/g;
     while ((m = re.exec(n))) m[1].split(/[|)(>]/).forEach(function (x) { x = x.replace(/\s+/g, ' ').trim(); if (x.length > 1) s[x] = 1; });
+    // un nom à apostrophe : « <\s*(?:Image d'arme|Weapon Image) » (la liste du dessus s'arrête à l'apostrophe)
+    re = /<\s*\(?(?:\?:)?([a-zà-ÿ][a-zà-ÿ ]*\\?'[a-zà-ÿ][^<>:\n"\\\/\[\]]{0,40})/g;
+    while ((m = re.exec(n))) m[1].split(/[|)(>]/).forEach(function (x) { x = x.replace(/\\'/g, "'").replace(/\s+/g, ' ').trim(); if (x.length > 1) s[x] = 1; });
     re = /meta\.([a-zà-ÿ_$][\w$à-ÿ]*)/g; while ((m = re.exec(n))) s[m[1]] = 1;
+    // « (e.enemy().meta || {}).Personnage »
+    re = /meta\s*\|\|\s*\{\s*\}\s*\)\s*\.([a-zà-ÿ_$][\w$à-ÿ]*)/g; while ((m = re.exec(n))) s[m[1]] = 1;
     re = /meta\[\s*['"]([^'"\n]{1,44})['"]/g; while ((m = re.exec(n))) s[m[1].trim()] = 1;
     re = /['"]([a-zà-ÿ][^'"\n<>]{1,44})['"]/g; while ((m = re.exec(n))) s[m[1].trim()] = 1;
     return s;
@@ -66,6 +71,27 @@ function commandesDe(texte) {
     re = /case\s+['"]([\w.\-]+)['"]\s*:/g; while ((m = re.exec(texte))) s[m[1].toLowerCase()] = 1;
     re = /\[\s*['"]([\w.\-]+)['"]\s*(?:,\s*['"][\w.\-]+['"]\s*)*\]\s*\.indexOf\(\s*(?:command|cmd)/gi;
     while ((m = re.exec(texte))) m[0].replace(/['"]([\w.\-]+)['"]/g, function (_, x) { s[x.toLowerCase()] = 1; });
+    // Galv : « Galv.pCmd.VISRANGE = function », « pCmd['X'] = »
+    re = /pCmd\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*['"]([\w.\-]+)['"]\s*\])\s*=/g;
+    while ((m = re.exec(texte))) s[(m[1] || m[2]).toLowerCase()] = 1;
+    // le nom que le plugin donne à la commande : le 1er paramètre de son pluginCommand
+    // (« function(e, a) », « function (command, args) »), et ce qu'il en tire (« var c = String(command).toUpperCase() »)
+    var noms = {}, r2 = /pluginCommand\s*=\s*function\s*\(\s*([A-Za-z_$][\w$]*)/g;
+    while ((m = r2.exec(texte))) noms[m[1]] = 1;
+    if (/_params\s*\[\s*0\s*\]/.test(texte)) noms._params = 1;   // YEP : « var line = this._params[0] »
+    Object.keys(noms).forEach(function (n) {
+        var r3 = new RegExp('(?:var|let|const)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*[^;\\n]{0,30}?\\b' + n.replace(/\$/g, '\\$') + '\\b', 'g');
+        while ((m = r3.exec(texte))) noms[m[1]] = 1;
+    });
+    Object.keys(noms).forEach(function (n) {
+        var e = n.replace(/\$/g, '\\$');
+        // « c === 'X' », « c !== 'X' », « 'X' === c »
+        var r4 = new RegExp('\\b' + e + '\\b(?:\\.\\w+\\(\\))*\\s*[!=]==?\\s*[\'"]([\\w.\\-]+)[\'"]|[\'"]([\\w.\\-]+)[\'"]\\s*[!=]==?\\s*\\b' + e + '\\b', 'g');
+        while ((m = r4.exec(texte))) s[(m[1] || m[2]).toLowerCase()] = 1;
+        // « e.match(/FlushAudioCache/i) », « /^X$/i.test(command) »
+        var r5 = new RegExp('\\b' + e + '\\b\\s*\\.\\s*match\\(\\s*\\/\\^?([A-Za-z_][\\w]*)|\\/\\^?([A-Za-z_][\\w]*)\\$?\\/[gimsuy]*\\.test\\(\\s*' + e + '\\b', 'g');
+        while ((m = r5.exec(texte))) s[(m[1] || m[2]).toLowerCase()] = 1;
+    });
     return s;
 }
 var cache = null;

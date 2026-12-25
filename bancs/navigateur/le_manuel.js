@@ -56,7 +56,7 @@ function inscrire(actif) { fs.writeFileSync(F('js', 'plugins.js'), PJ.replace(/\
 
         titre('② une balise plantée');
         var sk = lireJ(F('data', 'Skills.json'));
-        sk[1].note = (sk[1].note || '') + '\n<BaliseDuBanc: 7>';
+        sk[1].note = (sk[1].note || '') + '\n<BaliseDuBanc: 7>\n<BaliseParenthese>\n<Image d\'essai: Sword>';
         fs.writeFileSync(F('data', 'Skills.json'), JSON.stringify(sk));
         m = await get(); b = bal(m, 'balisedubanc');
         verifier(b && b.total === 1 && b.compte['Compétence'] === 1 && b.exemples[0].valeur === '7' && !b.plugins.length, 'trouvée, lue par aucun plugin', b);
@@ -65,19 +65,27 @@ function inscrire(actif) { fs.writeFileSync(F('js', 'plugins.js'), PJ.replace(/\
             'var x = $dataSkills && $dataSkills[1] && $dataSkills[1].meta.BaliseDuBanc;',
             'var _pc = Game_Interpreter.prototype.pluginCommand;',
             'Game_Interpreter.prototype.pluginCommand = function (command, args) { if (command === \'BANCMOT\') return; _pc.apply(this, arguments); };',
+            // les formes que le manuel ratait (2026-12-25) : une variable tirée de la commande, « !== », Galv, une expression rationnelle
+            'var _pc2 = Game_Interpreter.prototype.pluginCommand;',
+            'Game_Interpreter.prototype.pluginCommand = function (e, a) { var c = String(e).toUpperCase(); if (c !== \'BANCNON\') { _pc2.apply(this, arguments); } if (e.match(/BANCRE/i)) return; };',
+            'var Galv = {pCmd: {}}; Galv.pCmd.BANCGALV = function () {};',
+            'var y = ($dataSkills[1].meta || {}).BaliseParenthese;',
+            'var z = /<\\s*(?:Image d\\\'essai|Bench Image)\\s*:/i;',
             'var cite = \'BANCCITE\';'].join('\n'));
         inscrire(true);
         m = await get(); b = bal(m, 'balisedubanc');
         verifier(b && b.plugins.indexOf('ZZLecteurDuBanc') >= 0 && b.aide.some(function (a) { return /Fait trembler le banc/.test(a.texte); }), 'un plugin allumé la lit : son nom, son aide', b && { p: b.plugins, a: b.aide });
         verifier(m.disponibles.some(function (d) { return d.cle === 'baliseoffertedubanc' && d.plugin === 'ZZLecteurDuBanc' && /Jamais utilisée/.test(d.aide); }), 'la balise offerte jamais utilisée est « disponible »');
         verifier(!m.disponibles.some(function (d) { return d.cle === 'balisedubanc'; }), 'contre-épreuve : la balise utilisée n\'est pas « disponible »');
+        verifier(['baliseparenthese', "image d'essai"].every(function (k) { var x = bal(m, k); return x && x.plugins.indexOf('ZZLecteurDuBanc') >= 0; }), '« (meta || {}).X » et « <\\s*(?:Image d\'essai|…) » (une apostrophe ou un groupe) sont lues', ['baliseparenthese', "image d'essai"].map(function (k) { var x = bal(m, k); return x && x.plugins; }));
         inscrire(false);
         m = await get(); b = bal(m, 'balisedubanc');
         verifier(b && !b.plugins.length && b.eteints.indexOf('ZZLecteurDuBanc') >= 0, 'contre-épreuve : plugin éteint, elle n\'est plus lue (le plugin éteint est nommé)', b && { p: b.plugins, e: b.eteints });
 
         titre('③ une commande plantée');
         var ce = lireJ(F('data', 'CommonEvents.json'));
-        ce[1].list.unshift({ code: 356, indent: 0, parameters: ['BANCMOT faire 3'] }, { code: 356, indent: 0, parameters: ['BANCCITE vite'] });
+        ce[1].list.unshift({ code: 356, indent: 0, parameters: ['BANCMOT faire 3'] }, { code: 356, indent: 0, parameters: ['BANCCITE vite'] },
+            { code: 356, indent: 0, parameters: ['BANCNON 1'] }, { code: 356, indent: 0, parameters: ['BANCRE 1'] }, { code: 356, indent: 0, parameters: ['BANCGALV 1'] });
         fs.writeFileSync(F('data', 'CommonEvents.json'), JSON.stringify(ce));
         m = await get();
         var c = m.commandes.find(function (x) { return x.mot === 'BANCMOT'; }), c2 = m.commandes.find(function (x) { return x.mot === 'BANCCITE'; });
@@ -87,6 +95,12 @@ function inscrire(actif) { fs.writeFileSync(F('js', 'plugins.js'), PJ.replace(/\
         c = m.commandes.find(function (x) { return x.mot === 'BANCMOT'; }); c2 = m.commandes.find(function (x) { return x.mot === 'BANCCITE'; });
         verifier(c && c.plugins.indexOf('ZZLecteurDuBanc') >= 0 && c.aide.some(function (a) { return /La commande du banc/.test(a.texte); }), 'plugin allumé : il la lit, son aide', c && { p: c.plugins, a: c.aide });
         verifier(c2 && !c2.plugins.length, 'contre-épreuve : « BANCCITE », seulement cité dans le plugin, n\'a pas de lecteur', c2 && c2.plugins);
+        var formes = ['BANCNON', 'BANCRE', 'BANCGALV'].map(function (w) { var x = m.commandes.find(function (y) { return y.mot === w; }); return x && x.plugins.indexOf('ZZLecteurDuBanc') >= 0; });
+        verifier(formes.every(Boolean), '« c !== \'X\' » (c tiré de la commande), « e.match(/X/i) », « Galv.pCmd.X » : lues', formes);
+        inscrire(false); m = await get();
+        formes = ['BANCNON', 'BANCRE', 'BANCGALV'].map(function (w) { var x = m.commandes.find(function (y) { return y.mot === w; }); return x && !x.plugins.length; });
+        verifier(formes.every(Boolean), 'contre-épreuve : plugin éteint, ces trois-là n\'ont plus de lecteur', formes);
+        inscrire(true);
 
         titre('④ le guide');
         fs.appendFileSync(F('CLAUDE.md'), '\n**Le test du banc** (2026-12-10) : `ZZLecteurDuBanc.js` lit `<BaliseDuBanc: 7>` sur la compétence 1.\n');
